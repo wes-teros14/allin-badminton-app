@@ -161,7 +161,7 @@ export function CourtCard({ courtNumber, label, data, sessionId, isLoading, isRe
 
   if (isLoading) {
     return (
-      <div className="flex h-full flex-col rounded-xl bg-card p-8 gap-6 animate-pulse">
+      <div className="flex h-full flex-col rounded-xl bg-card p-8 gap-6 animate-pulse short:p-4 short:gap-2">
         <div className="h-6 w-24 bg-muted rounded" />
         <div className="flex-1 flex flex-col items-center justify-center gap-6">
           <div className="h-28 w-28 bg-muted rounded-lg" />
@@ -181,7 +181,7 @@ export function CourtCard({ courtNumber, label, data, sessionId, isLoading, isRe
   }
 
   return (
-    <div className="flex h-full flex-col rounded-xl bg-card p-8 gap-5">
+    <div className="flex h-full flex-col rounded-xl bg-card p-8 gap-5 short:p-4 short:gap-2">
       {/* Header */}
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold tracking-widest text-muted-foreground">
@@ -203,28 +203,28 @@ export function CourtCard({ courtNumber, label, data, sessionId, isLoading, isRe
       {/* Main content area */}
       {isAdmin && confirmingFinish && current ? (
         /* Who Won — takes over the full middle area */
-        <div className="flex-1 flex flex-col items-center justify-center gap-4 animate-[court-fade-in_0.3s_ease-out]">
-          <p className="text-2xl font-bold uppercase tracking-widest text-gold-ink">Who won?</p>
+        <div className="flex-1 flex flex-col items-center justify-center gap-4 short:gap-2 animate-[court-fade-in_0.3s_ease-out]">
+          <p className="text-2xl short:text-lg font-bold uppercase tracking-widest text-gold-ink">Who won?</p>
           {splitScoring ? (
             <>
               <button
                 onClick={() => handleFinish(null, '2-0-t1')}
                 disabled={isSaving}
-                className="w-full py-8 rounded-xl bg-primary/20 border border-primary/40 text-foreground text-2xl font-semibold hover:bg-primary/30 disabled:opacity-50 transition-colors"
+                className="w-full py-8 short:py-2 rounded-xl bg-primary/20 border border-primary/40 text-foreground text-2xl short:text-lg font-semibold hover:bg-primary/30 disabled:opacity-50 transition-colors"
               >
                 {current.t1p1} &amp; {current.t1p2} won 2-0
               </button>
               <button
                 onClick={() => handleFinish(null, '1-1')}
                 disabled={isSaving}
-                className="w-full py-8 rounded-xl bg-primary/20 border border-primary/40 text-foreground text-2xl font-semibold hover:bg-primary/30 disabled:opacity-50 transition-colors"
+                className="w-full py-8 short:py-2 rounded-xl bg-primary/20 border border-primary/40 text-foreground text-2xl short:text-lg font-semibold hover:bg-primary/30 disabled:opacity-50 transition-colors"
               >
                 1-1 Draw
               </button>
               <button
                 onClick={() => handleFinish(null, '2-0-t2')}
                 disabled={isSaving}
-                className="w-full py-8 rounded-xl bg-primary/20 border border-primary/40 text-foreground text-2xl font-semibold hover:bg-primary/30 disabled:opacity-50 transition-colors"
+                className="w-full py-8 short:py-2 rounded-xl bg-primary/20 border border-primary/40 text-foreground text-2xl short:text-lg font-semibold hover:bg-primary/30 disabled:opacity-50 transition-colors"
               >
                 {current.t2p1} &amp; {current.t2p2} won 2-0
               </button>
@@ -234,14 +234,14 @@ export function CourtCard({ courtNumber, label, data, sessionId, isLoading, isRe
               <button
                 onClick={() => handleFinish(1)}
                 disabled={isSaving}
-                className="w-full py-8 rounded-xl bg-primary/20 border border-primary/40 text-foreground text-2xl font-semibold hover:bg-primary/30 disabled:opacity-50 transition-colors"
+                className="w-full py-8 short:py-2 rounded-xl bg-primary/20 border border-primary/40 text-foreground text-2xl short:text-lg font-semibold hover:bg-primary/30 disabled:opacity-50 transition-colors"
               >
                 {current.t1p1} &amp; {current.t1p2}
               </button>
               <button
                 onClick={() => handleFinish(2)}
                 disabled={isSaving}
-                className="w-full py-8 rounded-xl bg-primary/20 border border-primary/40 text-foreground text-2xl font-semibold hover:bg-primary/30 disabled:opacity-50 transition-colors"
+                className="w-full py-8 short:py-2 rounded-xl bg-primary/20 border border-primary/40 text-foreground text-2xl short:text-lg font-semibold hover:bg-primary/30 disabled:opacity-50 transition-colors"
               >
                 {current.t2p1} &amp; {current.t2p2}
               </button>
@@ -269,17 +269,17 @@ export function CourtCard({ courtNumber, label, data, sessionId, isLoading, isRe
 
                 {/* Names + finish button — tight group just below the number */}
                 <div className="flex flex-col items-center gap-3 w-full mt-1">
-                  <div className="text-center space-y-2">
-                    <p className="text-4xl leading-tight font-medium">{current.t1p1} &amp; {current.t1p2}</p>
+                  <div className="text-center space-y-2 short:space-y-1">
+                    <p className="text-4xl leading-tight font-medium short:text-3xl">{current.t1p1} &amp; {current.t1p2}</p>
                     <p className="text-sm uppercase tracking-widest text-muted-foreground">vs</p>
-                    <p className="text-4xl leading-tight font-medium">{current.t2p1} &amp; {current.t2p2}</p>
+                    <p className="text-4xl leading-tight font-medium short:text-3xl">{current.t2p1} &amp; {current.t2p2}</p>
                   </div>
 
                   {isAdmin && (
                     <button
                       onClick={() => setConfirmingFinish(true)}
                       disabled={isSaving}
-                      className="w-full py-4 rounded-lg bg-primary text-primary-foreground text-xl font-bold tracking-wide hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                      className="w-full py-4 short:py-2 rounded-lg bg-primary text-primary-foreground text-xl short:text-lg font-bold tracking-wide hover:bg-primary/90 disabled:opacity-50 transition-colors"
                     >
                       Finish
                     </button>
