@@ -47,14 +47,19 @@ export interface ShareContent {
   games: ShareGame[]
 }
 
-/** Same date/time formatting as the session card on /sessions. */
-export function buildShareContent(session: ShareSessionInput, games: ShareGame[]): ShareContent {
-  const dateLine = new Date(session.date + 'T00:00:00').toLocaleDateString('en-US', {
+/** "Sat, Nov 29, 2026" — the date format of the session card on /sessions. */
+export function formatShareDate(date: string): string {
+  return new Date(date + 'T00:00:00').toLocaleDateString('en-US', {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
     year: 'numeric',
   })
+}
+
+/** Same date/time formatting as the session card on /sessions. */
+export function buildShareContent(session: ShareSessionInput, games: ShareGame[]): ShareContent {
+  const dateLine = formatShareDate(session.date)
   const time = session.time
     ? new Date(`1970-01-01T${session.time}`).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
     : null
@@ -144,7 +149,7 @@ export function shareFileName(title: string): string {
 // ---------------------------------------------------------------------------
 
 /** Dark theme tokens from index.css — the image matches the app's dark mode. */
-const C = {
+export const C = {
   bg: '#0F0A18',
   card: '#1A1025',
   border: '#2D1A40',
@@ -156,10 +161,10 @@ const C = {
   numberBg: '#2D1B42',
 }
 
-const SANS = '"Geist Variable", "Segoe UI", system-ui, -apple-system, sans-serif'
-const MONO = 'ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace'
-const WIDTH = 1080
-const PAD = 72
+export const SANS = '"Geist Variable", "Segoe UI", system-ui, -apple-system, sans-serif'
+export const MONO = 'ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace'
+export const WIDTH = 1080
+export const PAD = 72
 
 /** Same hue rule as Avatar.tsx, so initials match the app. */
 function hueFromName(name: string): number {
@@ -168,7 +173,7 @@ function hueFromName(name: string): number {
   return hash
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath()
   ctx.moveTo(x + r, y)
   ctx.arcTo(x + w, y, x + w, y + h, r)
@@ -179,7 +184,7 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 }
 
 /** Largest size from `max` down to `min` at which `text` fits; ellipsised below that. */
-function fitText(ctx: CanvasRenderingContext2D, text: string, weight: number, max: number, min: number, width: number): { text: string; size: number } {
+export function fitText(ctx: CanvasRenderingContext2D, text: string, weight: number, max: number, min: number, width: number): { text: string; size: number } {
   for (let size = max; size >= min; size -= 2) {
     ctx.font = `${weight} ${size}px ${SANS}`
     if (ctx.measureText(text).width <= width) return { text, size }
@@ -212,7 +217,7 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, width: number): 
  * storage host that refuses cross-origin reads, which would otherwise taint the
  * canvas and make the PNG impossible to export — and the player gets initials.
  */
-function loadPhoto(url: string): Promise<HTMLImageElement | null> {
+export function loadPhoto(url: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image()
     img.crossOrigin = 'anonymous'
@@ -223,7 +228,7 @@ function loadPhoto(url: string): Promise<HTMLImageElement | null> {
   })
 }
 
-function drawAvatar(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, person: SharePlayer, photo: HTMLImageElement | null) {
+export function drawAvatar(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, person: SharePlayer, photo: HTMLImageElement | null) {
   ctx.save()
   ctx.beginPath()
   ctx.arc(cx, cy, r, 0, Math.PI * 2)

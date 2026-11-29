@@ -58,3 +58,4 @@
 - When the named players aren't on the dev session's roster, check the same date with `--prod` before asking — dev holds seed players only. I asked "which session?" when Nov 29 on prod had Ron and Cat.
 - Read repeat partners off the schedule rows, not from memory of the table — I called Ging & Jaz a repeat pair when game 7 had them as opponents.
 - Never offer a per-item icon for a free-text field. Admins type the rules, so nothing says which icon fits; I built a keyword guesser and the owner asked "how does it know?". Offer one icon for every item, or none.
+- Before building on "the leaderboard", list every screen that shows one (Leaderboard page, the session's Leaderboard tab, `/today`) and open them. I built on `/today` first; the owner's screenshot-and-crop was the session Leaderboard tab, which ranks with ties and shows avatars.
