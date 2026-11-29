@@ -986,6 +986,13 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   a slider, not a missing feature. A third interaction-specific term would be over-engineering.
 - **Admin shortcut on `/sessions` (2026-09-04)** — chose a 44 × 44 icon button pinned to each card's bottom-right corner. Rejected: an inline "Manage" pill in the badge row (the row already carries up to two `shrink-0` pills at 384 px, so a third squeezes the title), and a full-width admin strip under a hairline rule (correct and explicit, but ~45 px taller per card). The corner button was picked because it costs the list no height and never collides with the pills. Revisit the strip if other moderators start using it, or if a second admin action joins the card.
 - **The card is one `<Link>`.** An anchor cannot contain an anchor, so any in-card control is either a `<button>` calling `navigate()` with `stopPropagation()`, or an absolutely positioned sibling outside the link. The sibling form is preferred — no event plumbing and correct tab order for free. Since 2026-09-30 the card's border, background, accent bar and hover live on the outer wrapper `div` (`MySessionsView.tsx` `SessionRow`), so siblings can also sit *below* the link and still read as part of the card.
+- **Share the session leaderboard as one picture (2026-11-29).** A Share button on the session's Leaderboard tab
+  (`/sessions/:id`, admins and moderators only) opens the same dialog as the first-on-court share (`ShareImageDialog`: Share…,
+  Copy image, Download), drawn on a canvas by `src/lib/leaderboardShareImage.ts`. Replaces the owner's screenshot-and-crop for the
+  group chat. It mirrors the tab: dense ranks (a tied place repeats its number), avatars, win %, W/L. Always ONE image:
+  up to 9 players one column of big rows; 10+ two columns with rows tightening from 76 to 60 px; taller only beyond that
+  (24 players = 1080×1422, 32 = 1080×1590). Not on `/today` (that screen has no entry point in the app yet). Copy image fails in the
+  Claude browser pane (clipboard write denied for any image); untested on a real phone share sheet.
 - **Session rules on the card are split badges with one chevron (2026-11-29).** The notes are admin-typed text split on `|`;
   each rule is a tinted chevron block joined to an outlined text block, in a real `<ul>`, with the leading number in bold
   (`splitRuleLead`: only a number *at the start* followed by a space; "Bnew shuttle…" typo = no bold). Owner dislikes pills

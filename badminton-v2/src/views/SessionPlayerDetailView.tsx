@@ -24,6 +24,7 @@ import { LiveIndicator } from '@/components/LiveIndicator'
 import { PlayerScheduleHeader } from '@/components/PlayerScheduleHeader'
 import { ReceiptUploadDialog } from '@/components/ReceiptUploadDialog'
 import { PlayerRowBody, RankedBoard } from '@/components/RankedBoard'
+import { ShareLeaderboardDialog } from '@/components/ShareLeaderboardDialog'
 import { assignDenseRanks } from '@/lib/denseRank'
 
 export function shouldShowPaymentInfo({
@@ -636,7 +637,10 @@ function ScheduleTab({
 // ---------------------------------------------------------------------------
 // Leaderboard tab
 // ---------------------------------------------------------------------------
-function LeaderboardTab({ sessionId }: { sessionId: string }) {
+function LeaderboardTab({ sessionId, session }: { sessionId: string; session: { name: string; date: string } | null }) {
+  const { role } = useAuth()
+  // Admins and moderators run the night and post it to the group chat, so they get the share button.
+  const canShare = role === 'admin' || role === 'moderator'
   const [entries, setEntries] = useState<LeaderboardEntry[]>([])
   const [isLoading, setIsLoading] = useState(true)
 
@@ -683,7 +687,10 @@ function LeaderboardTab({ sessionId }: { sessionId: string }) {
       ) : (
         <>
           <div className="space-y-2">
-            <p className="text-xs text-muted-foreground text-center pb-1">Ranked by win rate this session</p>
+            <div className="flex items-center justify-between gap-3 pb-1">
+              <p className="text-xs text-muted-foreground">Ranked by win rate this session</p>
+              {canShare && session && <ShareLeaderboardDialog session={session} entries={entries} />}
+            </div>
             <RankedBoard
               entries={entries}
               tiedNoun="players"
@@ -724,6 +731,7 @@ export function SessionPlayerDetailView() {
   const [sessionStatus, setSessionStatus] = useState<string | null>(null)
   const [sessionPrice, setSessionPrice] = useState<number | null>(null)
   const [sessionNotes, setSessionNotes] = useState<string | null>(null)
+  const [sessionInfo, setSessionInfo] = useState<{ name: string; date: string } | null>(null)
   const [registrationOpensAt, setRegistrationOpensAt] = useState<string | null>(null)
 
   // Waits for auth: AuthContext ensures the profile exists inside its loading
@@ -743,14 +751,15 @@ export function SessionPlayerDetailView() {
     if (!sessionId || !user) return
     // A session whose scheduled opening time has passed opens before we read its status (D1).
     openDueRegistrations().then(() => Promise.all([
-      supabase.from('sessions').select('status, price, session_notes, registration_opens_at').eq('id', sessionId).maybeSingle(),
+      supabase.from('sessions').select('status, price, session_notes, registration_opens_at, name, date').eq('id', sessionId).maybeSingle(),
       supabase.from('session_registrations').select('player_id, paid, payment_exempt').eq('session_id', sessionId).eq('player_id', user.id).maybeSingle(),
     ])).then(([sessionRes, regRes]) => {
-      const s = sessionRes.data as { status: string; price: number | null; session_notes: string | null; registration_opens_at: string | null } | null
+      const s = sessionRes.data as { status: string; price: number | null; session_notes: string | null; registration_opens_at: string | null; name: string; date: string } | null
       const r = regRes.data as { player_id: string; paid: boolean | null; payment_exempt: boolean | null } | null
       setSessionStatus(s?.status ?? null)
       setSessionPrice(s?.price ?? null)
       setSessionNotes(s?.session_notes ?? null)
+      setSessionInfo(s ? { name: s.name, date: s.date } : null)
       setRegistrationOpensAt(s?.registration_opens_at ?? null)
       setIsRegistered(r != null)
       setPaid(r?.paid ?? null)
@@ -878,7 +887,7 @@ export function SessionPlayerDetailView() {
 
       {tab === 'leaderboard' && sessionId && (
         <div role="tabpanel" id="tabpanel-leaderboard" aria-labelledby="tab-leaderboard">
-          <LeaderboardTab sessionId={sessionId} />
+          <LeaderboardTab sessionId={sessionId} session={sessionInfo} />
         </div>
       )}
     </div>
