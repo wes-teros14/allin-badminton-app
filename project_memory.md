@@ -870,7 +870,13 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 - **Storage: Neon private bucket `gallery`** (not Supabase: its 1 GB is org-wide and full of receipts/clips;
   not R2: needs `mrkws.com` DNS moved off Spaceship; not Drive: direct links unofficial). Photo traffic
   shares Neon's **5 GB/month** with the app — over it Neon suspends compute (whole app down). Photos are
-  1280 px ~150 KB + 400 px thumb, shrunk on the phone (`galleryImage.ts`, WebP else JPEG).
+  **1600 px long edge, cap 400 KB** + 400 px thumb (cap 45 KB), shrunk on the phone (`galleryImage.ts`,
+  WebP else JPEG). Was 1280/260 KB until 2026-11-29; raised because a portrait photo's long edge is its
+  height, so 1280 gave only ~960 px across against a 3x phone's 1170 — every portrait was upscaled in the
+  full-screen viewer. Cost ~+100 MB/month transfer (~2% of the cap). **The real egress multiplier is the
+  signed-URL window**: GET URLs are restamped every 3 days (`WINDOW_MS`, `functions/gallery/handler.ts`), so
+  despite `immutable, max-age=1y` each viewer re-downloads what they look at ~10x a month. Widening that
+  window is a bigger lever than shrinking photos. Tool: `temporary_files/gallery-resize-1280-vs-1600.html`.
 - **Rules live in the DB** (`scripts/neon/migrations/092_session_photos.sql`; test:
   `scripts/neon/tests/gallery-rls.sql`, 23 checks, always rolls back; window changed by `093_gallery_open_until_closed.sql`):
   upload while the session is **open** = `in_progress`, or `complete` with `closed_at` null (owner 2026-11-22:

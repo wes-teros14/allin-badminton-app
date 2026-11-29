@@ -616,6 +616,24 @@
   </div>
 
   <div class="qa">
+    <p class="q">Why do the 2027 Leaderboard and Awards show people already &mdash; isn&rsquo;t it minimum 3 sessions? (Nov 29)</p>
+    <p class="a">
+      It is 3, but <strong>3 sessions in the past 12&nbsp;months, not 3 in the 2027 season</strong> &mdash; the floor
+      window and the season window are different spans. <code>floorWindow()</code> in <code>lib/season.ts</code> is
+      <code>floorWindowDays: 365</code> back from today, so last season&rsquo;s attendance counts toward the gate; the
+      numbers next to each name are the 2027 season only. Caitlin&rsquo;s &ldquo;80% &middot; 4W 1L&rdquo; is her one
+      2027 night, and she is on the board because she has 3+ sessions since Nov&nbsp;2025.
+    </p>
+    <p class="a">
+      Same for Awards: &ldquo;Most Sessions Joined &mdash; 10 tied, 1 session&rdquo; counts finished <em>2027</em>
+      sessions (there has been one), while who is listed comes from the rolling gate. Working as designed &mdash; the
+      rolling window was chosen over lifetime and season-only on Nov&nbsp;19 (see the correction above). The other gate
+      still applies: you must be registered for one of the last 5 completed sessions
+      (<code>RECENT_SESSIONS_WINDOW</code> in <code>lib/boardEligibility.ts</code>).
+    </p>
+  </div>
+
+  <div class="qa">
     <p class="q">When a new season starts, who is allowed on the boards — does last season&rsquo;s attendance count? (Nov 19)</p>
     <p class="a">
       <strong>No — decided Nov 19 (rule B): every minimum counts only the current season&rsquo;s sessions.</strong> On the
@@ -3726,6 +3744,85 @@
   <h2 class="topic" id="photo-storage">Photo album storage</h2>
 
   <div class="qa">
+    <p class="q">Shipped: gallery photos raised to 1600&nbsp;px (Nov 29)</p>
+    <p class="a">
+      <code>PHOTO_EDGE</code> 1280 &rarr; <strong>1600</strong> and <code>PHOTO_MAX_BYTES</code> 260&nbsp;KB &rarr;
+      <strong>400&nbsp;KB</strong> in <code>lib/galleryImage.ts</code>. Thumbnails unchanged at 400&nbsp;px / 45&nbsp;KB.
+      Only new uploads are affected &mdash; <strong>photos already in the bucket stay at 1280</strong>; there is no
+      re-encode, and originals were never kept, so they cannot be improved retroactively. Re-uploading a photo via
+      Replace is the only way to get an existing one to 1600.
+    </p>
+  </div>
+
+  <div class="qa">
+    <p class="q">If we bump gallery photos to 1600, what does it cost in size and egress? (Nov 29)</p>
+    <p class="a">
+      <strong>Egress is the only number that matters, and the multiplier is the signed-URL window, not the upload.</strong>
+      Files are served <code>immutable, max-age=31536000</code>, so a browser would fetch each photo once &mdash; but
+      <code>windowStart()</code> restamps every GET URL every <strong>3 days</strong> (<code>WINDOW_MS</code> in
+      <code>functions/gallery/handler.ts</code>), and a new URL is a new cache entry. A viewer therefore re-downloads
+      what they look at up to ~10 times a month.
+    </p>
+    <p class="a">
+      On the default model (4 sessions &times; 14 photos, 20 viewers, 6 visits each, 60 thumbs + 12 full photos a visit):
+      gallery traffic <strong>432&nbsp;MB &rarr; 534&nbsp;MB per month</strong>, so with the app&rsquo;s own ~0.5&nbsp;GB
+      it moves from about <strong>18% to 20% of the 5&nbsp;GB cap</strong>. Storage is noise: ~+46&nbsp;MB a year.
+      Thumbnails do not change &mdash; 400&nbsp;px is already right for the 3-column grid.
+    </p>
+    <p class="a">
+      <strong>The per-photo delta is the part worth measuring, not estimating.</strong> Reasoning from pixel area gave
+      150&nbsp;KB &rarr; 220&nbsp;KB (+47%); a synthetic 3024&times;4032 test through the real encoder gave +22%.
+      Real session photos will land between, and the tool at
+      <code>temporary_files/gallery-resize-1280-vs-1600.html</code> measures it &mdash; it runs the actual
+      <code>galleryImage.ts</code> ladder in the browser and feeds the measured average back into the egress model.
+      It also confirms the geometry: a portrait photo is 960&nbsp;px across at 1280 and 1200&nbsp;px at 1600, against a
+      3x phone&rsquo;s 1170.
+    </p>
+  </div>
+
+  <div class="qa">
+    <p class="q">Is the gallery photo resize too much? (Nov 29)</p>
+    <p class="a">
+      Not for the grid, marginally thin for portrait photos in the viewer. The 3-column grid cell is about
+      117&nbsp;CSS&nbsp;px on a 390&nbsp;px phone &mdash; 352 device px at 3x &mdash; so the 400&nbsp;px thumb is
+      slightly oversized already, correct. Full-screen (<code>PhotoViewer</code>, <code>object-contain</code>, no pinch
+      zoom, no download) a <em>landscape</em> photo needs 1170 device px across and has 1280: fine. A <em>portrait</em>
+      photo&rsquo;s long edge is its height, so 1280 tall leaves only ~960&nbsp;px across &mdash; under the phone&rsquo;s
+      1170, i.e. upscaled. Most phone photos are portrait, so that is the visible case.
+    </p>
+    <p class="a">
+      Quality is not the lever: at 1280&nbsp;px WebP the first rung (0.82) lands well under the 260&nbsp;KB cap, so the
+      ladder never steps down. Only the pixel edge matters. <strong>Raising the long edge to 1600 (cap ~400&nbsp;KB)
+      would make portraits native on a 3x phone.</strong>
+    </p>
+    <p class="a">
+      The reason to be careful is <strong>egress, not storage</strong>: photos share Neon&rsquo;s 5&nbsp;GB/month
+      transfer with the whole app, and over the cap Neon suspends compute &mdash; the app goes down, not just the album.
+      Volume is small (one photo per player per session, ~14 a night), so storage is never the constraint.
+      <em>Reasoned from the display sizes and the Nov&nbsp;20 storage decision; actual uploaded file sizes and monthly
+      egress not measured.</em>
+    </p>
+  </div>
+
+  <div class="qa">
+    <p class="q">How much are we resizing images now? (Nov 29)</p>
+    <p class="a">
+      Three upload paths, all shrunk on the phone before upload, all honouring EXIF rotation via
+      <code>createImageBitmap</code>:
+    </p>
+    <p class="a">
+      <strong>Gallery photos</strong> (<code>lib/galleryImage.ts</code>, owner decision Nov&nbsp;20): 1280&nbsp;px long
+      edge, &le;&nbsp;260&nbsp;KB, plus a 400&nbsp;px thumbnail &le;&nbsp;45&nbsp;KB. WebP when the browser can encode
+      it (checked on the returned blob, not assumed), else JPEG; quality ladder 0.82 &rarr; 0.5. Originals are not kept.
+    </p>
+    <p class="a">
+      <strong>Avatars</strong> (<code>views/ProfileView.tsx</code>): 1024&nbsp;px, &le;&nbsp;1&nbsp;MB.
+      <strong>Receipts</strong> (<code>lib/receipts.ts</code>): 1600&nbsp;px, &le;&nbsp;800&nbsp;KB. Both go through
+      <code>lib/imageResize.ts</code> &mdash; JPEG only, quality from 0.92 dropping 0.15 per attempt, 6 attempts.
+    </p>
+  </div>
+
+  <div class="qa">
     <p class="q">Where should album photos be hosted for free, and can we use Google Drive?</p>
     <p class="a">
       Not Drive: direct image links (<code>uc?export=view</code>) broke in Jan 2024 and the
@@ -3770,6 +3867,23 @@
       address such as <code>photos.mrkws.com</code>: Cloudflare connects a custom domain to a bucket only
       when it manages that domain's DNS. Without it, R2 photos use the rate-limited <code>r2.dev</code>
       link.
+    </p>
+  </div>
+
+  <div class="qa">
+    <p class="q">Can we use Amazon S3 for the pictures? How much fits in its free tier?</p>
+    <p class="a">
+      Checked 2026-11-29: S3 has no permanent free storage any more. The "5 GB free for 12 months" offer ended
+      for accounts opened after 2025-07-15; new accounts get up to $200 of credits for 6 months instead, then pay
+      about $0.023 per GB-month (a card is required). One photo here is about 180 KB (150 KB + 30 KB thumbnail),
+      so 1 GB ≈ 5,500 photos ≈ $0.02/month. Downloads: the first 100 GB/month out to the internet are free
+      (shared across all AWS services). S3 would work technically — the <code>gallery</code> Function would sign
+      S3 links instead of Neon ones, and the database rules stay as they are — but it is a paid service, not a free one.
+      Estimate at 6 photos a week: ~1 MB/week, ~56 MB/year (1 GB after ~18 years) → under $0.01/month on S3; if
+      30 players open every photo, ~130 MB/month of downloads — far inside S3's 100 GB and Neon's 5 GB.
+      Neon Free (checked 2026-11-29): 5 GB of Object Storage per project (~27,000 photos, ~90 years at this rate)
+      and 5 GB/month egress per project, shared with Postgres and Functions — exceed it and the compute is suspended
+      (the whole app goes down) until next month.
     </p>
   </div>
 

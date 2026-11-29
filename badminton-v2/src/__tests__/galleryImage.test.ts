@@ -3,8 +3,8 @@ import { fitWithin, PHOTO_EDGE, THUMB_EDGE } from '@/lib/galleryImage'
 
 describe('fitWithin', () => {
   it('shrinks the long edge to the limit, keeping the shape', () => {
-    expect(fitWithin(4032, 3024, PHOTO_EDGE)).toEqual({ width: 1280, height: 960 })
-    expect(fitWithin(3024, 4032, PHOTO_EDGE)).toEqual({ width: 960, height: 1280 })
+    expect(fitWithin(4032, 3024, PHOTO_EDGE)).toEqual({ width: 1600, height: 1200 })
+    expect(fitWithin(3024, 4032, PHOTO_EDGE)).toEqual({ width: 1200, height: 1600 })
     expect(fitWithin(4032, 3024, THUMB_EDGE)).toEqual({ width: 400, height: 300 })
   })
 
