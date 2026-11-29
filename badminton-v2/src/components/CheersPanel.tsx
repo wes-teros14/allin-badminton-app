@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import type { CheerType } from '@/types/app'
 import type { PendingMatchCheer } from '@/hooks/useMatchCheers'
 import { GlyphIcon } from '@/components/GlyphIcon'
+import { CHEER_CATEGORIES } from '@/lib/cheerTypes'
 
 interface CheersPanelProps {
   cheerTypes: CheerType[]
@@ -88,10 +89,15 @@ export function CheersPanel({
             key={ct.id}
             disabled={submitting}
             onClick={() => handleCheer(ct.id)}
-            className="flex w-full items-center gap-3.5 border-b border-border px-0.5 py-3 text-left text-[15px] font-medium transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none disabled:opacity-50"
+            className="flex w-full items-center gap-3.5 border-b border-border px-0.5 py-2.5 text-left text-[15px] font-medium transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none disabled:opacity-50"
           >
             <GlyphIcon emoji={ct.emoji} swatch />
-            {ct.name}
+            <span className="flex min-w-0 flex-col">
+              <span>{ct.name}</span>
+              <span className="mt-0.5 text-xs font-normal leading-snug text-muted-foreground text-pretty">
+                {CHEER_CATEGORIES.find(c => c.slug === ct.slug)?.blurb}
+              </span>
+            </span>
           </button>
         ))}
       </div>

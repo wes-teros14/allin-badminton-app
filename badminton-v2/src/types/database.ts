@@ -387,6 +387,7 @@ export type Database = {
           cheers_received: number
           defense_received: number
           good_sport_received: number
+          great_teammate_received: number
           movement_received: number
           offense_received: number
           player_id: string
@@ -399,6 +400,7 @@ export type Database = {
           cheers_received?: number
           defense_received?: number
           good_sport_received?: number
+          great_teammate_received?: number
           movement_received?: number
           offense_received?: number
           player_id: string
@@ -411,6 +413,7 @@ export type Database = {
           cheers_received?: number
           defense_received?: number
           good_sport_received?: number
+          great_teammate_received?: number
           movement_received?: number
           offense_received?: number
           player_id?: string

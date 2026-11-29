@@ -110,6 +110,7 @@ describe('cheerPlaces', () => {
       ['movement', null],
       ['good_sport', null],
       ['solid_effort', null],
+      ['great_teammate', null],
     ])
     expect(places[1].place?.sharePct).toBe(50)
   })

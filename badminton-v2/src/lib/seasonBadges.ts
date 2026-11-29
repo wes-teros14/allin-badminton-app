@@ -20,6 +20,7 @@ const CHEER_BADGE_LABELS: Record<CheerTypeSlug, string> = {
   movement: 'Top Movement',
   good_sport: 'Top Good Sport',
   solid_effort: 'Top Solid Effort',
+  great_teammate: 'Top Great Teammate',
 }
 
 /** Awards that badge their 1st place (shared on a tie). The attendance streak has never had a badge. */

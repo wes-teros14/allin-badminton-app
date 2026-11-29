@@ -15,6 +15,7 @@ import {
   Dices,
   Flame,
   Handshake,
+  HeartHandshake,
   Shield,
   Swords,
   Target,
@@ -33,6 +34,7 @@ const CHEER_ICONS: Partial<Record<string, LucideIcon>> = {
   movement: Wind,
   good_sport: Handshake,
   solid_effort: BicepsFlexed,
+  great_teammate: HeartHandshake,
 }
 
 /** Strip the emoji variation selector so '⚔️' and '⚔' are the same key. */

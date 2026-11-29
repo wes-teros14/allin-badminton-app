@@ -13,7 +13,7 @@ export type SessionStatus =
 
 export type MatchStatus = 'queued' | 'playing' | 'complete'
 
-export type CheerTypeSlug = 'offense' | 'defense' | 'technique' | 'movement' | 'good_sport' | 'solid_effort'
+export type CheerTypeSlug = 'offense' | 'defense' | 'technique' | 'movement' | 'good_sport' | 'solid_effort' | 'great_teammate'
 
 export interface CheerType {
   id: string
