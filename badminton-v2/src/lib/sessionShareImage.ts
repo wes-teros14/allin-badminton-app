@@ -263,8 +263,6 @@ function layout(ctx: CanvasRenderingContext2D, content: ShareContent, photos: Ph
   if (paint) {
     ctx.fillStyle = C.bg
     ctx.fillRect(0, 0, WIDTH, ctx.canvas.height)
-    ctx.fillStyle = C.gold
-    ctx.fillRect(0, 0, 14, ctx.canvas.height)
   }
 
   // Title
