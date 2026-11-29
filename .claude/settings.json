@@ -19,6 +19,17 @@
           }
         ]
       }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Context was just compacted. Before continuing: re-read project_memory.md. Do not re-read handoff.md (stale mid-session; the compaction summary is the current state). Current lessons from docs/lessons.md follow.'; cat \"$CLAUDE_PROJECT_DIR/docs/lessons.md\""
+          }
+        ]
+      }
     ]
   }
 }

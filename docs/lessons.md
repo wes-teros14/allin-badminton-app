@@ -1,0 +1,60 @@
+## LESSONS
+
+- (Claude adds rules here)
+- Never write `(data || [])` on a Supabase query when diagnosing — destructure `{ data, error }` and surface the error. A rejected request and an empty result are opposite findings, and `||` makes them look identical.
+- A route tells you what mounts, not what it does on mount. Before calling navigation broken, open the component and look for redirect effects — don't conclude from the route table alone.
+- Never parse `getComputedStyle(...).color` with a digit regex; Chromium returns `oklch()`/`oklab()`. Paint it into a 1x1 canvas and read `getImageData`.
+- When auditing colours, sweep Tailwind arbitrary values too: `grep -rEo "(text|bg|border|fill|stroke|ring)-\[#[0-9A-Fa-f]{3,8}\]"`.
+- Never nest a `<button>` inside a `<button>` — the HTML parser closes the outer one and silently truncates its contents. Use `<div role="radio|button" tabindex="0">` for a clickable row that contains controls.
+- Write large file payloads with the Write tool, not a bash heredoc; heredocs over ~80 lines fail in this shell with `unexpected EOF`.
+- When asked where something should go in the app, give a way to choose (an interactive mock) rather than a single prescription, unless only one option is actually viable.
+- Never colour an <option> without first pinning color-scheme on the select. Chromium takes the popup background from the used color-scheme, which is light unless declared — so a dark-theme colour lands on a white popup. Safer still: set the option background too, so contrast holds whatever the popup does.
+- An audit counter must never live inside its own `if (weight > 0)` guard — penalise conditionally, count unconditionally. A disabled weight then still reports the truth instead of a silent zero. (Made this mistake twice in one session.)
+- When threading a new parameter through a scoring path, grep every call site. A "re-score at the end for display" sits outside the loop you are editing and defaults silently — the returned artifact was court-aware while the number describing it was not.
+- Before changing a default weight because it "loses every trade", sweep it and measure. Near a physical ceiling the gradient is flat, and extra weight buys noise at the cost of every metric it outranks.
+- Never stop at a checkpoint I chose myself. If the user asked for a feature and I split it into stages, finishing stage two and reporting done is me deciding the scope was smaller than they asked for. Either build all of it, or say up front which stages I am doing and why before starting.
+- `npx tsc --noEmit` checks nothing in `badminton-v2` — `tsconfig.json` is a solution file with `"files": []`. Use `tsc -b`, which is what `npm run build` runs.
+- An emoji sizes from `font-size` and an `<img>` from `height`. Put them in the same row without sizing both explicitly and one ends up half the other.
+- A whole e2e suite failing at `page.goto` is a dead dev server, not a regression. Check the server is up before reading six red tests as six broken things.
+- A test that hard-asserts an invariant the engine only satisfies probabilistically is passing by luck. Before "fixing" one that your change broke, measure the pre-change failure rate on the same seeds — identical rate means you exposed a latent flake, not caused a regression.
+- A UI that loads a list must render a failed load as an error, never as the empty state. "Nobody yet" on a query that errored tells the user the opposite of the truth.
+- In a POC's top-level `<script>`, never name a `const`/`let` after a window global (`top`, `name`, `status`, `parent`, `self`, `length`). It kills the whole script with "already been declared". Verifying via `eval` hides this — inject a real `<script>` element instead.
+- Load the bencium skill (plus `ui-typography`) before any UI mockup or UI change, however quick. "It's only a POC" is not an exemption — the POC is where the design is decided.
+- When a ranking excludes people (organisers, inactive players), filter them out before assigning positions, never after — otherwise they still occupy places and everyone behind them is scored too low.
+- An empty queue or table proves nothing is pending, not that a feature is unused. Before calling an extension unused, grep migrations and check live functions/triggers/cron that call it.
+- A POC's first screen must already show each option's effect. Never hide the sample behind a "press this to see it" step, and send the file with SendUserFile so it actually reaches the user.
+- When asking the user to decide something, describe the thing in plain words (what it looks like, when it appears) and give an example. An internal name like "the celebration" or "the hold" means nothing to them.
+- Before proposing a cheer-based award or stat, run it against the compulsory-cheering rule: each match everyone cheers the other three (1 partner, 2 opponents), so anything counting who cheers, how many, or opponent-vs-partner share is a constant. Also check the session Leaderboard tab and `TodayView` before proposing a per-session ranking.
+- Before proposing a stats-based award, check the counting unit the existing board uses (`player_stats` counts games, not matches) and run the formula on prod data. Two of four award formulas I proposed from reasoning alone were noise or biased once measured.
+- A player's level is `profiles.level` (no history); `session_registrations.level` is only a per-session override and is mostly NULL. Use override ?? profile level, as `useRoster` does, never the registration column alone.
+- Player levels are private to the owner. Never propose or build anything player-facing that shows or implies a level, including "beat a higher-rated pair".
+- When a query's answer contradicts a simpler sanity check, suspect the query first. I swapped which team won (`t1 = 0` means team 1 took no games) and nearly reported that weaker pairs win 79%.
+- An expandable panel in a list row goes below the row as a full-width sibling, never inside the row's `flex-1` text column — at 390 px that column is ~60 px wide.
+- Game numbers in the app are `matches.queue_position` and can have gaps (a removed game). Never derive "which games start together" from the number; use the position in the ordered queue.
+- When a POC switches theme with `data-theme` on a wrapper, set `color` and `background` on that wrapper, not on `body` — `body` sits outside the switch and keeps the other theme's text colour. Screenshot both themes before calling it done.
+- Never call a gate "the single gate" from memory notes. Grep for copies of its constants first — the Wins board had a private copy of `fetchEligiblePlayerIds` that memory said was gone.
+- Under browser-pane viewport emulation, screenshot coordinates do not map to the page — click by `ref` from `find`, never by pixel. A missed click on a card that navigates looks exactly like a stopPropagation bug.
+- vite-node takes `import.meta.env` from the repo's `.env*` files, not from `process.env` set in the script, so a script can silently hit DEV. Print the project ref before trusting any number from a prod script.
+- When an export path differs from the preview path (masks, clips, a second SVG), verify by diffing the exported pixels against the preview render over the whole affected area — sampling a few edge pixels missed a mask that clipped shuttles only in the PNG.
+- Never test in a browser tab the user may be using — open a new tab. Pressing Reset in the owner's tuner tab both wiped their work and exposed a bug they then hit.
+- A Reset that reassigns state objects (`CARD = saved.CARD`) kills every control that captured the old object. Refill in place (clear keys, `Object.assign`).
+- A retry inside a hook that every phone mounts multiplies by the device count. Back off (5/10/20/30 s), never a flat short interval — a flat 5 s retry during a DB stall recreates the Oct 4 outage load.
+- Never recommend a mitigation (e.g. "restart clears swap") from reasoning alone. Measure it once first: a Supabase dashboard restart restarts Postgres, not the VM, and swap refilled within an hour.
+- Never quote a cloud free-tier limit from memory, even flagged as unchecked — search it first. I said Oracle gives 24 GB; it was halved to 12 GB in June 2026.
+- Count schema objects (FKs, policies, grants) with a `count(*)` query, never by eyeballing a listed result. I reported 22 FKs to `auth.users`; there were 24, plus 2 to `profiles`.
+- A migration plan using `pg_restore --no-acl` must re-create grants explicitly. Dropping ACLs re-grants EXECUTE to PUBLIC on SECURITY DEFINER functions whose PUBLIC access was revoked.
+- Never probe whether a server-side guard works with a destructive write. Test the guard with a harmless write first (or inside a branch snapshot) — I tested Neon `max-affected` with a DELETE, the guard was ignored, and it wiped the parity fixtures.
+- When checking a deployed Vite bundle for a value (env var, URL), search every script the page loads, not just `index-*.js` — shared code (e.g. `supabase.ts`) lands in other chunks. Checking only the index file, I told the owner 2 of 4 Neon settings were missing mid-cutover; the real fault was a wrong token value.
+- When a feature already exists in the app (e.g. the Subs panel), a copy on another surface (backup file, kiosk) reuses the app's logic and layout. Don't invent a new format: my one-line "Cris L3 (1 played, plays next) · …" list was unreadable, and its own sub rules disagreed with the app's.
+- Never tell the user a control "is in use" or "works" from reading its markup — tap it first. I called the backup file's `#` jump links working; in a downloaded file they don't scroll at all.
+- A "year" or "season" here is the owner's, not the calendar's. Ask for the last and first session of the boundary before designing around 1 January — the 2026 season ended Nov 15, not Dec 31.
+- When offering how a minimum is counted, offer a rolling window ("past 12 months") alongside lifetime and this-season. I offered only lifetime vs this season; the owner's pick was the rolling window.
+- A POC comparing two options must keep both readable at the pane's width (~440–660 px). Side-by-side phones stack or shrink to half size there; give a big A/B flip plus a one-line diff instead.
+- When the user names a session, match that exact name in `schedule -- sessions` before generating. "Xmas party games placeholder" is not "🎁 Xmas Party 🎁" — I ran three drafts on the wrong session.
+- Load a design skill (`journey` for navigation/flows, `impeccable` for visuals) before answering any UX question, not only before a mockup — and read what the affected pages already show first. My "logo + page title" top bar duplicated the H1 every page already has.
+- Memory commitment (Committed_AS) is memory promised, not used. Report usage as RAM used + swap, and read chart totals from the tooltip, never from an axis tick.
+- Before saying why a session is missing from a list, check which list: the player Sessions page shows only sessions the viewer registered for (plus open ones); the Admin page shows all. I blamed `closed_at` for Nov 22 when the viewer just wasn't registered.
+- A redesign must keep what the old control already did well. Never turn a control that fits on screen into a horizontal scroller; if the new labels are wider, keep the old grid and short labels.
+- When the named players aren't on the dev session's roster, check the same date with `--prod` before asking — dev holds seed players only. I asked "which session?" when Nov 29 on prod had Ron and Cat.
+- Read repeat partners off the schedule rows, not from memory of the table — I called Ging & Jaz a repeat pair when game 7 had them as opponents.
+- Never offer a per-item icon for a free-text field. Admins type the rules, so nothing says which icon fits; I built a keyword guesser and the owner asked "how does it know?". Offer one icon for every item, or none.

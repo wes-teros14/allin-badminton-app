@@ -4,7 +4,7 @@ Status: **implemented on branch `007-seed-matches` (2026-09-12), uncommitted.** 
 done; build, lint and 273/273 tests green; browser checklist in `handoff.md` → *Verified*.
 UI placement chosen: Option A of `badminton-v2/docs/visual/seed-match-options.html`. Feasibility
 notes and diagram: `badminton-v2/docs/visual/match-generator-pinned-openers.html`, and the
-*Match generator* entries in `badminton-v2/docs/qa-log.html`.
+*Match generator* entries in `docs/qa-log.html`.
 
 ## Goal
 
@@ -228,7 +228,7 @@ In `handleGenerate`, after the existing missing-gender/level guard and before th
 
 ## Task 7 — Docs and memory
 
-1. `badminton-v2/docs/qa-log.html` — the *Match generator* entry already describes the design; add one
+1. `docs/qa-log.html` — the *Match generator* entry already describes the design; add one
    line naming the setting and the `court_count` cap once they exist. If anything in the feasibility
    answer turns out wrong during implementation, add an amber **correction** block rather than editing it.
 2. `project_memory.md` — new subsection under a *Match generator* heading: pins are exact teams, capped
