@@ -28,7 +28,7 @@ export function LiveBoardView() {
   const columnCount = Math.min(Math.max(courts.length, 1), 3)
 
   return (
-    <div className="live-board-dark h-screen w-screen overflow-hidden bg-background text-foreground relative">
+    <div className="live-board-dark h-dvh w-screen overflow-hidden bg-background text-foreground relative">
       {isPortrait && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-background">
           <div className="text-center space-y-4">

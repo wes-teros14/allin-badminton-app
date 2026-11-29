@@ -45,7 +45,7 @@ export function AnnouncerButton({
       aria-pressed={status === 'ready'}
       title={status === 'error' && error ? error : status === 'ready' ? 'Tap to turn the announcer off' : undefined}
       className={cn(
-        'absolute bottom-3 left-3 z-40 inline-flex min-h-10 items-center gap-2 rounded-lg border bg-card px-3 text-sm font-medium transition-colors',
+        'absolute bottom-3 left-3 z-40 inline-flex min-h-10 items-center gap-2 rounded-lg border bg-card px-3 text-sm font-medium transition-colors short:bottom-1.5 short:left-1.5 short:min-h-7 short:gap-1 short:px-2 short:text-xs',
         status === 'ready'
           ? 'border-primary/50 text-foreground'
           : status === 'locked' || status === 'error'
@@ -55,7 +55,7 @@ export function AnnouncerButton({
     >
       <Icon
         className={cn(
-          'h-4 w-4 shrink-0',
+          'h-4 w-4 shrink-0 short:h-3 short:w-3',
           status === 'loading' && 'animate-spin motion-reduce:animate-none',
           (status === 'locked' || status === 'error') && 'text-destructive',
           status === 'ready' && 'text-primary-ink',
