@@ -12,18 +12,18 @@ const singles = (n: number) => Array.from({ length: n }, () => 1)
 
 describe('planRanking', () => {
   it('keeps up to 9 players in one column of big lines', () => {
-    expect(planRanking(singles(1))).toMatchObject({ cols: 1, lineH: 76, colStarts: [0] })
-    expect(planRanking(singles(9))).toMatchObject({ cols: 1, lineH: 76, colStarts: [0] })
+    expect(planRanking(singles(1))).toMatchObject({ cols: 1, lineH: 100, colStarts: [0] })
+    expect(planRanking(singles(9))).toMatchObject({ cols: 1, lineH: 100, colStarts: [0] })
     expect(planRanking([4, 1, 3]).cols).toBe(1) // 8 players, however they tie
   })
 
   it('switches to two columns from 10 players, splitting evenly while the lines are roomy', () => {
-    expect(planRanking(singles(10))).toMatchObject({ cols: 2, lineH: 64, colStarts: [0, 5] })
-    expect(planRanking(singles(20))).toMatchObject({ cols: 2, lineH: 64, colStarts: [0, 10] })
+    expect(planRanking(singles(10))).toMatchObject({ cols: 2, lineH: 84, colStarts: [0, 5] })
+    expect(planRanking(singles(20))).toMatchObject({ cols: 2, lineH: 76, colStarts: [0, 10] })
   })
 
   it('tightens the lines as the head-count grows, down to a floor', () => {
-    expect(planRanking(singles(24)).lineH).toBe(54)
+    expect(planRanking(singles(24)).lineH).toBe(62)
     expect(planRanking(singles(30)).lineH).toBe(48)
     expect(planRanking(singles(60)).lineH).toBe(48)
   })
@@ -46,8 +46,8 @@ describe('planRanking', () => {
   })
 
   it('reports the height of the taller column', () => {
-    // 10 singles split 5/5 at 64 px lines with 12 px gaps.
-    expect(planRanking(singles(10)).height).toBe(5 * 64 + 4 * 12)
+    // 10 singles split 5/5 at 84 px lines with 12 px gaps.
+    expect(planRanking(singles(10)).height).toBe(5 * 84 + 4 * 12)
   })
 
   it('lets one place that holds everyone stand alone instead of splitting it', () => {

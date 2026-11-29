@@ -991,8 +991,10 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   Copy image, Download), drawn on a canvas by `src/lib/leaderboardShareImage.ts`. Replaces the owner's screenshot-and-crop for the
   group chat. It mirrors the tab: one card per place, a tied place is ONE card with one rank disc and its players stacked inside
   (owner picked this, option B of a POC, over repeating the rank per row), avatars, win %, W/L. Always ONE image:
-  up to 9 players one column of big rows; 10+ two columns with rows tightening from 76 to 60 px; taller only beyond that
-  (24 players = 1080×1422, 32 = 1080×1590). Not on `/today` (that screen has no entry point in the app yet). Copy image fails in the
+  up to 9 players one column of 100 px lines; 10+ two columns, 84 px lines tightening to 48 px; taller only beyond that
+  (14 players = 1080×896, 26 = 1080×1036). Header is ONE small line (session name left, date right, mono gold/muted, no label):
+  owner picked option E of a header-size POC to give the leaderboard nearly all of the picture; rejected: big title (the original),
+  small stacked header, one-line header with label, no-label with title. Not on `/today` (that screen has no entry point in the app yet). Copy image fails in the
   Claude browser pane (clipboard write denied for any image); untested on a real phone share sheet.
 - **Session rules on the card are split badges with one chevron (2026-11-29).** The notes are admin-typed text split on `|`;
   each rule is a tinted chevron block joined to an outlined text block, in a real `<ul>`, with the leading number in bold
