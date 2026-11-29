@@ -351,7 +351,7 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   "A & B vs C & D" with neither pair gilded and the personal list shows a bare done-tick. DELETE is the
   trap: `cheers.match_id` is `ON DELETE CASCADE` (migration 036) while `player_cheer_stats` is fed by an
   INSERT-only trigger (migration 022) with no DELETE counterpart, so the cascade removes cheer rows that
-  the six Cheers boards keep counting — unreconcilable without a full recount — and the session silently
+  the seven Cheers boards keep counting — unreconcilable without a full recount — and the session silently
   drops from 24 matches to 22. The statement and its guards live in
   `badminton-v2/supabase/maintenance/abandon-match.sql`; `unfinish_match()` (migration 068) is the
   opposite tool, for a game that *was* scored. **Known side effect, measured not theorised:** the cheer
@@ -434,6 +434,14 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   **See** → `/profile`), chosen 2026-09-28. One toast per cheer (~12 after a session, 20 s each) buried
   everything else. A single cheer, and live cheers while the app is open, keep the per-cheer wording.
   Wording lives in `lib/cheerBacklog.ts`.
+- **Seven cheer types (Great Teammate added 2026-11-29, migration 095, applied to dev and prod).** The list lives once in
+  `lib/cheerTypes.ts` (`CHEER_CATEGORIES`: slug, emoji, name, short, `blurb`, colour, `of`). A new type also needs the
+  `cheer_types` row, a `player_cheer_stats.<slug>_received` column, the stats trigger (copy the *live* function body,
+  not 036's), and entries in `GlyphIcon`, `cheerBacklog`, `seasonBadges`, `seasonTally`, `leaderboardData`, `database.ts`.
+  Great Teammate = a good partner (encouraging, talks it through, covers for you); Good Sport stays opponent-facing.
+  The new column is optional in TS and read with `?? 0`, so code can ship before the prod migration.
+- **Post-game picker rows show a one-line `blurb` under each cheer name** (owner-approved from a POC, 2026-11-29).
+  Rejected-for-now cheer ideas, for reference: Clutch, Brain Game, Smash Power, Net Wizard, Never Gives Up, Rally Saver.
 - **Movement precedence is `podium` > `first-appearance` > `climb` > `drop`.** Drops are reported at
   the same threshold as climbs and drawn identically, confetti included — a deliberate reversal of the
   original "never report bad news" rule (research.md R12). Two consequences: close to every player
