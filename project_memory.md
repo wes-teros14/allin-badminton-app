@@ -1,6 +1,6 @@
 # Project Memory — All-In Badminton
 
-Last updated: 2026-11-23
+Last updated: 2026-11-29
 
 Durable knowledge only. Transient status lives in `handoff.md`.
 
@@ -281,7 +281,7 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 
 - `session_status` enum, `sessions.status NOT NULL DEFAULT 'setup'` (`supabase/migrations/002_create_sessions.sql:21`).
 - Order: `setup` → `registration_open` → `registration_closed` → `schedule_locked` → `in_progress` → `complete`.
-- `usePlayerSessions` builds `/sessions` from a **union of two queries**, not one: every session with status `registration_open` or `registration_closed` (regardless of registration), plus every session the player holds a registration for (any status). A `setup` session the viewer isn't registered in appears nowhere but `/admin`.
+- `usePlayerSessions` builds `/sessions` from a **union of two queries**, not one: every session with status `registration_open` or `registration_closed` (regardless of registration), plus every session the player holds a registration for (any status). **Staff (admin + moderator) get every session except `setup`** via `{ allSessions: isAdmin }` in `MySessionsView` (2026-11-29) — the owner runs nights without playing, so a skipped night (Nov 22 Xmas Party) was on `/admin` but not their `/sessions`. `setup` drafts stay off because this page files any non-active status under Past Sessions; they appear only on `/admin`.
 - Creating a session from `AdminView` does not register the creator, so brand-new sessions are invisible on `/sessions` until registration opens.
 - **`complete` is labelled *Finished* and is reached by *Finish Session* on the Live page (2026-09-18).** It still
   means "the night counts": stats committed, leaderboards fed, celebrations fired, `sessions_attended` +1 (migration
