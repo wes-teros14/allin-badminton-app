@@ -440,11 +440,12 @@ function SessionRow({
 
 export function MySessionsView() {
   const { user, role, isLoading: authLoading } = useAuth()
-  const { sessions, isLoading } = usePlayerSessions(user?.id ?? null)
-  const [showPast, setShowPast] = useState(false)
-
   // Same two roles AdminRoute admits, so the shortcut is never a dead end.
   const isAdmin = role === 'admin' || role === 'moderator'
+  // Staff see every session here, registered or not, so this list matches the Admin page.
+  const { sessions, isLoading } = usePlayerSessions(user?.id ?? null, { allSessions: isAdmin })
+  const [showPast, setShowPast] = useState(false)
+
   const canSeeFinance = role === 'admin'
 
   const loading = authLoading || isLoading

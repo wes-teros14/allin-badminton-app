@@ -485,6 +485,24 @@
 
   <h2 class="topic" id="session-cards">Session cards</h2>
 
+  <div class="correction">
+    <span class="label">Correction</span>
+    <p class="q">&ldquo;Nov 22 isn&rsquo;t in Past Sessions because it hasn&rsquo;t been closed.&rdquo; (Nov 29)</p>
+    <p>
+      Wrong. It <em>was</em> closed &mdash; the Admin page listed it under Past Sessions (36). The player Sessions
+      page showed 33 because <code>usePlayerSessions</code> loads only sessions the viewer <strong>registered
+      for</strong>, plus ones still open or closed for registration. The owner runs nights without playing, so a
+      skipped night never appeared there. Closing a session does matter (it moves a finished night from the active list
+      to Past), but that was not this case.
+    </p>
+    <p>
+      <strong>Fixed Nov 29:</strong> admins and moderators now see every session on the Sessions page
+      (<code>usePlayerSessions(id, { allSessions: isAdmin })</code>), except <code>setup</code> drafts, which this
+      page would otherwise file under Past. Players are unchanged. Verified on Neon dev: the test admin has 0
+      registrations and the Sessions page now matches the Admin page (3 past).
+    </p>
+  </div>
+
   <div class="qa">
     <p class="q">Why can’t an admin button just be dropped inside a session card on <code>/sessions</code>?</p>
     <p class="a">
