@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { Calendar, ChevronDown, Clock, FileText, MapPin, PhilippinePeso, SlidersVertical, Timer, Wallet, WalletCards } from 'lucide-react'
+import { Calendar, ChevronDown, ChevronRight, Clock, FileText, MapPin, PhilippinePeso, SlidersVertical, Timer, Wallet, WalletCards } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { usePlayerSessions } from '@/hooks/usePlayerSessions'
 import type { SessionPickerItem, SessionRegistrant } from '@/hooks/usePlayerSessions'
@@ -156,6 +156,15 @@ function RegistrantsRow({
 export function splitSessionNotes(notes: string): string[] | null {
   const parts = notes.split('|').map((p) => p.trim()).filter(Boolean)
   return parts.length > 1 ? parts : null
+}
+
+/**
+ * A rule's leading number, pulled out so the card can set it in bold ("**21** pts/game"). A rule that
+ * does not start with a number ("Bring your own racket") has no figure and is shown whole.
+ */
+export function splitRuleLead(rule: string): { figure: string | null; rest: string } {
+  const m = /^(\d+(?:\.\d+)?)\s+(.+)$/.exec(rule)
+  return m ? { figure: m[1], rest: m[2] } : { figure: null, rest: rule }
 }
 
 export function compareSessionsByScheduledDate(a: { date: string; time: string | null }, b: { date: string; time: string | null }): number {
@@ -386,16 +395,27 @@ function SessionRow({
         {s.session_notes && (
           noteChips
             ? (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {noteChips.map((chip, i) => (
-                  <span
-                    key={i}
-                    className="rounded-lg bg-muted px-2.5 py-1 text-xs leading-snug text-muted-foreground"
-                  >
-                    {chip}
-                  </span>
-                ))}
-              </div>
+              // Split badges: a tinted chevron block joined to an outlined text block. One icon for every
+              // rule, because the notes are free text and nothing can be matched to a meaning.
+              <ul className="mt-2 flex flex-wrap gap-1.5">
+                {noteChips.map((chip, i) => {
+                  const rule = splitRuleLead(chip)
+                  return (
+                    <li
+                      key={i}
+                      className="flex items-stretch overflow-hidden rounded-[5px] border border-border text-xs leading-snug text-muted-foreground"
+                    >
+                      <span className="grid w-6 place-items-center bg-muted-foreground/15" aria-hidden="true">
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </span>
+                      <span className="flex items-center px-2 py-1 tabular-nums">
+                        {rule.figure && <b className="mr-[0.3em] font-semibold text-foreground">{rule.figure}</b>}
+                        {rule.rest}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
             )
             : (
               <p className="mt-2 flex items-start gap-1.5 text-sm leading-relaxed text-muted-foreground">
