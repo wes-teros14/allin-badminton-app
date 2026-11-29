@@ -53,6 +53,7 @@ const RECEIVED_FIELD = {
   movement: 'movement_received',
   good_sport: 'good_sport_received',
   solid_effort: 'solid_effort_received',
+  great_teammate: 'great_teammate_received',
 } as const
 
 const emptyCheerRow = (playerId: string): CheerStatsRow => ({
@@ -65,6 +66,7 @@ const emptyCheerRow = (playerId: string): CheerStatsRow => ({
   movement_received: 0,
   good_sport_received: 0,
   solid_effort_received: 0,
+  great_teammate_received: 0,
 })
 
 /** Weighted cheers given and received per player, shaped like a `player_cheer_stats` row. */

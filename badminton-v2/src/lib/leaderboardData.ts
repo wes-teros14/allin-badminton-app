@@ -45,6 +45,7 @@ export interface CheerLeaderboardEntry {
   movement_received: number
   good_sport_received: number
   solid_effort_received: number
+  great_teammate_received?: number
 }
 
 export interface CheerStatsRow {
@@ -57,6 +58,7 @@ export interface CheerStatsRow {
   movement_received: number
   good_sport_received: number
   solid_effort_received: number
+  great_teammate_received?: number
 }
 
 export interface PairLeaderboardPlayer {

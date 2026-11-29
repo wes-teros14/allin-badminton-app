@@ -1,5 +1,5 @@
 /**
- * The six cheer types, in one place.
+ * The seven cheer types, in one place.
  *
  * The leaderboard's category switcher and the profile's distribution bar both
  * read this list, so a seventh cheer type is added once rather than in two
@@ -16,6 +16,8 @@ export interface CheerCounts {
   movement_received: number
   good_sport_received: number
   solid_effort_received: number
+  /** Optional: a prod database without migration 095 has no such column, so it reads as 0. */
+  great_teammate_received?: number
 }
 
 export interface CheerCategory {
@@ -25,6 +27,8 @@ export interface CheerCategory {
   name: string
   /** Fits a sixth of a 384px phone at 9px — the switcher has no room for more. */
   short: string
+  /** One line shown under the name on the post-game picker (CheersPanel). */
+  blurb: string
   /**
    * Bar segment colour. Fixed hex rather than a token: the app is dark-only,
    * six new theme tokens would be twelve values to maintain, and these are
@@ -35,12 +39,13 @@ export interface CheerCategory {
 }
 
 export const CHEER_CATEGORIES: readonly CheerCategory[] = [
-  { slug: 'offense',      emoji: '⚔️', name: 'Fierce Offense',   short: 'Off',    color: '#E0574B', of: (c) => c.offense_received },
-  { slug: 'defense',      emoji: '🛡️', name: 'Iron Defense',     short: 'Def',    color: '#4C8DD6', of: (c) => c.defense_received },
-  { slug: 'technique',    emoji: '🎯', name: 'Smooth Technique', short: 'Tech',   color: '#C77DD8', of: (c) => c.technique_received },
-  { slug: 'movement',     emoji: '💨', name: 'Swift Movement',   short: 'Move',   color: '#48B39B', of: (c) => c.movement_received },
-  { slug: 'good_sport',   emoji: '🤝', name: 'Good Sport',       short: 'Sport',  color: '#E8B33C', of: (c) => c.good_sport_received },
-  { slug: 'solid_effort', emoji: '💪', name: 'Solid Effort',     short: 'Effort', color: '#8A8FE0', of: (c) => c.solid_effort_received },
+  { slug: 'offense',      emoji: '⚔️', name: 'Fierce Offense',   short: 'Off', blurb: 'Attacked hard and took the initiative',    color: '#E0574B', of: (c) => c.offense_received },
+  { slug: 'defense',      emoji: '🛡️', name: 'Iron Defense',     short: 'Def', blurb: 'Hard to beat. Kept tough shots alive',    color: '#4C8DD6', of: (c) => c.defense_received },
+  { slug: 'technique',    emoji: '🎯', name: 'Smooth Technique', short: 'Tech', blurb: 'Clean, controlled shots and good form',   color: '#C77DD8', of: (c) => c.technique_received },
+  { slug: 'movement',     emoji: '💨', name: 'Swift Movement',   short: 'Move', blurb: 'Quick feet. Got to shots others would miss',   color: '#48B39B', of: (c) => c.movement_received },
+  { slug: 'good_sport',   emoji: '🤝', name: 'Good Sport',       short: 'Sport', blurb: 'Fair play and a great attitude to opponents',  color: '#E8B33C', of: (c) => c.good_sport_received },
+  { slug: 'solid_effort', emoji: '💪', name: 'Solid Effort',     short: 'Effort', blurb: 'Kept working hard, point after point', color: '#8A8FE0', of: (c) => c.solid_effort_received },
+  { slug: 'great_teammate', emoji: '🫶', name: 'Great Teammate', short: 'Team', blurb: 'A great partner: encouraging, talks it through, covers for you', color: '#E26B9A', of: (c) => c.great_teammate_received ?? 0 },
 ] as const
 
 /**

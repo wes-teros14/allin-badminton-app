@@ -17,6 +17,7 @@ export const CHEER_EMOJI: Record<string, string> = {
   movement: '💨',
   good_sport: '🤝',
   solid_effort: '💪',
+  great_teammate: '🫶',
 }
 
 const CHEER_LABEL: Record<string, string> = {
@@ -26,6 +27,7 @@ const CHEER_LABEL: Record<string, string> = {
   movement: 'Swift Movement',
   good_sport: 'Good Sport',
   solid_effort: 'Solid Effort',
+  great_teammate: 'Great Teammate',
 }
 
 /** How many cheer types the summary names before folding the rest into "and N more". */
