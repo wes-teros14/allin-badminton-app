@@ -55,9 +55,9 @@ export interface RankingPlan {
 /** Up to this many players the board is one column of big rows. */
 const SINGLE_COLUMN_MAX = 9
 /** Height the ranking aims to stay inside; beyond it the lines tighten, then the picture grows. */
-const RANKING_TARGET_H = 792
-const BIG_LINE_H = 76
-const MAX_TWO_COL_LINE_H = 64
+const RANKING_TARGET_H = 880
+const BIG_LINE_H = 100
+const MAX_TWO_COL_LINE_H = 84
 const MIN_LINE_H = 48
 /** Space between two place cards. */
 const CARD_GAP = 12
@@ -104,10 +104,21 @@ export function planRanking(sizes: readonly number[]): RankingPlan {
   return { cols: 2, lineH: MIN_LINE_H, colStarts: [0, split], height }
 }
 
+/** Top and bottom margin of the picture; the sides use PAD. */
+const EDGE_PAD = 56
+
 const MEDAL = ['#FFB200', '#B8B2C0', '#C98A55'] as const
 const MEDAL_INK = '#1B1220'
 
 type Photos = Map<string, HTMLImageElement | null>
+
+/** `text` cut with an ellipsis so it is no wider than `max` at the current font. */
+function ellipsize(ctx: CanvasRenderingContext2D, text: string, max: number): string {
+  if (ctx.measureText(text).width <= max) return text
+  let cut = text
+  while (cut.length > 1 && ctx.measureText(cut + '…').width > max) cut = cut.slice(0, -1)
+  return cut + '…'
+}
 
 function drawRankDisc(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, rank: number) {
   const medal = rank >= 1 && rank <= 3
@@ -127,53 +138,48 @@ function drawRankDisc(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: 
 /** Paints the picture and returns its height. With `paint` false it only measures. */
 function layout(ctx: CanvasRenderingContext2D, content: LeaderboardShareContent, photos: Photos, paint: boolean): number {
   const inner = WIDTH - PAD * 2
-  let y = PAD
+  let y = EDGE_PAD
 
   if (paint) {
     ctx.fillStyle = C.bg
     ctx.fillRect(0, 0, WIDTH, ctx.canvas.height)
   }
 
-  // Title and date
-  const title = fitText(ctx, content.title, 700, 72, 44, inner)
-  y += title.size
-  if (paint) {
-    ctx.fillStyle = C.title
-    ctx.font = `700 ${title.size}px ${SANS}`
-    ctx.fillText(title.text, PAD, y)
-  }
-  const dateLine = fitText(ctx, content.dateLine, 400, 38, 28, inner)
-  y += 62
-  if (paint) {
-    ctx.fillStyle = C.fg
-    ctx.font = `400 ${dateLine.size}px ${SANS}`
-    ctx.fillText(dateLine.text, PAD, y)
-  }
-
-  // Ranking
-  y += 84
+  // One small line on top, so the leaderboard gets nearly all of the picture: the session name at the
+  // left, its date at the right.
+  const headSize = 24
+  y += headSize
+  ctx.font = `700 ${headSize}px ${MONO}`
+  const dateText = content.dateLine.toUpperCase()
+  const dateW = ctx.measureText(dateText).width
+  const titleText = ellipsize(ctx, content.title.toUpperCase(), inner - dateW - 28)
   if (paint) {
     ctx.fillStyle = C.gold
-    ctx.font = `700 30px ${MONO}`
-    ctx.fillText('SESSION LEADERBOARD', PAD, y)
+    ctx.font = `700 ${headSize}px ${MONO}`
+    ctx.fillText(titleText, PAD, y)
+    ctx.fillStyle = C.muted
+    ctx.textAlign = 'right'
+    ctx.fillText(dateText, WIDTH - PAD, y)
+    ctx.textAlign = 'left'
   }
-  y += 34
+  y += 28
 
   const places = groupByRank(content.rows)
   const plan = planRanking(places.map((p) => p.items.length))
   const gutter = 28
   const colW = (inner - gutter * (plan.cols - 1)) / plan.cols
-  const big = plan.lineH >= 70
   const { lineH } = plan
-  const discR = big ? 26 : 20
-  const avatarR = Math.min(big ? 26 : 20, lineH / 2 - 6)
-  const pctSize = big ? 40 : 30
-  const lossSize = big ? 26 : 21
-  const nameMax = big ? 40 : 30
-  const nameMin = big ? 28 : 21
-  const rightW = big ? 190 : 128
-  const edge = big ? 24 : 16
-  const gap = big ? 18 : 12
+  // Every size scales with the line height, so a roomy board and a packed one look alike.
+  const discR = Math.round(lineH * 0.34)
+  const avatarR = Math.min(discR, Math.round(lineH / 2 - 6))
+  const pctSize = Math.round(lineH * 0.52)
+  const lossSize = Math.max(19, Math.round(lineH * 0.33))
+  const nameMax = Math.round(lineH * 0.5)
+  const nameMin = Math.round(nameMax * 0.7)
+  const rightW = Math.max(Math.round(pctSize * 3.2), Math.round(lossSize * 4.6))
+  const edge = Math.round(lineH * 0.3)
+  const gap = Math.round(lineH * 0.2)
+  const radius = Math.round(lineH * 0.32)
 
   if (paint) {
     plan.colStarts.forEach((start, col) => {
@@ -185,7 +191,7 @@ function layout(ctx: CanvasRenderingContext2D, content: LeaderboardShareContent,
         const cardH = place.items.length * lineH
 
         ctx.fillStyle = C.card
-        roundRect(ctx, x, top, colW, cardH, big ? 26 : 20)
+        roundRect(ctx, x, top, colW, cardH, radius)
         ctx.fill()
         ctx.strokeStyle = C.border
         ctx.lineWidth = 2
@@ -236,7 +242,7 @@ function layout(ctx: CanvasRenderingContext2D, content: LeaderboardShareContent,
   }
   y += plan.height
 
-  return y + PAD
+  return y + EDGE_PAD
 }
 
 /** Draws the leaderboard picture. A photo that cannot be loaded falls back to initials. */

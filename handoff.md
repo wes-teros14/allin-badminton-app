@@ -3,23 +3,24 @@
 Updated: 2026-11-29 Manila. Overwrite this file on every update; it is never a running history.
 
 ## Done this session
-- **Great Teammate cheer (#7)** + one-line description under each cheer on the post-game picker. Migration `095_great_teammate_cheer.sql` applied to Neon dev and **production** (owner OK). Prod: 7 cheer types, column + trigger present, 0 great_teammate cheers yet.
-- **Session rules on the card = split badges** with one chevron, bold leading number (`splitRuleLead`, `MySessionsView.tsx`). Pushed earlier: dev `de2ac02`, main `a56c333`.
-- **CLAUDE.md template change (owner's)**: lessons now live in root `docs/lessons.md` (moved from `badminton-v2/docs/`), Q&A log moved to root `docs/qa-log.html`. Added a `SessionStart` hook (matcher `compact`) to `.claude/settings.json` that re-injects lessons.
-- Project-specific rules from the old CLAUDE.md copied into `project_memory.md` ("Working conventions").
-- Last commit (this wrap-up) covers all tracked changes plus `docs/lessons.md`; pushed to dev and main.
+- **Great Teammate cheer (#7)** + one-line description under each cheer on the post-game picker. Migration `095_great_teammate_cheer.sql` applied to Neon dev and **production** (owner OK). Prod: 7 cheer types, 0 great_teammate cheers yet.
+- **Session rules on the card = split badges** with one chevron, bold leading number (`splitRuleLead`, `MySessionsView.tsx`).
+- **Share a session's leaderboard as one picture**: Share button on the session Leaderboard tab (`/sessions/:id`, admins + moderators). `src/lib/leaderboardShareImage.ts`, `ShareLeaderboardDialog`, shared `ShareImageDialog` (also used by the first-on-court share). Ties combined into one place card (one disc, players stacked); header is one small line (POC option E); one column up to 9 players, two columns from 10, always ONE image. Gold side line removed from both share pictures.
+- **Housekeeping**: lessons in root `docs/lessons.md`, Q&A log in root `docs/qa-log.html`, `SessionStart` compact hook in `.claude/settings.json`, project-specific rules from the old CLAUDE.md in `project_memory.md` ("Working conventions").
+- Last push: dev + main include everything above (leaderboard picture header E is the final commit).
 
 ## Current state
-- Verified: `tsc -b`, 721 tests, prod DB query after migration, rules UI on Neon dev (desktop + 375 px, dark theme), hook command run by hand, all CLAUDE.md paths exist.
-- NOT verified: Vercel deploys; live site showing 7 cheers and the badges; light theme of the badges; descriptions wrap at 390 px; the compact hook firing after a real compaction (a running session may need a restart to load it).
-- Dev data: sample notes set on dev "CLI Test Session" (seed reset clears them).
+- Verified: `tsc -b`, 734 tests; leaderboard picture rendered for 14, 7 and 26 players and a very long session name; Share dialog opened as admin on Neon dev; both share pictures have no gold line (pixel check).
+- NOT verified: Vercel deploys; live site; Share… (phone share sheet) and Copy image on a real phone (the Claude browser pane blocks clipboard writes); light theme of the rules badges; cheer description wrap at 390 px; the compact hook firing after a real compaction (a running session may need a restart).
+- Dev data: sample notes on dev "CLI Test Session" (seed reset clears them).
 - NOT committed (unrelated, left alone): untracked `.agents/skills/*`, `.claude/skills/*`, `.claude/agents/`, `.codex/`, `.impeccable/`, `agent/`, `temp/`, `new gc logo.png`, two `badminton-v2/docs/visual/xmas-memorabilia-report*.html`.
 
 ## Next steps
-1. Owner: after deploy, give a cheer on a phone; check description wrap at 390 px and the rules badges in light theme.
+1. Owner: after deploy, open a finished session's Leaderboard tab as admin, tap Share on a phone, post to the group chat; check the picture is readable in Messenger.
 2. Owner: fix the "Bnew shuttle per game" typo in that session's notes (it shows no bold).
 3. Owner: decide what to do with the untracked skill folders, `agent/`, `temp/` and the logo PNG (commit, ignore or delete).
-4. Consider: signed gallery GET URLs restamp every 3 days (`WINDOW_MS`, `functions/gallery/handler.ts`), defeating the 1-year immutable cache.
+4. Consider: the `/today` screen has no entry point in the app; decide whether it should get the same Share button or be removed.
+5. Consider: signed gallery GET URLs restamp every 3 days (`WINDOW_MS`, `functions/gallery/handler.ts`), defeating the 1-year immutable cache.
 
 ## Carried over (not touched here)
 - Owner: confirm Past Sessions shows 36 incl. Nov 22 after deploy; upload a gallery photo from a phone to check sharpness.
