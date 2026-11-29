@@ -8,32 +8,56 @@ function entry(name: string, rank: number, wins: number, losses: number, avatarU
   return { rank, displayName: name, avatarUrl, winRate: Math.round((wins / (wins + losses)) * 100), wins, losses }
 }
 
+const singles = (n: number) => Array.from({ length: n }, () => 1)
+
 describe('planRanking', () => {
-  it('keeps a small session in one column of big rows', () => {
-    expect(planRanking(1)).toEqual({ cols: 1, rowH: 88, rowsPerCol: 1 })
-    expect(planRanking(9)).toEqual({ cols: 1, rowH: 88, rowsPerCol: 9 })
+  it('keeps up to 9 players in one column of big lines', () => {
+    expect(planRanking(singles(1))).toMatchObject({ cols: 1, lineH: 76, colStarts: [0] })
+    expect(planRanking(singles(9))).toMatchObject({ cols: 1, lineH: 76, colStarts: [0] })
+    expect(planRanking([4, 1, 3]).cols).toBe(1) // 8 players, however they tie
   })
 
-  it('switches to two columns from 10 players, with roomy rows while they fit', () => {
-    expect(planRanking(10)).toEqual({ cols: 2, rowH: 76, rowsPerCol: 5 })
-    expect(planRanking(20)).toEqual({ cols: 2, rowH: 76, rowsPerCol: 10 })
+  it('switches to two columns from 10 players, splitting evenly while the lines are roomy', () => {
+    expect(planRanking(singles(10))).toMatchObject({ cols: 2, lineH: 64, colStarts: [0, 5] })
+    expect(planRanking(singles(20))).toMatchObject({ cols: 2, lineH: 64, colStarts: [0, 10] })
   })
 
-  it('tightens the rows as the head-count grows, down to a floor', () => {
-    expect(planRanking(24).rowH).toBe(66)
-    expect(planRanking(30).rowH).toBe(60)
-    expect(planRanking(60).rowH).toBe(60)
+  it('tightens the lines as the head-count grows, down to a floor', () => {
+    expect(planRanking(singles(24)).lineH).toBe(54)
+    expect(planRanking(singles(30)).lineH).toBe(48)
+    expect(planRanking(singles(60)).lineH).toBe(48)
   })
 
-  it('never lays out fewer rows than players', () => {
-    for (const n of [1, 5, 9, 10, 17, 24, 31, 60]) {
-      const p = planRanking(n)
-      expect(p.rowsPerCol * p.cols).toBeGreaterThanOrEqual(n)
-    }
+  it('never splits a tied place across the two columns', () => {
+    // 14 players: 4-way, 1, 3-way, 1, 1, 2, 1, 2, 1 — the split falls between places.
+    const sizes = [4, 1, 3, 1, 1, 2, 1, 2, 1]
+    const plan = planRanking(sizes)
+    expect(plan.cols).toBe(2)
+    expect(plan.colStarts).toHaveLength(2)
+    expect(Number.isInteger(plan.colStarts[1])).toBe(true)
+    expect(plan.colStarts[1]).toBeGreaterThan(0)
+    expect(plan.colStarts[1]).toBeLessThan(sizes.length)
+  })
+
+  it('balances the two columns by height, so a big tie does not leave the other column empty', () => {
+    // A 6-way tie first, then singles: the tie sits alone in column one.
+    const plan = planRanking([6, 1, 1, 1, 1, 1, 1])
+    expect(plan.colStarts).toEqual([0, 1])
+  })
+
+  it('reports the height of the taller column', () => {
+    // 10 singles split 5/5 at 64 px lines with 12 px gaps.
+    expect(planRanking(singles(10)).height).toBe(5 * 64 + 4 * 12)
+  })
+
+  it('lets one place that holds everyone stand alone instead of splitting it', () => {
+    const plan = planRanking([20])
+    expect(plan.cols).toBe(1)
+    expect(plan.colStarts).toEqual([0])
   })
 
   it('does not break on an empty board', () => {
-    expect(planRanking(0).rowsPerCol).toBe(1)
+    expect(planRanking([])).toMatchObject({ cols: 1, colStarts: [0], height: 0 })
   })
 })
 
