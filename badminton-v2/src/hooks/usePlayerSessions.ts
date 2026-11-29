@@ -128,7 +128,18 @@ interface UsePlayerSessionsResult {
   isLoading: boolean
 }
 
-export function usePlayerSessions(playerId: string | null): UsePlayerSessionsResult {
+interface UsePlayerSessionsOptions {
+  /**
+   * Load every session, not just the ones this player registered for. For staff on the Sessions page,
+   * who run nights they don't play in — otherwise a closed night they skipped (e.g. the Nov 22 Xmas
+   * Party) shows on the Admin page but never under their Past Sessions. Drafts (`setup`) stay off:
+   * they are not "active", so this page would file them under Past Sessions.
+   */
+  allSessions?: boolean
+}
+
+export function usePlayerSessions(playerId: string | null, options: UsePlayerSessionsOptions = {}): UsePlayerSessionsResult {
+  const allSessions = options.allSessions ?? false
   const [sessions, setSessions] = useState<SessionPickerItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
 
@@ -174,13 +185,13 @@ export function usePlayerSessions(playerId: string | null): UsePlayerSessionsRes
         (registrationsRes.data ?? []) as RegistrationSummary[]
       )
 
-      // 2. Fetch registered sessions (all statuses)
+      // 2. Fetch registered sessions (all statuses) — or, for staff, every session past setup
       let registeredSessionData: SessionRecord[] = []
-      if (registeredIds.size > 0) {
-        const { data } = await supabase
+      if (allSessions || registeredIds.size > 0) {
+        const query = supabase
           .from('sessions')
           .select('id, name, date, time, duration, venue, status, completed_at, closed_at, price, session_notes, registration_opens_at')
-          .in('id', [...registeredIds])
+        const { data } = await (allSessions ? query.neq('status', 'setup') : query.in('id', [...registeredIds]))
           .order('date', { ascending: false })
         if (!cancelled) {
           registeredSessionData = (data ?? []) as unknown as typeof registeredSessionData
@@ -279,7 +290,7 @@ export function usePlayerSessions(playerId: string | null): UsePlayerSessionsRes
       cancelled = true
       stopListening()
     }
-  }, [playerId])
+  }, [playerId, allSessions])
 
   return { sessions, isLoading }
 }

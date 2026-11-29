@@ -906,3 +906,8 @@ guards, and `replace` navigations. "The URL lacks a param" is evidence, not a co
 - Symptom: (caught in review) every realtime refetch on every phone would have re-read the full season for the "season rate" figure.
 - Root cause: the season baseline was fetched inside the refetch path.
 - Fix: read the baseline once per session id.
+
+## 2026-11-29 — Staff couldn't see sessions they didn't register for
+- **Symptom:** Nov 22 Xmas Party was under Past Sessions on the Admin page (36) but missing from the owner's Sessions page (33).
+- **Root cause:** `usePlayerSessions` loads only sessions the viewer registered for, plus open/closed-for-registration ones. Staff who run a night without playing never see it there. I first misdiagnosed it as an unclosed session (`closed_at` null).
+- **Fix:** `usePlayerSessions(playerId, { allSessions })`; `MySessionsView` passes `allSessions: isAdmin` (admin + moderator, same as AdminRoute). Loads every session except `setup` drafts, which this page would otherwise file under Past.
