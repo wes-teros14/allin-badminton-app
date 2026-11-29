@@ -5,7 +5,7 @@
  * caller's own sign-in token, so RLS answers for that person and nobody else.
  *
  * File keys come from the row, never from the client:
- *   <session_id>/<photo_id>/v<version>        photo (1280 px long edge)
+ *   <session_id>/<photo_id>/v<version>        photo (1600 px long edge)
  *   <session_id>/<photo_id>/v<version>-thumb  thumbnail
  *
  * Actions (POST JSON):

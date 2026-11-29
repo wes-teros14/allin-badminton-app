@@ -1,14 +1,20 @@
 /**
- * Shrinks a Gallery photo on the phone, before upload (owner decision 2026-11-20: 1280 px long
- * edge, about 150 KB; originals are not kept).
+ * Shrinks a Gallery photo on the phone, before upload (originals are not kept).
+ *
+ * 2026-11-20: 1280 px long edge, about 150 KB.
+ * 2026-11-29: raised to 1600 px. A portrait photo's long edge is its height, so at 1280 it was only
+ * ~960 px across — under the 1170 device px a 390 px phone at 3x gives the full-screen viewer, which
+ * meant every portrait was upscaled. 1600 puts it at ~1200 px, just over native. Measured cost is
+ * ~100 MB/month more Neon transfer on the default model (432 -> 534 MB), about 2% of the 5 GB cap;
+ * see temporary_files/gallery-resize-1280-vs-1600.html.
  *
  * WebP where the browser can encode it, else JPEG: a browser that can't encode WebP silently
  * hands back a PNG from toBlob, so the type is checked, not assumed. createImageBitmap honours
  * EXIF orientation, so rotated phone photos come out upright (same as imageResize.ts).
  */
-export const PHOTO_EDGE = 1280
+export const PHOTO_EDGE = 1600
 export const THUMB_EDGE = 400 // a third of a 390 px phone at 3x density
-const PHOTO_MAX_BYTES = 260_000
+const PHOTO_MAX_BYTES = 400_000
 const THUMB_MAX_BYTES = 45_000
 
 export type GalleryImage = {
