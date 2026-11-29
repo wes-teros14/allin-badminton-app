@@ -155,7 +155,7 @@ creating them, and their current state is stated honestly:
 - [X] T035 [P] Check reduced motion end to end: card readable, no particles, no sweep, information unchanged (SC-008)
 - [X] T036 Confirm the first evaluation after deploying is silent for a player with an existing high standing (SC-002) — the single most embarrassing thing to get wrong on release day
 - [X] T037 Run the full validation per Constitution Principle V from `badminton-v2/`: `npm run lint`, `npm run test:unit`, `npx playwright test tests/leaderboard-celebration.spec.ts`. Name any pre-existing unrelated failure explicitly rather than implying a green suite
-- [ ] T038 [P] Append the design reasoning to `badminton-v2/docs/qa-log.html` under a new heading: why the trigger is "newly theirs", why podium and non-podium are identical in weight, and the two-route sweep trap
+- [ ] T038 [P] Append the design reasoning to `docs/qa-log.html` under a new heading: why the trigger is "newly theirs", why podium and non-podium are identical in weight, and the two-route sweep trap
 - [ ] T039 [P] Update `handoff.md` and `project_memory.md`: the durable entries are the celebration's storage location, the precedence order, and that `leaderboardData` is now the single definition of a rank
 - [ ] T040 Remove the development-only trigger from production paths, or gate it behind the same condition as the dev login panel
 

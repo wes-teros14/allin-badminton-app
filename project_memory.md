@@ -29,10 +29,28 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 - Repo root holds orchestration only: `CLAUDE.md`, `tasks/`, `specs/`, `_bmad/`, `_bmad-output/`, `graphify-out/`.
 - **Two of several files are duplicated at both levels — the root copy is the live one:**
   - `tasks/lessons.md` (root) is the detailed, actively maintained log. `badminton-v2/tasks/lessons.md` is older and shorter.
-  - `docs/` exists only at `badminton-v2/docs/`; there is no root `docs/`.
+  - `docs/` exists at both levels: `badminton-v2/docs/` (visual explainers etc.) and root `docs/` (`lessons.md` and `qa-log.html`, both named by `CLAUDE.md`).
 - BMAD framework v6.2.0 in `_bmad/` (never edit directly); its output goes to `_bmad-output/`.
 - Spec Kit features live in `specs/<nnn>-<slug>/`.
 - `graphify-out/` holds a generated knowledge graph. Run `graphify update .` after code changes.
+
+## Working conventions (carried over from the old CLAUDE.md, 2026-11-29)
+
+- **Task files:** plans go in `tasks/todo.md`; lessons-learned and bug log in `tasks/lessons.md` (root copy is live). After every
+  bug fixed or issue resolved (code or infrastructure: RLS, Realtime, migrations), add an entry there: symptom, root cause, fix.
+  The short behavioural rules ("never X, I did Y") are a different file: `docs/lessons.md` (repo root; `CLAUDE.md` imports it).
+- **Spec Kit pointer:** the old CLAUDE.md sent Claude to `specs/008-podium-celebration/plan.md` for the current plan. Unclear if
+  that is still current (`specs/009-season-reset/` exists); check `specs/` rather than trusting it.
+- **Scheduling by prompt:** use `npm run schedule -- ...` in `badminton-v2/` (usage in the header of `scripts/schedule/schedule.ts`):
+  `sessions` → `show <session>` → `generate <session> [--set k=v] [--pin "A,B v C,D"] [--wish "a-b"]` → `save <session> --confirm`.
+  Default target is Neon dev; `--prod` is the live site. **Always ask before any `save --prod`.** Connection strings are in
+  `badminton-v2/.env.schedule` — never read it. Match the session by its exact name in `sessions` first.
+- **graphify:** when `graphify-out/graph.json` exists, answer codebase questions with `graphify query "<q>"` (`path "<A>" "<B>"`
+  for relationships, `explain "<concept>"` for one concept) before grepping. Use `graphify-out/wiki/index.md` for broad navigation;
+  read `GRAPH_REPORT.md` only for architecture review. Run `graphify update .` after modifying code (AST-only, no API cost).
+- **Q&A log:** explanations of how the code works go in `docs/qa-log.html` (topic-grouped, short, corrections in the amber
+  callout). The rule itself still lives in `CLAUDE.md`.
+- **POC and visual files:** POC HTML goes in `/temporary_files`; self-contained explainers go in `docs/visual/` (`badminton-v2/docs/visual/`).
 
 ## Environments
 
@@ -968,6 +986,13 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   a slider, not a missing feature. A third interaction-specific term would be over-engineering.
 - **Admin shortcut on `/sessions` (2026-09-04)** — chose a 44 × 44 icon button pinned to each card's bottom-right corner. Rejected: an inline "Manage" pill in the badge row (the row already carries up to two `shrink-0` pills at 384 px, so a third squeezes the title), and a full-width admin strip under a hairline rule (correct and explicit, but ~45 px taller per card). The corner button was picked because it costs the list no height and never collides with the pills. Revisit the strip if other moderators start using it, or if a second admin action joins the card.
 - **The card is one `<Link>`.** An anchor cannot contain an anchor, so any in-card control is either a `<button>` calling `navigate()` with `stopPropagation()`, or an absolutely positioned sibling outside the link. The sibling form is preferred — no event plumbing and correct tab order for free. Since 2026-09-30 the card's border, background, accent bar and hover live on the outer wrapper `div` (`MySessionsView.tsx` `SessionRow`), so siblings can also sit *below* the link and still read as part of the card.
+- **Session rules on the card are split badges with one chevron (2026-11-29).** The notes are admin-typed text split on `|`;
+  each rule is a tinted chevron block joined to an outlined text block, in a real `<ul>`, with the leading number in bold
+  (`splitRuleLead`: only a number *at the start* followed by a space; "Bnew shuttle…" typo = no bold). Owner dislikes pills
+  and the common capsule shape. One icon for every rule, because free text gives nothing to match an icon to; a per-rule
+  keyword guesser was built as a POC and rejected ("how does it know?"). Rejected: capsule pills with icons, stat strip,
+  slanted/cut-corner/ticket/price-tag/tile shapes, dot rows (picked after comparing all in POCs). Evidence from design
+  systems (checked 2026-11-29): chips are for interactive items, plain text rows with a dot or bar for static info.
 - **"Who's going" on `/sessions` (2026-09-30)** — the card's last row shows the first 4 faces plus "9 of 14 going" (full: "All 14 spots taken"; no limit: "11 going") and expands into name chips ("You" in gold, sign-up order, one dashed "N spots left" chip). That row *replaced* the old "N / M registered" line — the headcount is stated once. No divider; the admin button moves level with the row (`adminShortcut('top-0')`) so it doesn't float or jump on open. Only on `registration_open` cards. First build was a separate "See who's going" toggle under the count; the user found it cluttered, and a second POC round picked this over count-only text and a 14-block "spots bar". Rejected in round one: avatar stack only, stack → bottom sheet, session-page-only list. POCs: `temporary_files/session-card-who-is-registered-options.html`, `temporary_files/whos-going-declutter-options.html`. No migration needed — `session_registrations` and `profiles` are readable by every authenticated user. A failed load shows an error in the row, never "0 going". Names are disambiguated per session. **Stays after registration closes (2026-10-08):** a `registration_closed` card keeps the same row, but with no slot limit ("14 going", no "N spots left" chip) and "No one registered" instead of "Be the first"; the loader treats open and closed sessions alike for rosters (`rosterItems` in `usePlayerSessions`) and only an open one carries `maxPlayers`. Later statuses (schedule locked, live, finished) do not show it; owner: not for now (2026-10-11). Registrations are readable by every signed-in player (migration 009), so no policy change was needed.
 - **Finish-match latency: 7 round trips cut to 3 (2026-09-07); the further cuts were deliberately
   deferred, not rejected.** The board took 3–5 s to show the next game. It was never a caching

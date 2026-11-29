@@ -614,6 +614,18 @@
     </p>
   </div>
 
+  <div class="qa">
+    <p class="q">On the session card, how does it know to bold the number in a rule like "21 pts/game"?</p>
+    <p class="a">
+      It does not understand the rule. The notes are free text split on <code>|</code> (<code>splitSessionNotes</code>), and
+      <code>splitRuleLead</code> in <code>MySessionsView.tsx</code> bolds a rule only when it <em>starts</em> with a number followed
+      by a space (regex <code>^(\d+(?:\.\d+)?)\s+(.+)$</code>). "5 games" and "21 pts/game" match; "Bring your own racket" and
+      "3rd court" do not, and a number in the middle ("@ 1st 20 games") is never bolded. Example: a typo "Bnew shuttle per game"
+      (a "B" where the "1" should be) shows no bold, because the rule no longer starts with a digit. Every rule gets the same
+      chevron icon for the same reason: nothing in free text says which icon fits.
+    </p>
+  </div>
+
   <h2 class="topic" id="leaderboard">Leaderboard</h2>
   <div class="correction">
     <span class="label">Correction</span>
@@ -3675,6 +3687,19 @@
       congratulated for a place they already held when the award launched. Result: award boards can
       celebrate from the second completed session after launch (Oct 18), and only on a change of
       place.
+    </p>
+  </div>
+
+  <div class="qa">
+    <p class="q">After the first 2027 session (Nov 29) the celebration card mostly didn't play &mdash; will it work again next session?</p>
+    <p class="a">
+      Yes, on any phone that has opened the app since Nov 29. The first evaluation of a new season compares against
+      &ldquo;nobody placed&rdquo; (<code>baselineForSeason</code>, <code>lib/podiumCelebration.ts</code>), so only
+      reaching places 1&ndash;3 can fire; climbs, drops and first appearances need a previous place. That
+      evaluation stores 2027 ranks, and from the next completed session climbs and drops resume. Catch: a phone that
+      has <em>not</em> opened the app since Nov 29 still has 2026 saved, so its next look is the rollover again and
+      stays silent off the podium. Also still applies: the card waits until owed cheers are done, plays only on app
+      open / tab return, and only on a change of place. Code name: <code>CelebrationCard</code>.
     </p>
   </div>
 

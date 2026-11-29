@@ -1,60 +1,10 @@
-# CLAUDE.md
+# Project Instructions
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
-# Badminton V2 — Project Instructions
+Template version: 1.8 (2026-11-28)
 
 Inherits all rules from global `~/.claude/CLAUDE.md`.
 
-## Task Management
-
-- Plans go in `tasks/todo.md`
-- Lessons learned go in `tasks/lessons.md`
-
-## Bug & Resolution Log
-
-After every bug fixed or issue resolved, add an entry to `tasks/lessons.md` with:
-- What the symptom was
-- Root cause
-- Fix applied
-
-This applies to both code bugs and infrastructure issues (RLS, Realtime, migrations, etc).
-
-## Documentation Standards
-
-- Use CommonMark markdown
-- Mermaid diagrams use v10+ syntax
-- Do not include time estimates in documentation
-
-<!-- SPECKIT START -->
-For additional context about technologies to be used, project structure,
-shell commands, and other important information, read the current plan
-at `specs/008-podium-celebration/plan.md`.
-<!-- SPECKIT END -->
-
-
-## Scheduling by prompt
-
-When asked to make or discuss a session's match schedule, use `npm run schedule -- ...` in `badminton-v2/`
-(usage in the header of `scripts/schedule/schedule.ts`): `sessions` → `show <session>` → `generate <session>
-[--set k=v] [--pin "A,B v C,D"] [--wish "a-b"]` → `save <session> --confirm`. Default target is Neon dev; add
-`--prod` for the live site. Always ask before any `save --prod`. Connection strings are in
-`badminton-v2/.env.schedule` — never read it.
-
-## Testing on localhost
-- there is dev only button at the lower right where you can login as admin
-- Start the `badminton-v2-dev` launcher: data and live updates come from Neon branch `dev`, sign-in from Supabase DEV. Reset dev's data with `scripts/neon/seed-dev.sql` via `scripts/neon/run-dev.mjs`, which only runs against dev. Schema changes go to Neon only: dev first, then production with my OK.
-
-## graphify
-
-This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
-
-Rules:
-- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
-- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
-- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
-- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
-
+Never change the template version line. Only I bump it when I edit these instructions.
 
 ## Q&A log: `docs/qa-log.html`
 
@@ -76,65 +26,23 @@ when explaining this project to other people.
 
 ## Self-learning
 
-When I correct you or you catch yourself making a mistake, before continuing, add the lesson as a one-line rule under #LESSONS so it never happens again.
+When I correct you or you catch yourself making a mistake, before continuing, add the lesson as a
+one-line rule in `docs/lessons.md` so it never happens again. Lessons live only in that file, never
+in this one.
 
-## LESSONS
+@docs/lessons.md
 
-- (Claude adds rules here)
-- Never write `(data || [])` on a Supabase query when diagnosing — destructure `{ data, error }` and surface the error. A rejected request and an empty result are opposite findings, and `||` makes them look identical.
-- A route tells you what mounts, not what it does on mount. Before calling navigation broken, open the component and look for redirect effects — don't conclude from the route table alone.
-- Never parse `getComputedStyle(...).color` with a digit regex; Chromium returns `oklch()`/`oklab()`. Paint it into a 1x1 canvas and read `getImageData`.
-- When auditing colours, sweep Tailwind arbitrary values too: `grep -rEo "(text|bg|border|fill|stroke|ring)-\[#[0-9A-Fa-f]{3,8}\]"`.
-- Never nest a `<button>` inside a `<button>` — the HTML parser closes the outer one and silently truncates its contents. Use `<div role="radio|button" tabindex="0">` for a clickable row that contains controls.
-- Write large file payloads with the Write tool, not a bash heredoc; heredocs over ~80 lines fail in this shell with `unexpected EOF`.
-- When asked where something should go in the app, give a way to choose (an interactive mock) rather than a single prescription, unless only one option is actually viable.
-- Never colour an <option> without first pinning color-scheme on the select. Chromium takes the popup background from the used color-scheme, which is light unless declared — so a dark-theme colour lands on a white popup. Safer still: set the option background too, so contrast holds whatever the popup does.
-- An audit counter must never live inside its own `if (weight > 0)` guard — penalise conditionally, count unconditionally. A disabled weight then still reports the truth instead of a silent zero. (Made this mistake twice in one session.)
-- When threading a new parameter through a scoring path, grep every call site. A "re-score at the end for display" sits outside the loop you are editing and defaults silently — the returned artifact was court-aware while the number describing it was not.
-- Before changing a default weight because it "loses every trade", sweep it and measure. Near a physical ceiling the gradient is flat, and extra weight buys noise at the cost of every metric it outranks.
-- Never stop at a checkpoint I chose myself. If the user asked for a feature and I split it into stages, finishing stage two and reporting done is me deciding the scope was smaller than they asked for. Either build all of it, or say up front which stages I am doing and why before starting.
-- `npx tsc --noEmit` checks nothing in `badminton-v2` — `tsconfig.json` is a solution file with `"files": []`. Use `tsc -b`, which is what `npm run build` runs.
-- An emoji sizes from `font-size` and an `<img>` from `height`. Put them in the same row without sizing both explicitly and one ends up half the other.
-- A whole e2e suite failing at `page.goto` is a dead dev server, not a regression. Check the server is up before reading six red tests as six broken things.
-- A test that hard-asserts an invariant the engine only satisfies probabilistically is passing by luck. Before "fixing" one that your change broke, measure the pre-change failure rate on the same seeds — identical rate means you exposed a latent flake, not caused a regression.
-- A UI that loads a list must render a failed load as an error, never as the empty state. "Nobody yet" on a query that errored tells the user the opposite of the truth.
-- In a POC's top-level `<script>`, never name a `const`/`let` after a window global (`top`, `name`, `status`, `parent`, `self`, `length`). It kills the whole script with "already been declared". Verifying via `eval` hides this — inject a real `<script>` element instead.
-- Load the bencium skill (plus `ui-typography`) before any UI mockup or UI change, however quick. "It's only a POC" is not an exemption — the POC is where the design is decided.
-- When a ranking excludes people (organisers, inactive players), filter them out before assigning positions, never after — otherwise they still occupy places and everyone behind them is scored too low.
-- An empty queue or table proves nothing is pending, not that a feature is unused. Before calling an extension unused, grep migrations and check live functions/triggers/cron that call it.
-- A POC's first screen must already show each option's effect. Never hide the sample behind a "press this to see it" step, and send the file with SendUserFile so it actually reaches the user.
-- When asking the user to decide something, describe the thing in plain words (what it looks like, when it appears) and give an example. An internal name like "the celebration" or "the hold" means nothing to them.
-- Before proposing a cheer-based award or stat, run it against the compulsory-cheering rule: each match everyone cheers the other three (1 partner, 2 opponents), so anything counting who cheers, how many, or opponent-vs-partner share is a constant. Also check the session Leaderboard tab and `TodayView` before proposing a per-session ranking.
-- Before proposing a stats-based award, check the counting unit the existing board uses (`player_stats` counts games, not matches) and run the formula on prod data. Two of four award formulas I proposed from reasoning alone were noise or biased once measured.
-- A player's level is `profiles.level` (no history); `session_registrations.level` is only a per-session override and is mostly NULL. Use override ?? profile level, as `useRoster` does, never the registration column alone.
-- Player levels are private to the owner. Never propose or build anything player-facing that shows or implies a level, including "beat a higher-rated pair".
-- When a query's answer contradicts a simpler sanity check, suspect the query first. I swapped which team won (`t1 = 0` means team 1 took no games) and nearly reported that weaker pairs win 79%.
-- An expandable panel in a list row goes below the row as a full-width sibling, never inside the row's `flex-1` text column — at 390 px that column is ~60 px wide.
-- Game numbers in the app are `matches.queue_position` and can have gaps (a removed game). Never derive "which games start together" from the number; use the position in the ordered queue.
-- When a POC switches theme with `data-theme` on a wrapper, set `color` and `background` on that wrapper, not on `body` — `body` sits outside the switch and keeps the other theme's text colour. Screenshot both themes before calling it done.
-- Never call a gate "the single gate" from memory notes. Grep for copies of its constants first — the Wins board had a private copy of `fetchEligiblePlayerIds` that memory said was gone.
-- Under browser-pane viewport emulation, screenshot coordinates do not map to the page — click by `ref` from `find`, never by pixel. A missed click on a card that navigates looks exactly like a stopPropagation bug.
-- vite-node takes `import.meta.env` from the repo's `.env*` files, not from `process.env` set in the script, so a script can silently hit DEV. Print the project ref before trusting any number from a prod script.
-- When an export path differs from the preview path (masks, clips, a second SVG), verify by diffing the exported pixels against the preview render over the whole affected area — sampling a few edge pixels missed a mask that clipped shuttles only in the PNG.
-- Never test in a browser tab the user may be using — open a new tab. Pressing Reset in the owner's tuner tab both wiped their work and exposed a bug they then hit.
-- A Reset that reassigns state objects (`CARD = saved.CARD`) kills every control that captured the old object. Refill in place (clear keys, `Object.assign`).
-- A retry inside a hook that every phone mounts multiplies by the device count. Back off (5/10/20/30 s), never a flat short interval — a flat 5 s retry during a DB stall recreates the Oct 4 outage load.
-- Never recommend a mitigation (e.g. "restart clears swap") from reasoning alone. Measure it once first: a Supabase dashboard restart restarts Postgres, not the VM, and swap refilled within an hour.
-- Never quote a cloud free-tier limit from memory, even flagged as unchecked — search it first. I said Oracle gives 24 GB; it was halved to 12 GB in June 2026.
-- Count schema objects (FKs, policies, grants) with a `count(*)` query, never by eyeballing a listed result. I reported 22 FKs to `auth.users`; there were 24, plus 2 to `profiles`.
-- A migration plan using `pg_restore --no-acl` must re-create grants explicitly. Dropping ACLs re-grants EXECUTE to PUBLIC on SECURITY DEFINER functions whose PUBLIC access was revoked.
-- Never probe whether a server-side guard works with a destructive write. Test the guard with a harmless write first (or inside a branch snapshot) — I tested Neon `max-affected` with a DELETE, the guard was ignored, and it wiped the parity fixtures.
-- When checking a deployed Vite bundle for a value (env var, URL), search every script the page loads, not just `index-*.js` — shared code (e.g. `supabase.ts`) lands in other chunks. Checking only the index file, I told the owner 2 of 4 Neon settings were missing mid-cutover; the real fault was a wrong token value.
-- When a feature already exists in the app (e.g. the Subs panel), a copy on another surface (backup file, kiosk) reuses the app's logic and layout. Don't invent a new format: my one-line "Cris L3 (1 played, plays next) · …" list was unreadable, and its own sub rules disagreed with the app's.
-- Never tell the user a control "is in use" or "works" from reading its markup — tap it first. I called the backup file's `#` jump links working; in a downloaded file they don't scroll at all.
-- A "year" or "season" here is the owner's, not the calendar's. Ask for the last and first session of the boundary before designing around 1 January — the 2026 season ended Nov 15, not Dec 31.
-- When offering how a minimum is counted, offer a rolling window ("past 12 months") alongside lifetime and this-season. I offered only lifetime vs this season; the owner's pick was the rolling window.
-- A POC comparing two options must keep both readable at the pane's width (~440–660 px). Side-by-side phones stack or shrink to half size there; give a big A/B flip plus a one-line diff instead.
-- When the user names a session, match that exact name in `schedule -- sessions` before generating. "Xmas party games placeholder" is not "🎁 Xmas Party 🎁" — I ran three drafts on the wrong session.
-- Load a design skill (`journey` for navigation/flows, `impeccable` for visuals) before answering any UX question, not only before a mockup — and read what the affected pages already show first. My "logo + page title" top bar duplicated the H1 every page already has.
-- Memory commitment (Committed_AS) is memory promised, not used. Report usage as RAM used + swap, and read chart totals from the tooltip, never from an axis tick.
-- Before saying why a session is missing from a list, check which list: the player Sessions page shows only sessions the viewer registered for (plus open ones); the Admin page shows all. I blamed `closed_at` for Nov 22 when the viewer just wasn't registered.
-- A redesign must keep what the old control already did well. Never turn a control that fits on screen into a horizontal scroller; if the new labels are wider, keep the old grid and short labels.
+## After compaction
+
+If your context begins with a compaction summary (after `/compact` or auto-compact), do this before
+continuing:
+
+1. Re-read `docs/lessons.md` and `project_memory.md`.
+2. Do not re-read `handoff.md` unless I ask. It describes the state when the session started, so
+   mid-session it is stale; the compaction summary is the current state.
+
+A `SessionStart` hook with matcher `compact` in `.claude/settings.json` injects a reminder and the
+current lessons automatically. This section is the fallback if the hook does not fire.
 
 ## .env Files
 
@@ -158,10 +66,14 @@ Both live in project root folder. Always read and write them there — don't cre
 2. Treat `handoff.md` as the most recent snapshot — pick up exactly where it says work left off, don't re-derive it from git log or guesswork.
 3. If something in the handoff is unclear, stale, or conflicts with the new request, ask before proceeding rather than silently picking an interpretation.
 
+### When I say "reload"
 
-### At the end of every session — or whenever asked to "update memory" / "wrap up"
+Re-read `docs/lessons.md` and `project_memory.md`. Do not re-read `handoff.md` unless I say
+"reload with handoff". Reply with one line confirming which files were reloaded.
 
-Update **both** files:
+### When I say "update memory"
+
+Update both files using the rules below. Do not commit or push.
 
 **`project_memory.md` — edit, don't append.**
 - Long-term knowledge only: key decisions and *why* they were made, established conventions/naming/architecture, permanent project facts (goals, constraints, stack, stakeholders), and things tried and rejected (with the reason, so they don't get re-proposed later).
@@ -174,12 +86,24 @@ Update **both** files:
 - Include: date/time of update, what was just done this session, current state (what's working, what's broken, what's in progress), the immediate next step(s), and any open question the next session needs answered before continuing.
 - A handful of short bullets per section — no paragraphs, no restating what's already durable enough to belong in `project_memory.md` instead.
 
-### Git push at session end
+### When I say "end session"
 
-After updating both memory files:
-1. Push the current branch to dev.
-2. Merge dev into main and push main too.
-3. Always ask for confirmation before pushing. Never push automatically.
+Saying "end session" is my approval to push. Run this full sequence, in order,
+without asking for confirmation. Never skip ahead.
+
+1. Update `project_memory.md` and `handoff.md` (rules above). Also confirm
+   `docs/qa-log.html` and `docs/lessons.md` are current.
+2. Commit all changes, including the memory files, on the current branch.
+3. Merge the current branch into `dev`, push `dev`.
+   (If already on `dev`, just push it.)
+4. Merge `dev` into `main`, push `main`.
+5. Report `git status`, the commit summary, and what was pushed.
+
+Stop and report instead of continuing if: a merge conflict occurs, a push is
+rejected, or a push would need `--force`. Never force push.
+
+Other push or merge requests outside "end session" do only what I ask,
+still with confirmation before pushing. They do not update memory files.
 
 ### Style rules for both
 
@@ -211,15 +135,33 @@ without waiting to be asked.
 **Skip this for** single concept questions, quick syntax lookups, and anything
 fully answerable in a short chat reply.
 
+
 ## Proof of Concept Files
 
 POC HTML files go in `/temporary_files`, not in `docs/` or the app source tree.
+
 
 ## Reporting Information
 
 - Report to me extremely concisely. Sacrifice grammar for brevity.
 - Never drop negations, numbers, or warnings. "Not deployed" must not become "deployed".
 - Keep code, commands, and error messages exact.
+
+### After changing files: say what changed, where, and why
+
+Whenever a turn changes files, end the report with a change summary. I use it to review the work and to
+explain it to others, so it must be readable without the chat around it.
+
+- **One table: file | what changed | why.** Link each file. The "why" is the reason for the change, not a
+  restatement of it ("SF no longer shows standard background elements", not "updated the entity name").
+- **Group bookkeeping files** (`tasks/todo.md`, `docs/qa-log.html`, `docs/lessons.md`, `CLAUDE.md`, memory
+  files) into one row unless their content is the point of the turn.
+- **Say what was deliberately not changed** when I might expect it to be — e.g. "no schema change, so no
+  `cds deploy`", "approuter not redeployed".
+- **Separate verified from not verified**: what was tested and how (command, result), and what still is not.
+- Only files changed in this turn. Generated or temporary files outside the project (scratchpad) don't count;
+  generated files inside it (e.g. `cds import` output) do.
+- Skip it for turns that change nothing.
 
 
 ## Handling ambiguity
@@ -232,17 +174,88 @@ If a request is ambiguous:
   and state the assumption in one line.
 - **Specs and planning:** ask as many questions as needed, in one block.
 
+## Key Decision Visuals
+
+When implementing a project or feature requires me to make a key decision
+(architecture, data model, integration pattern, library or tool choice, or
+anything listed as expensive to undo under Handling ambiguity), create a self
+contained HTML file under `/docs/visual/decisions/` before asking the question.
+
+**The visual must show**
+- The question in one plain sentence, and why it needs deciding now.
+- Each option side by side: how it works (a small diagram where the flow or
+  structure differs), pros, cons, and how hard it is to reverse later.
+- Impact of each option on the rest of the project: affected files, components,
+  interfaces, data, and future features.
+- Your recommendation and the reason, clearly marked, while leaving the choice to me.
+
+**Rules**
+- Same file rules as Visual Explanations: single file, inline CSS and JS,
+  renders offline from disk.
+- Name the file after the decision, e.g. `decision-auth-provider.html`.
+- In chat, give the file path, the question, and the option names so I can
+  answer without opening the file. Then stop and wait for my answer.
+- After I decide, mark the chosen option at the top of the file and record the
+  decision with its reason in `project_memory.md`.
+
+**Skip this for** choices that are cheap to undo. Those are still decided,
+applied, and stated in one line as described under Handling ambiguity.
+
 ## When stuck
 
 - After two failed attempts, stop. Do not try a third.
 - Tell me what's blocking you and what you've already ruled out.
 
 
-
 ## Evidence over assumptions
-
 
 - Don't trust assumptions when verifiable information exists. Check first, then act.
 - State all assumptions used in the response.
 - Separate **verified evidence** (cite the source) from **reasoning or inference**.
 - Evidence before confidence.
+
+
+## Testing
+
+**DO NOT change a test so that the code under test passes.** A failing test means the code is wrong
+until proven otherwise. Fix the implementation, not the test.
+
+- Banned ways of getting to green: editing expected values, weakening or deleting assertions,
+  loosening tolerances or timeouts, adding `skip`/`xfail`/`only`, deleting tests, catching the error
+  inside the test, or mocking out the behavior being tested.
+- If you believe a test itself is wrong (outdated spec, bug in the test), stop. Tell me which test,
+  why you think it is wrong, and the evidence. Change it only after I approve.
+- Adding new tests for new behavior is fine. Changing existing tests is only fine when I asked for the
+  behavior change they cover — say so in the change summary.
+- Never claim tests pass without running them. Report the exact command and the pass/fail/skip counts.
+- After two failed fix attempts, the "When stuck" rule applies: stop and report, do not touch the test.
+
+
+## When working on UI
+
+- Don't add decorative taglines, subtitles, or explanatory blurbs. If a screen
+  only makes sense with extra text, improve the layout or labels instead.
+- Keep text that carries information: error/validation messages, units,
+  empty states, confirmations for destructive actions, and accessibility labels.
+
+### Banned patterns
+
+These make a UI look like generic AI template output. Don't use them unless I ask
+for one by name. If an existing screen already uses one, don't spread it to new
+screens; mention it in the report instead.
+
+- **Cards inside cards.** One level of container only. Group content inside a card
+  with spacing, dividers, or headings, not another bordered box.
+- **Purple gradients.** No purple/violet-to-pink gradients on backgrounds, buttons,
+  or text. Use flat colors from the project palette.
+- **Pills on everything.** No rows of decorative pill/chip tags. Use pills only for
+  real interactive filters or status values; otherwise use plain text, tabs, or a select.
+- **Three cards, icon on top.** No default three-column grid of icon + title + blurb.
+  Lay content out by what it is: list, table, or text.
+- **Emoji as icons.** Use an SVG icon set, or no icon.
+- **Neon glow.** No glowing shadows or outer glows on buttons, borders, or text.
+  Use solid hover and focus states.
+- **An arrow on every link.** No trailing `→` by default. Use an arrow only where it
+  signals direction (next step in a flow, external link).
+- **Glass panels.** No glassmorphism (backdrop blur, translucent panels over gradient
+  blobs). Use opaque surfaces.

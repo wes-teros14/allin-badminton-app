@@ -472,7 +472,7 @@ Cheers count only in completed sessions. The slug comes from the `cheer_types(sl
 **Files:**
 - Create: `badminton-v2/src/dev/seasonParity.ts`, a dev-only module that nothing in the app imports.
 - Modify: `.claude/launch.json`: add a `badminton-v2-rehearsal` entry.
-- Modify: `project_memory.md`, `badminton-v2/docs/qa-log.html`, `specs/009-season-reset/design.md` (status)
+- Modify: `project_memory.md`, `docs/qa-log.html`, `specs/009-season-reset/design.md` (status)
 
 **Interfaces:**
 - Produces: `runSeasonParity(): Promise<{ host: string; diffs: Array<{ board: string; playerId: string; old: unknown; new: unknown }> }>`.
