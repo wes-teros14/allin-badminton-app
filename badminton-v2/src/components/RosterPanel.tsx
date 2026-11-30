@@ -21,6 +21,73 @@ function SearchInput({ value, onChange }: { value: string; onChange: (v: string)
   )
 }
 
+const CASH = 'Cash'
+const startsWithCash = (note: string) => /^cash\b/i.test(note.trim())
+
+/**
+ * The one-tap "Cash" chip on a Payment Status row. Cash is the usual note, so it is a toggle for the note
+ * "Cash" itself. It never wipes a longer note: on a note like "cash, owes 50" a tap opens the editor
+ * instead, and on a note that does not start with cash it adds "Cash, " in front.
+ */
+function CashChip({ note, onSave, onEdit }: { note: string; onSave: (note: string) => void; onEdit: () => void }) {
+  const on = startsWithCash(note)
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => {
+        if (on) { if (note.trim().toLowerCase() === CASH.toLowerCase()) onSave(''); else onEdit() }
+        else onSave(note.trim() === '' ? CASH : `${CASH}, ${note.trim()}`)
+      }}
+      className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] transition-colors ${
+        on ? 'border-amber-500 bg-amber-500/20 font-semibold text-amber-200' : 'border-border text-muted-foreground hover:bg-muted'
+      }`}
+    >
+      Cash
+    </button>
+  )
+}
+
+/**
+ * The staff-only free text under a Payment Status row ("owes 50"). Shows as a line, or "+ Note" when
+ * empty; tapping opens a field that saves on blur or Enter, and a blank field removes the note. A note
+ * that is only "Cash" is already shown by the chip, so the link offers "Add detail" instead of repeating it.
+ */
+function PaymentNoteLine({
+  note, onSave, editing, setEditing,
+}: { note: string; onSave: (note: string) => void; editing: boolean; setEditing: (v: boolean) => void }) {
+  if (editing) {
+    return (
+      <input
+        autoFocus
+        type="text"
+        defaultValue={note}
+        maxLength={200}
+        placeholder="Note, e.g. owes 50"
+        aria-label="Payment note"
+        onBlur={(e) => { setEditing(false); if (e.target.value.trim() !== note) onSave(e.target.value) }}
+        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+        className="mt-2 w-full rounded border border-input bg-background px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+      />
+    )
+  }
+  const cashOnly = note.trim().toLowerCase() === CASH.toLowerCase()
+  const linkClass = 'text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground'
+  if (note && !cashOnly) {
+    return (
+      <div className="mt-1 flex items-baseline gap-2 pl-4 text-xs text-primary-ink">
+        <span className="min-w-0 break-words">{note}</span>
+        <button type="button" onClick={() => setEditing(true)} className={`${linkClass} shrink-0`}>edit</button>
+      </div>
+    )
+  }
+  return (
+    <button type="button" onClick={() => setEditing(true)} className={`mt-1 ml-4 ${linkClass}`}>
+      {cashOnly ? 'Add detail' : '+ Note'}
+    </button>
+  )
+}
+
 interface Props {
   sessionId: string
   editable?: boolean
@@ -31,7 +98,7 @@ interface Props {
 const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 export function RosterPanel({ sessionId, editable = false, paymentOnly = false, onRosterChange }: Props) {
-  const { players, unregisteredPlayers, isLoading, addPlayer, removePlayer, updateSessionOverride, resetLevelsToProfile, updatePaid, receiptsFor, dismissReceipt } =
+  const { players, unregisteredPlayers, isLoading, addPlayer, removePlayer, updateSessionOverride, resetLevelsToProfile, updatePaid, updatePaymentNote, receiptsFor, dismissReceipt } =
     useRoster(sessionId, onRosterChange)
   const { role } = useAuth()
   const [open, setOpen] = useState(false)
@@ -39,6 +106,7 @@ export function RosterPanel({ sessionId, editable = false, paymentOnly = false, 
   const [pendingRemove, setPendingRemove] = useState<string | null>(null)
   const [addSearch, setAddSearch] = useState('')
   const [viewingPlayerId, setViewingPlayerId] = useState<string | null>(null)
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null)
   const removeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [confirmingReset, setConfirmingReset] = useState(false)
   const [flashedIds, setFlashedIds] = useState<Set<string>>(new Set())
@@ -117,7 +185,8 @@ export function RosterPanel({ sessionId, editable = false, paymentOnly = false, 
               <ul className="space-y-2">
                 {rows.map(({ player, state }) => {
                   return (
-                    <li key={player.registrationId} className="flex items-center gap-2 text-sm rounded-md border px-3 py-2">
+                    <li key={player.registrationId} className="text-sm rounded-md border px-3 py-2">
+                      <div className="flex items-center gap-2">
                       <span
                         aria-label={state}
                         title={PAYMENT_STATE_LABEL[state]}
@@ -129,6 +198,14 @@ export function RosterPanel({ sessionId, editable = false, paymentOnly = false, 
                         }`}
                       />
                       <span className="flex-1 truncate font-medium">{formatDisplayName(player.nickname, player.nameSlug)}</span>
+
+                      {state !== 'exempt' && (
+                        <CashChip
+                          note={player.paymentNote}
+                          onSave={(note) => { void updatePaymentNote(player.registrationId, note) }}
+                          onEdit={() => setEditingNoteId(player.registrationId)}
+                        />
+                      )}
 
                       {/* Per-player receipt link (FR-022) */}
                       {canViewReceipts && state !== 'exempt' && (
@@ -168,6 +245,17 @@ export function RosterPanel({ sessionId, editable = false, paymentOnly = false, 
                           {player.paid ? 'Paid' : 'Confirm'}
                         </button>
                       </div>
+                      )}
+                      </div>
+
+                      {/* Staff-only note (migration 096). Under the controls, never inside them. */}
+                      {state !== 'exempt' && (
+                        <PaymentNoteLine
+                          note={player.paymentNote}
+                          onSave={(note) => { void updatePaymentNote(player.registrationId, note) }}
+                          editing={editingNoteId === player.registrationId}
+                          setEditing={(v) => setEditingNoteId(v ? player.registrationId : null)}
+                        />
                       )}
                     </li>
                   )
