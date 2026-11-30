@@ -5,6 +5,7 @@ import {
   fetchGalleryAccess,
   galleryEnabled,
   isGalleryOpen,
+  PHOTOS_PER_PLAYER,
   type GalleryPhoto,
   type GallerySession,
 } from '@/lib/galleryApi'
@@ -15,9 +16,10 @@ export type GalleryAlbum = GallerySession & {
   open: boolean
   /** Photos the viewer may see, oldest first; includes their own unfinished upload. */
   photos: GalleryPhoto[]
-  /** May add a photo here now (admin: always; player: open + registered + none yet). */
+  /** May add a photo here now (admin: always; player: open + registered + under the limit). */
   canUpload: boolean
-  mine: GalleryPhoto | null
+  /** How many photos the signed-in player has added here (admin uploads are not counted). */
+  mineCount: number
 }
 
 export type GalleryState = {
@@ -87,9 +89,9 @@ export function useGallery(): GalleryState {
       const live = s.status === 'in_progress'
       const open = isGalleryOpen(s)
       const list = photos.filter((p) => p.sessionId === s.id)
-      const mine = list.find((p) => p.playerId === user?.id && !p.byAdmin) ?? null
-      const canUpload = isAdmin || (open && registeredOpen.has(s.id) && !mine)
-      return { ...s, live, open, photos: list, canUpload, mine }
+      const mineCount = list.filter((p) => p.playerId === user?.id && !p.byAdmin).length
+      const canUpload = isAdmin || (open && registeredOpen.has(s.id) && mineCount < PHOTOS_PER_PLAYER)
+      return { ...s, live, open, photos: list, canUpload, mineCount }
     })
   }, [sessions, photos, user?.id, isAdmin, registeredOpen])
 

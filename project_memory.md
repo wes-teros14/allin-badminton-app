@@ -911,10 +911,10 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   despite `immutable, max-age=1y` each viewer re-downloads what they look at ~10x a month. Widening that
   window is a bigger lever than shrinking photos. Tool: `temporary_files/gallery-resize-1280-vs-1600.html`.
 - **Rules live in the DB** (`scripts/neon/migrations/092_session_photos.sql`; test:
-  `scripts/neon/tests/gallery-rls.sql`, 23 checks, always rolls back; window changed by `093_gallery_open_until_closed.sql`):
+  `scripts/neon/tests/gallery-rls.sql`, 23 checks, always rolls back (03, 16, 17, 18, 21, 22 are stale since 093 — they assume complete = locked); window changed by `093_gallery_open_until_closed.sql`):
   upload while the session is **open** = `in_progress`, or `complete` with `closed_at` null (owner 2026-11-22:
-  photos allowed after Finish Session until Close), and registered; one per player (partial unique index, admins
-  exempt via trigger-set `by_admin`); edit/delete own while open; client mirror `isGalleryOpen()`; view needs non-guest + `sessions_attended ≥ 1` (own photo always); admin anything.
+  photos allowed after Finish Session until Close), and registered; **up to 5 per player per session since 2026-11-30 (migration 097: the insert trigger counts under an advisory lock; was a one-per-player unique index; client mirror `PHOTOS_PER_PLAYER` in `galleryApi.ts`, change both together)**, admins
+  exempt via trigger-set `by_admin`; edit/delete own while open; client mirror `isGalleryOpen()`; view needs non-guest + `sessions_attended ≥ 1` (own photo always); admin anything.
   Moderators = player rules (owner confirmed 2026-11-21).
 - **`gallery` Neon Function** (`functions/gallery/`) holds no DB password: every row read/write uses the
   caller's own token via the Data API, so RLS stays the only gate. File keys are derived

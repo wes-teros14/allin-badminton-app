@@ -155,6 +155,9 @@ async function putFile(url: string, body: Blob, type: string) {
 /** Shrinks a chosen file for upload (see galleryImage.ts). Re-exported so the sheet can preview the result. */
 export const prepareImage = prepareGalleryImage
 
+/** Photos one player may add to one session (migration 097 enforces it; admins are unlimited). Change both together. */
+export const PHOTOS_PER_PLAYER = 5
+
 /** Sends a new photo, or a replacement for `photoId`. Returns the row id. */
 export async function uploadPhoto(opts: { sessionId: string; userId: string; image: GalleryImage; caption: string | null; photoId?: string }): Promise<string> {
   const img = opts.image
@@ -165,7 +168,7 @@ export async function uploadPhoto(opts: { sessionId: string; userId: string; ima
       .insert({ session_id: opts.sessionId, player_id: opts.userId, caption: opts.caption })
       .select('id')
     if (error) {
-      if (error.code === '23505') throw new GalleryError('You already added a photo for this session — open it to replace it.')
+      if (error.code === '23514') throw new GalleryError(`You've added the most photos allowed for this session (${PHOTOS_PER_PLAYER}). Delete one to add another.`)
       if (error.code === '42501') throw new GalleryError('Uploads for this session are closed.')
       throw new GalleryError(error.message)
     }
