@@ -1,6 +1,6 @@
 # Project Memory — All-In Badminton
 
-Last updated: 2026-11-29
+Last updated: 2026-11-30
 
 Durable knowledge only. Transient status lives in `handoff.md`.
 
@@ -351,6 +351,13 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   column-level REVOKE cannot override that table grant. Known and not fixed: the share *amount* on `sessions` is
   publicly readable the same way, and the owner chose to leave it there (2026-10-11): not worth moving.
   086 is on prod (via MCP, timestamp version) and dev (owner pasted it, 2026-10-11).
+- **Payment notes (migration 096, 2026-11-30, Neon only; dev + production).** Staff-only free text per
+  registration on the Finance Payment Status rows, for cash payers: table `payment_notes`
+  (`registration_id` PK → `session_registrations` ON DELETE CASCADE, `note` 1–200 chars; blank = row deleted).
+  A **separate table, not a column**, because `session_registrations` is readable by every player and
+  signed-out visitors. RLS: admin + moderator all. UI is option C of `temporary_files/payment-note-options.html`:
+  a one-tap "Cash" chip (the note "Cash") plus "+ Note" for anything else; the chip never wipes a longer note.
+  A note never touches `paid`, revenue or any total. Rejected: always-visible field on every row (taller list).
 - **Payment-exempt players (migration 082, 2026-09-28).** Settings (was Payment Settings until 2026-10-04) → "Players who don't pay"
   (`PaymentExemptCard`, table `payment_exempt_players`, admin-only RLS). The flag is **snapshotted** on
   `session_registrations.payment_exempt`, never looked up live: a BEFORE INSERT trigger sets it from the

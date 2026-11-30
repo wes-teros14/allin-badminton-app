@@ -25,6 +25,8 @@ export interface RosterPlayer {
   activeReceiptCount: number
   /** Includes dismissed ones, so the admin can still audit them. */
   totalReceiptCount: number
+  /** Staff-only free text on the Finance row, e.g. "cash" (migration 096). Empty string when none. */
+  paymentNote: string
 }
 
 export interface UnregisteredPlayer {
@@ -62,6 +64,8 @@ interface RosterState {
   /** Clears every stale level override so those rows follow /players again. Resolves to the ids reset. */
   resetLevelsToProfile: () => Promise<string[]>
   updatePaid: (registrationId: string, paid: boolean) => Promise<void>
+  /** Saves the staff-only payment note; blank clears it. Never touches `paid`. */
+  updatePaymentNote: (registrationId: string, note: string) => Promise<void>
   receiptsFor: (playerId: string) => SessionReceipt[]
   dismissReceipt: (receiptId: string) => Promise<void>
 }
@@ -94,6 +98,18 @@ export function useRoster(sessionId: string | undefined, onChange?: () => void):
       .select('id, player_id, session_id, storage_path, note, uploaded_at, dismissed_at')
       .eq('session_id', sessionId)
       .order('uploaded_at', { ascending: false })
+
+    // Staff-only payment notes (migration 096). RLS returns nothing to a non-staff reader. A failed read
+    // is not "no notes": it is reported, and the rows simply show without them.
+    const noteByRegistration = new Map<string, string>()
+    if (regsFull.length > 0) {
+      const { data: noteRows, error: notesError } = await supabase
+        .from('payment_notes')
+        .select('registration_id, note')
+        .in('registration_id', regsFull.map((r) => r.id))
+      if (notesError) toast.error(`Payment notes didn't load: ${notesError.message}`)
+      for (const n of (noteRows ?? []) as { registration_id: string; note: string }[]) noteByRegistration.set(n.registration_id, n.note)
+    }
 
     const receiptMap = new Map<string, SessionReceipt[]>()
     for (const row of (receiptData ?? []) as ReceiptRow[]) {
@@ -143,6 +159,7 @@ export function useRoster(sessionId: string | undefined, onChange?: () => void):
         paymentExempt: r.payment_exempt ?? false,
         activeReceiptCount: playerReceipts.filter((x) => x.dismissedAt === null).length,
         totalReceiptCount: playerReceipts.length,
+        paymentNote: noteByRegistration.get(r.id) ?? '',
       }
     })
 
@@ -254,6 +271,18 @@ export function useRoster(sessionId: string | undefined, onChange?: () => void):
     onChange?.()
   }
 
+  async function updatePaymentNote(registrationId: string, rawNote: string) {
+    const note = rawNote.trim().slice(0, 200)
+    const { data: userData } = await supabase.auth.getUser()
+    const { error } = note === ''
+      ? await supabase.from('payment_notes').delete().eq('registration_id', registrationId)
+      : await supabase
+          .from('payment_notes')
+          .upsert({ registration_id: registrationId, note, updated_at: new Date().toISOString(), updated_by: userData.user?.id ?? null } as never)
+    if (error) { toast.error(`Note not saved: ${error.message}`); return }
+    setPlayers((prev) => prev.map((p) => p.registrationId === registrationId ? { ...p, paymentNote: note } : p))
+  }
+
   function receiptsFor(playerId: string): SessionReceipt[] {
     return receiptsByPlayer.get(playerId) ?? []
   }
@@ -283,6 +312,7 @@ export function useRoster(sessionId: string | undefined, onChange?: () => void):
     updateSessionOverride,
     resetLevelsToProfile,
     updatePaid,
+    updatePaymentNote,
     receiptsFor,
     dismissReceipt,
   }
