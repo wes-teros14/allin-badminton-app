@@ -38,11 +38,16 @@ BEGIN
   report := report || format(E'\n%s 01 player uploads to live session (client flags ignored: by_admin=%s version=%s ready=%s)',
     CASE WHEN NOT r.by_admin AND r.version = 0 AND NOT r.ready THEN 'PASS' ELSE 'FAIL' END, r.by_admin, r.version, r.ready);
 
-  -- 2. second photo in the same session
+  -- 2. up to 5 per player per session (migration 097): photos 2-5 are allowed, the 6th is refused
+  FOR i IN 2..5 LOOP
+    INSERT INTO public.session_photos (session_id, player_id) VALUES (live, jane);
+  END LOOP;
+  SELECT count(*) INTO n FROM public.session_photos WHERE session_id = live AND player_id = jane;
+  report := report || format(E'\n%s 02a five photos in one session allowed (%s)', CASE WHEN n = 5 THEN 'PASS' ELSE 'FAIL' END, n);
   BEGIN
     INSERT INTO public.session_photos (session_id, player_id) VALUES (live, jane);
-    report := report || E'\nFAIL 02 second photo same session was allowed';
-  EXCEPTION WHEN unique_violation THEN report := report || E'\nPASS 02 second photo same session refused (unique)';
+    report := report || E'\nFAIL 02b sixth photo same session was allowed';
+  EXCEPTION WHEN check_violation THEN report := report || E'\nPASS 02b sixth photo same session refused';
   END;
 
   -- 3. completed session

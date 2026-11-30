@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { BottomSheet } from '@/components/BottomSheet'
-import { CAPTION_MAX, prepareImage, updateCaption, uploadPhoto, type GalleryPhoto } from '@/lib/galleryApi'
+import { CAPTION_MAX, PHOTOS_PER_PLAYER, prepareImage, updateCaption, uploadPhoto, type GalleryPhoto } from '@/lib/galleryApi'
 import type { GalleryImage } from '@/lib/galleryImage'
 
 export type PhotoSheetMode =
@@ -99,7 +99,7 @@ export function PhotoSheet({ mode, userId, displayName, isAdmin, onClose, onSave
     mode.kind === 'add'
       ? isAdmin
         ? `Admin: add as many as you like to ${mode.sessionName}.`
-        : `One per player for ${mode.sessionName}. You can change it until the session ends.`
+        : `Up to ${PHOTOS_PER_PLAYER} per player for ${mode.sessionName}. You can change them until the session is closed.`
       : undefined
   const shownPreview = preview ?? photo?.url ?? null
 

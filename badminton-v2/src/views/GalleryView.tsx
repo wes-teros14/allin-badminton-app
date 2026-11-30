@@ -2,7 +2,7 @@
  * Gallery tab (plan: tasks/todo.md "Photo Gallery"; owner's picks 2026-11-20/21).
  *   /gallery             every album: six photos each, "+N" opens the rest (layout A)
  *   /gallery/:sessionId  one album, all photos
- * One photo per player per session, added and editable while the session is in progress and after
+ * Up to five photos per player per session (migration 097), added and editable while the session is in progress and after
  * Finish Session, until the admin closes it; admin can do anything. Viewing needs one completed
  * session. The database enforces all of it (migrations 092, 093) — this screen only shows the
  * matching buttons.
@@ -16,7 +16,7 @@ import { useGallery, type GalleryAlbum } from '@/hooks/useGallery'
 import { PhotoViewer } from '@/components/gallery/PhotoViewer'
 import { PhotoSheet, type PhotoSheetMode } from '@/components/gallery/PhotoSheet'
 import { BottomSheet } from '@/components/BottomSheet'
-import { deletePhoto, type GalleryPhoto } from '@/lib/galleryApi'
+import { deletePhoto, PHOTOS_PER_PLAYER, type GalleryPhoto } from '@/lib/galleryApi'
 import { formatSessionDate } from '@/lib/sessionStamp'
 
 const PREVIEW = 6
@@ -36,7 +36,7 @@ function LiveChip() {
   )
 }
 
-function AddTile({ admin, onClick }: { admin: boolean; onClick: () => void }) {
+function AddTile({ admin, added, onClick }: { admin: boolean; added: number; onClick: () => void }) {
   return (
     <button
       type="button"
@@ -44,7 +44,9 @@ function AddTile({ admin, onClick }: { admin: boolean; onClick: () => void }) {
       className="flex aspect-square flex-col items-center justify-center gap-1 border-[1.5px] border-dashed border-primary-ink bg-primary-subtle p-1.5 text-center text-xs font-semibold text-primary-ink"
     >
       <Camera className="h-5 w-5" aria-hidden="true" />
-      {admin ? (<>Add photo<span className="text-[11px] font-normal">admin · no limit</span></>) : 'Add your photo'}
+      {admin ? (<>Add photo<span className="text-[11px] font-normal">admin · no limit</span></>)
+        : added === 0 ? 'Add your photo'
+        : (<>Add another<span className="text-[11px] font-normal">{added} of {PHOTOS_PER_PLAYER} added</span></>)}
     </button>
   )
 }
@@ -113,7 +115,7 @@ export function GalleryView() {
 
   function grid(a: GalleryAlbum, limit: number | null) {
     const cells: ReactNode[] = []
-    if (a.canUpload) cells.push(<AddTile key="add" admin={g.isAdmin} onClick={() => setSheet({ kind: 'add', sessionId: a.id, sessionName: albumTitle(a) })} />)
+    if (a.canUpload) cells.push(<AddTile key="add" admin={g.isAdmin} added={a.mineCount} onClick={() => setSheet({ kind: 'add', sessionId: a.id, sessionName: albumTitle(a) })} />)
     const room = limit === null ? a.photos.length : Math.max(0, limit - cells.length)
     a.photos.slice(0, room).forEach((p, i) => {
       const last = limit !== null && i === room - 1 && a.photos.length > room
@@ -168,8 +170,8 @@ export function GalleryView() {
       <>
         <p className="mb-3 text-sm text-muted-foreground">
           {album.open
-            ? album.mine && !g.isAdmin
-              ? "You've added your photo — open it to change it."
+            ? album.mineCount >= PHOTOS_PER_PLAYER && !g.isAdmin
+              ? `You've added all ${PHOTOS_PER_PLAYER} photos — open one to change or delete it.`
               : album.live
                 ? 'Session in progress'
                 : g.isAdmin ? 'Session finished — players can add photos until you close it.' : 'Session finished — add your photo before the admin closes it.'
@@ -195,7 +197,7 @@ export function GalleryView() {
           </div>
         )}
         {listed.length === 0 ? (
-          !ownOnly && <p className="text-sm text-muted-foreground">No photos yet. Players can add one photo each, from the start of a session until it's closed.</p>
+          !ownOnly && <p className="text-sm text-muted-foreground">No photos yet. Players can add up to {PHOTOS_PER_PLAYER} photos each, from the start of a session until it's closed.</p>
         ) : (
           listed.map((a) => (
             <section key={a.id} className="mb-7">
@@ -221,7 +223,7 @@ export function GalleryView() {
         <>
           <div className="mb-6 space-y-1">
             <h1 className="text-2xl font-bold tracking-tight">Gallery</h1>
-            <p className="text-sm text-muted-foreground">One photo per player each session.</p>
+            <p className="text-sm text-muted-foreground">Up to {PHOTOS_PER_PLAYER} photos per player each session.</p>
           </div>
           {body}
         </>
