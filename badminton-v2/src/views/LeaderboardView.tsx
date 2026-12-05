@@ -16,10 +16,10 @@ import { AWARD_PLACES } from '@/lib/denseRank'
 import { CHEER_CATEGORIES } from '@/lib/cheerTypes'
 import type { CheerCategory } from '@/lib/cheerTypes'
 import type { CheerTypeSlug } from '@/types/app'
-import { fetchBoardPending, RECENT_SESSIONS_WINDOW } from '@/lib/boardEligibility'
+import { fetchBoardPending } from '@/lib/boardEligibility'
 import { fetchAwardsLeaderboard, type AwardEntry, type AwardRow } from '@/lib/awardsLeaderboard'
 import { isAwardKey } from '@/lib/awardBoards'
-import { boardScope, currentSeason, localToday, pastSeasons, type BoardScope, type Season } from '@/lib/season'
+import { boardScope, currentSeason, localToday, pastSeasons, recentWindow, type BoardScope, type Season } from '@/lib/season'
 import { floorCount, floorUnit, seasonRange, seasonStartLine } from '@/lib/seasonCopy'
 import { Avatar } from '@/components/Avatar'
 import { PlayerRowBody, RankedBoard, RowStat } from '@/components/RankedBoard'
@@ -227,7 +227,7 @@ function WinsLeaderboard({ view }: { view: SeasonView }) {
       retry={retry}
       floor={floor}
       skeleton="h-14"
-      rule={`ranked by win rate · min. ${floorCount(season, floor)} · must be active in the last ${RECENT_SESSIONS_WINDOW}`}
+      rule={`ranked by win rate · min. ${floorCount(season, floor)} · must be active in the last ${recentWindow(season)}`}
     >
       {(entries, pending) =>
         entries.length === 0 ? (
@@ -259,7 +259,7 @@ function PairsLeaderboard({ view }: { view: SeasonView }) {
       retry={retry}
       floor={floor}
       skeleton="h-16"
-      rule={`ranked by win rate · min. ${MIN_GAMES_TOGETHER} games together · both players with ${floorCount(season, floor)} and active in the last ${RECENT_SESSIONS_WINDOW}`}
+      rule={`ranked by win rate · min. ${MIN_GAMES_TOGETHER} games together · both players with ${floorCount(season, floor)} and active in the last ${recentWindow(season)}`}
     >
       {(entries, pending) =>
         entries.length === 0 ? (
@@ -403,7 +403,7 @@ function CheersLeaderboard({ view }: { view: SeasonView }) {
       retry={retry}
       floor={floor}
       skeleton="h-14"
-      rule={`ranked by share of each player’s cheers · min. ${MIN_CHEERS_RECEIVED} cheers received · ${floorCount(season, floor)} · must be active in the last ${RECENT_SESSIONS_WINDOW}`}
+      rule={`ranked by share of each player’s cheers · min. ${MIN_CHEERS_RECEIVED} cheers received · ${floorCount(season, floor)} · must be active in the last ${recentWindow(season)}`}
     >
       {(entries, pending) =>
         entries.length === 0 ? (
@@ -480,7 +480,7 @@ function AwardsLeaderboard({ view }: { view: SeasonView }) {
       floor={floor}
       skeleton="h-14"
       hideFooter={selectedKey === 'early-bird'}
-      rule={`top ${AWARD_PLACES} · min. ${floorCount(season, floor)} · must be active in the last ${RECENT_SESSIONS_WINDOW}`}
+      rule={`top ${AWARD_PLACES} · min. ${floorCount(season, floor)} · must be active in the last ${recentWindow(season)}`}
     >
       {(awards, pending) => {
         if (awards.length === 0) {

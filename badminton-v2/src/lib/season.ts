@@ -16,6 +16,21 @@ export interface Season {
   floors: SeasonFloors
   /** Days (ending at asOf, inclusive) that floor sessions are counted over; null = lifetime. */
   floorWindowDays: number | null
+  /**
+   * A player must be registered for at least one of this many latest played sessions to be on a board.
+   * Omitted = `DEFAULT_RECENT_WINDOW`. Read it through `recentWindow(season)`.
+   */
+  recentWindow?: number
+}
+
+/**
+ * The recent-sessions rule when a season does not set its own. 2026 used 4 until 2026-11-15, then 5 so a
+ * regular who missed a month (Ging: last session 18 Oct) stayed on through the Xmas party.
+ */
+export const DEFAULT_RECENT_WINDOW = 5
+
+export function recentWindow(season: Season): number {
+  return season.recentWindow ?? DEFAULT_RECENT_WINDOW
 }
 
 /** ISO dates; start inclusive, end exclusive; null = open. */
@@ -47,6 +62,8 @@ export const SEASONS: readonly Season[] = [
     start: '2026-11-16',
     floors: { played: 3, individual: 3, cheers: 3, earlyBird: 8 },
     floorWindowDays: 365,
+    // Owner, 2026-12-05: back to "active in the last 4" for 2027; 2026 keeps the 5 it ended with.
+    recentWindow: 4,
   },
 ]
 
