@@ -90,6 +90,7 @@
       <li><a href="#session-lifecycle">Session lifecycle</a></li>
       <li><a href="#tooling">Tooling &amp; the knowledge graph</a></li>
       <li><a href="#photo-storage">Photo album storage</a></li>
+      <li><a href="#deploy-config">Deployment &amp; config</a></li>
     </ol>
   </nav>
 
@@ -4134,6 +4135,20 @@
       <strong>Changed 2026-11-22 (owner):</strong> photos now stay open until the session is closed —
       <code>scripts/neon/migrations/093_gallery_open_until_closed.sql</code> (<code>gallery_session_open</code>) and
       <code>isGalleryOpen</code> in <code>src/lib/galleryApi.ts</code>.
+    </p>
+  </div>
+
+  <h2 class="topic" id="deploy-config">Deployment &amp; config</h2>
+  <div class="qa">
+    <p class="q">Is <code>VITE_NEON_AWARDS_URL</code> a secret or config? (Dec 6)</p>
+    <p class="a">
+      <strong>Config, public.</strong> Every <code>VITE_*</code> variable is copied into the app&rsquo;s JavaScript at build
+      time, so anyone can read it in the browser &mdash; never put a secret behind that prefix. Same for
+      <code>VITE_NEON_DATA_API_URL</code> and <code>VITE_NEON_ANON_JWT</code> (read straight out of the live site&rsquo;s
+      scripts when deploying the <code>awards</code> Function, 2026-12-05). The URL is safe to expose because the Function
+      guards itself: no sign-in &rarr; <code>401 sign in required</code>; signed in but not admin/moderator &rarr; refused
+      (<code>functions/awards/handler.ts</code>); and migration 099 makes a repeat run a no-op. Leave Vercel&rsquo;s
+      &ldquo;Sensitive&rdquo; off; set it for Production only, then redeploy (Vite bakes it in at build).
     </p>
   </div>
 
