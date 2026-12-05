@@ -5,6 +5,7 @@ import { completedMatchUpdate, playingMatchUpdate, queuedMatchUpdate } from '@/u
 import type { AdminMatchDisplay } from './useAdminSession'
 import { submitSplitResult, type SplitOutcome } from '@/lib/matchResults'
 import { validateMatchPlayers } from '@/lib/matchPlayers'
+import { courtWriteMessage } from '@/lib/courtGuard'
 
 interface EditIds {
   t1p1Id: string
@@ -129,11 +130,14 @@ export function useAdminActions(onDone: () => void) {
       if (e2) { toast.error(e2.message); return }
 
       if (nextMatch) {
+        // Guarded like the court screen's promote: only a game still queued moves, and the database
+        // refuses a court that another device filled first (migration 098).
         const { error: e3 } = await supabase
           .from('matches')
           .update(playingMatchUpdate(courtNumber))
           .eq('id', (nextMatch as { id: string }).id)
-        if (e3) { toast.error(e3.message); return }
+          .eq('status', 'queued')
+        if (e3) { toast.error(courtWriteMessage(e3, courtNumber)); onDone(); return }
       }
       onDone()
     } finally {
@@ -144,12 +148,16 @@ export function useAdminActions(onDone: () => void) {
   async function promoteTocourt(matchId: string, courtNumber: number) {
     setIsSaving(true)
     try {
-      const { error } = await supabase
+      // Only a queued game moves; another device may have started it already.
+      const { data: moved, error } = await supabase
         .from('matches')
         .update(playingMatchUpdate(courtNumber))
         .eq('id', matchId)
+        .eq('status', 'queued')
+        .select('id')
 
-      if (error) { toast.error(error.message); return }
+      if (error) { toast.error(courtWriteMessage(error, courtNumber)); onDone(); return }
+      if (!moved || moved.length === 0) toast.info('That game is no longer in the queue')
       onDone()
     } finally {
       setIsSaving(false)
@@ -164,7 +172,7 @@ export function useAdminActions(onDone: () => void) {
         .update({ court_number: courtNumber })
         .eq('id', matchId)
 
-      if (error) { toast.error(error.message); return }
+      if (error) { toast.error(courtWriteMessage(error, courtNumber)); onDone(); return }
       onDone()
     } finally {
       setIsSaving(false)
@@ -217,21 +225,26 @@ export function useAdminActions(onDone: () => void) {
   ) {
     setIsSaving(true)
     try {
+      // Three writes because only one game may be playing on a court at a time (migration 098):
+      // match 1 steps off its court, match 2 takes it, match 1 takes match 2's old court.
       const { error: e1 } = await supabase.from('matches').update({ court_number: null }).eq('id', match1Id)
       if (e1) { toast.error(e1.message); return }
 
       const { error: e2 } = await supabase.from('matches').update({ court_number: court1Number }).eq('id', match2Id)
       if (e2) {
         await supabase.from('matches').update({ court_number: court1Number }).eq('id', match1Id)
-        toast.error(e2.message)
+        toast.error(courtWriteMessage(e2, court1Number))
+        onDone()
         return
       }
 
       const { error: e3 } = await supabase.from('matches').update({ court_number: court2Number }).eq('id', match1Id)
       if (e3) {
-        await supabase.from('matches').update({ court_number: court2Number }).eq('id', match1Id)
-        await supabase.from('matches').update({ court_number: court1Number }).eq('id', match2Id)
-        toast.error(e3.message)
+        // Undo in reverse so neither game is left without a court: match 2 back first, then match 1.
+        await supabase.from('matches').update({ court_number: court2Number }).eq('id', match2Id)
+        await supabase.from('matches').update({ court_number: court1Number }).eq('id', match1Id)
+        toast.error(courtWriteMessage(e3, court2Number))
+        onDone()
         return
       }
       onDone()

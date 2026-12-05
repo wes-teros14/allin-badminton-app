@@ -59,3 +59,9 @@
 - Read repeat partners off the schedule rows, not from memory of the table — I called Ging & Jaz a repeat pair when game 7 had them as opponents.
 - Never offer a per-item icon for a free-text field. Admins type the rules, so nothing says which icon fits; I built a keyword guesser and the owner asked "how does it know?". Offer one icon for every item, or none.
 - Before building on "the leaderboard", list every screen that shows one (Leaderboard page, the session's Leaderboard tab, `/today`) and open them. I built on `/today` first; the owner's screenshot-and-crop was the session Leaderboard tab, which ranks with ties and shows avatars.
+- A session being `status='complete'` and a session having *results* are different facts. The celebration sentinel keys on `completed_at`, so a results-free session (Xmas Party, 20 matches, 0 results) still consumes a silent evaluation.
+- Before explaining why a notification never appeared, check something inserts it. `notifications` has 0 rows of type `award` ever — the toast consumer exists with no producer.
+- In a POC themed by variables on a wrapper, every overlay (sheet, toast, modal) must sit inside that wrapper. My edit sheet sat after it and rendered transparent in both themes.
+- Never grep `.env*` files, even for a non-secret like a project ref — CLAUDE.md bans reading them. Get the host from the browser's network log or ask. (Did it on 2026-12-05 to find the Supabase DEV ref.)
+- The Neon CLI's current branch here is `production`. Pass `--branch dev` (or the connection-string branch) on every neon command; never rely on the default.
+- Never name a test file in a code comment before it exists. I wrote "the parity test (cheersSql.parity.test.ts) checks this" for a test I never wrote.

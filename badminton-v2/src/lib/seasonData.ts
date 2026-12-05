@@ -242,6 +242,28 @@ const toCheerRow = (r: RawCheer): CheerRow => ({
 const CHEER_COLUMNS = 'id, giver_id, receiver_id, multiplier, cheer_types(slug)'
 
 /**
+ * One cheer with the session it belongs to, whichever path linked them (its match, or for older cheers the
+ * session directly). The shape both readers produce: the app's Data API read below, and the awards
+ * Function's SQL read (`functions/awards/cheersSql.ts`), which cannot use the Data API for cheers.
+ */
+export interface SeasonCheer extends CheerRow {
+  sessionId: string
+}
+
+/**
+ * The cheers that count for a season: only those in played sessions (`playedIds`), each once. A cheer
+ * reachable through both its match and its session is the same cheer, so the merge is by id.
+ */
+export function cheersInPlayedSessions(rows: readonly SeasonCheer[], playedIds: ReadonlySet<string>): CheerRow[] {
+  const byId = new Map<string, CheerRow>()
+  for (const r of rows) {
+    if (!playedIds.has(r.sessionId) || byId.has(r.id)) continue
+    byId.set(r.id, { id: r.id, giverId: r.giverId, receiverId: r.receiverId, slug: r.slug, weight: r.weight })
+  }
+  return [...byId.values()]
+}
+
+/**
  * Cheers given in played sessions inside `w`, weighted by `multiplier`. A cheer is tied to its session
  * through its match (`match_id`) or, for the older ones, directly (`session_id`); both paths are read
  * and merged.
@@ -297,9 +319,11 @@ export async function fetchSeasonCheers(w: DateWindow): Promise<CheerRow[]> {
     ),
   ])
 
-  const playedIds = new Set(played.map((s) => s.id))
-  return mergeCheerRows(
-    viaMatch.filter((r) => playedIds.has(r.matches.session_id)).map(toCheerRow),
-    viaSession.filter((r) => playedIds.has(r.session_id)).map(toCheerRow),
+  return cheersInPlayedSessions(
+    [
+      ...viaMatch.map((r) => ({ ...toCheerRow(r), sessionId: r.matches.session_id })),
+      ...viaSession.map((r) => ({ ...toCheerRow(r), sessionId: r.session_id })),
+    ],
+    new Set(played.map((s) => s.id)),
   )
 }

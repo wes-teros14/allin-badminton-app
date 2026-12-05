@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Award notification producer</title>
+<style>
+  :root {
+    --bg: #faf9f7; --fg: #1d1b19; --muted: #6b655e; --line: #e3ded7; --card: #ffffff;
+    --rec: #1f6f43; --rec-bg: #e9f5ee; --warn: #8a5a00; --warn-bg: #fff6e0; --bad: #9b2c2c;
+    --code-bg: #f1eee9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161514; --fg: #ece8e3; --muted: #a39d95; --line: #34302c; --card: #1f1d1b;
+      --rec: #7fd3a3; --rec-bg: #17291f; --warn: #f0c060; --warn-bg: #2b2416; --bad: #f08a8a;
+      --code-bg: #2a2724;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 26px; line-height: 1.25; margin: 0 0 8px; }
+  h2 { font-size: 18px; margin: 36px 0 12px; }
+  h3 { font-size: 16px; margin: 0 0 4px; }
+  p { margin: 0 0 10px; }
+  code { font: 13px/1.4 ui-monospace, Consolas, monospace; background: var(--code-bg);
+    padding: 1px 5px; border-radius: 4px; }
+  .lede { color: var(--muted); max-width: 70ch; }
+  .callout { border-left: 4px solid var(--warn); background: var(--warn-bg); padding: 12px 16px;
+    border-radius: 6px; margin: 16px 0; max-width: 80ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .opt { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .opt.rec { border: 2px solid var(--rec); }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .02em;
+    color: var(--rec); background: var(--rec-bg); padding: 2px 8px; border-radius: 4px; margin-bottom: 8px; }
+  .opt ul { margin: 6px 0 10px; padding-left: 18px; }
+  .opt li { margin: 3px 0; }
+  .lbl { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--muted); margin-top: 10px; }
+  .flow { font: 13px/1.5 ui-monospace, Consolas, monospace; background: var(--code-bg);
+    padding: 10px; border-radius: 6px; white-space: pre-wrap; margin: 6px 0 4px; }
+  .rev { font-weight: 600; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); border: 1px solid var(--line);
+    border-radius: 8px; overflow: hidden; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  .wrap { overflow-x: auto; }
+  .toast { display: inline-flex; gap: 10px; align-items: center; background: var(--card);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  .toast b { font-weight: 600; }
+  .toast .view { margin-left: 10px; font-weight: 600; color: var(--rec); }
+</style>
+</head>
+<body>
+<main>
+  <div class="callout" style="border-left-color: var(--rec); background: var(--rec-bg)">
+    <strong>Decided 2026-12-05: B, a server function.</strong> All 11 profile badges (4 award + 7 cheer).
+    Cheers are read over the function’s own database connection (one query copied from
+    <code>fetchSeasonCheers</code>, locked by a parity test); everything else reuses the app’s code through the
+    Data API with the anonymous key. Woken by Finish Session (instant) and a daily timer at 03:00 Manila.
+  </div>
+  <h1>Where should the “New award” notification come from?</h1>
+  <p class="lede">
+    The app already knows how to <em>show</em> an award notification, but nothing ever <em>creates</em> one:
+    prod has 6,391 cheer and 226 receipt notifications and zero award ones. Building the creator needs one
+    choice first, because the award rules are about 400 lines of app code and the place the creator runs
+    decides whether those rules are reused or copied.
+  </p>
+
+  <h2>What a player would see</h2>
+  <p>When they earn a profile badge (e.g. most sessions joined, or the sole 1st place in Top Offense cheers):</p>
+  <div class="toast">
+    <span aria-hidden="true">🏆</span>
+    <span>New award: <b>Most Sessions Joined</b>!</span>
+    <span class="view">View</span>
+  </div>
+  <p style="margin-top:10px">It pops up the next time they open the app on any phone, and it stays in their notifications.
+    “View” opens the Awards tab.</p>
+
+  <div class="callout">
+    <strong>Whatever is chosen, nothing fires before Dec 20.</strong>
+    Profile badges stay hidden until the season’s 4th played session (<code>BADGE_HOLD_SESSIONS = 4</code>).
+    2027 has 1 played session so far (Nov 29; the Xmas Party has no results). Dec 6, 13, 20 make it 4.
+  </div>
+
+  <h2>The options</h2>
+  <div class="grid">
+    <section class="opt">
+      <h3>A. The device that taps Finish Session</h3>
+      <div class="flow">Admin taps Finish Session
+  → session marked complete (as today)
+  → app works out every player’s badges
+    with the same code the profile uses
+  → sends the new ones to a staff-only
+    database function
+  → it writes one notification per
+    new badge, skipping any already sent</div>
+      <div class="lbl">Pros</div>
+      <ul>
+        <li>Reuses <code>badgesFor</code>: the toast cannot disagree with the badge on the profile.</li>
+        <li>No server code to write or host.</li>
+        <li>Safe to run twice; already-sent badges are skipped.</li>
+      </ul>
+      <div class="lbl">Cons</div>
+      <ul>
+        <li>Depends on whichever device taps Finish staying open and online for a second. If not, that week’s awards are missed (the next Finish catches them up).</li>
+        <li>A device doing work on behalf of every other player is not the usual design; that belongs on a server.</li>
+        <li>Finish Session takes about a second longer.</li>
+      </ul>
+      <p class="rev">Reverse: easy. Remove the call and drop one database function.</p>
+    </section>
+
+    <section class="opt rec">
+      <span class="tag">Recommended, if the check passes</span>
+      <h3>B. A server function after completion</h3>
+      <div class="flow">Session marked complete
+  → server function wakes up
+  → runs the award rules on the server
+  → writes notifications</div>
+      <div class="lbl">Pros</div>
+      <ul>
+        <li>Doesn’t depend on anyone’s device.</li>
+        <li>The usual design: the server creates notifications for other people, devices only display them.</li>
+        <li>Hosting already exists: the project runs 3 Neon Functions (<code>gallery</code>, <code>keepalive</code>, <code>seal</code>).</li>
+      </ul>
+      <div class="lbl">Cons</div>
+      <ul>
+        <li>The award code reads data through the signed-in player’s connection. Running it on a server means rebuilding that data layer for server use.</li>
+        <li>Checked on Neon dev, 2026-12-05: the app’s award code runs unchanged in Node with the anonymous key (all 5 award boards computed). The anonymous key is <strong>denied</strong> on <code>cheers</code>, <code>cheer_types</code>, <code>player_cheer_stats</code>, so the 7 cheer badges need a server sign-in key (any signed-in user may read cheers).</li>
+        <li>Neon can wake a function only on a timer or a file upload, not when a row changes. Plan: Finish Session pings the function (instant, best effort) and a daily timer at 03:00 Manila catches anything missed.</li>
+        <li><code>src/lib/supabase.ts</code> reads the app’s build settings at load; the server build must supply them.</li>
+      </ul>
+      <p class="rev">Reverse: medium. A new server function and its config to remove.</p>
+    </section>
+
+    <section class="opt">
+      <h3>C. A database trigger</h3>
+      <div class="flow">Session marked complete
+  → trigger runs SQL copies of
+    all 11 badge rules
+  → writes notifications</div>
+      <div class="lbl">Pros</div>
+      <ul>
+        <li>Same pattern as cheer and receipt notifications.</li>
+      </ul>
+      <div class="lbl">Cons</div>
+      <ul>
+        <li>Two copies of the rules (app + SQL) that will drift. The Wins board already had a private copy of a rule that drifted once.</li>
+        <li>Against the Odds and Early Bird are hard to express in SQL.</li>
+      </ul>
+      <p class="rev">Reverse: easy to drop, but bugs from drift are hard to spot.</p>
+    </section>
+
+    <section class="opt">
+      <h3>D. Don’t build it; delete the dead toast code</h3>
+      <div class="flow">No change to Finish Session.
+Remove the unused award branch
+from NotificationContext.</div>
+      <div class="lbl">Pros</div>
+      <ul>
+        <li>The celebration card already announces podium places on the five award boards.</li>
+        <li>Least code.</li>
+      </ul>
+      <div class="lbl">Cons</div>
+      <ul>
+        <li>The card lives in one browser’s storage: new phone or cleared data means no news.</li>
+        <li>Cheer badges (Top Offense etc.) are never announced at all.</li>
+      </ul>
+      <p class="rev">Reverse: easy.</p>
+    </section>
+  </div>
+
+  <h2>Impact on the rest of the app</h2>
+  <div class="wrap">
+  <table>
+    <thead><tr><th></th><th>A. Admin phone</th><th>B. Server</th><th>C. Trigger</th><th>D. Delete</th></tr></thead>
+    <tbody>
+      <tr><td>Files</td>
+        <td><code>useSession.ts</code> (Finish), new <code>lib/awardNotifications.ts</code>, 1 migration</td>
+        <td>New function in <code>functions/</code>, data-layer port, deploy config</td>
+        <td>1 large migration</td>
+        <td><code>NotificationContext.tsx</code></td></tr>
+      <tr><td>Database</td>
+        <td>1 staff-only function. No new table</td>
+        <td>Server credentials</td>
+        <td>Trigger + SQL rules</td>
+        <td>None</td></tr>
+      <tr><td>Rules stay in one place</td><td>Yes</td><td>Yes, if the port shares code</td><td>No</td><td>n/a</td></tr>
+      <tr><td>Works on any phone</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+      <tr><td>A future badge</td><td>Picked up automatically</td><td>Automatically</td><td>Needs SQL too</td><td>n/a</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Recommendation: B, after one check</h2>
+  <p style="max-width:75ch">
+    <em>Changed from A on 2026-12-05.</em> A server is the standard place to create notifications for other
+    people, and it keeps the same single copy of the badge rules as A, provided the server can run the app’s
+    badge code. First check, on Neon dev and without changing anything: can the anonymous key read the badge
+    inputs, and what wakes a function after Finish Session? If either fails, A remains a sound fallback.
+  </p>
+  <p style="max-width:75ch">
+    Not a factor in either option: a new or lost phone. Nothing is stored on the device; the record of what
+    was announced lives in the database, so any device works straight away.
+  </p>
+</main>
+</body>
+</html>

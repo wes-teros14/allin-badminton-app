@@ -41,6 +41,7 @@ const SessionView              = lazy(() => import('@/views/SessionView'))
 const PlayersView              = lazy(() => import('@/views/PlayersView'))
 const InventoryView            = lazy(() => import('@/views/InventoryView'))
 const FinanceView              = lazy(() => import('@/views/FinanceView'))
+const DataView                 = lazy(() => import('@/views/DataView'))
 const FinanceDetailView        = lazy(() => import('@/views/FinanceDetailView'))
 const SettingsView             = lazy(() => import('@/views/SettingsView'))
 const RegisterView             = lazy(() => import('@/views/RegisterView'))
@@ -87,6 +88,7 @@ function App() {
             <Route path="/inventory"          element={<InventoryView />} />
             <Route path="/finance"            element={<FinanceView />} />
             <Route path="/finance/:sessionId" element={<FinanceDetailView />} />
+            <Route path="/data"               element={<DataView />} />
             <Route path="/settings"           element={<SettingsView />} />
             {/* Was Payment Settings until 2026-10-04; kept so old bookmarks land. */}
             <Route path="/payment-settings"   element={<Navigate to="/settings" replace />} />

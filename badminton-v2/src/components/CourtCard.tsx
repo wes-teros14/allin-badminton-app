@@ -10,6 +10,9 @@ import {
 } from '@/utils/matchTiming'
 import { submitSplitResult, type SplitOutcome } from '@/lib/matchResults'
 import { useAuth } from '@/hooks/useAuth'
+import { isCourtTaken } from '@/lib/courtGuard'
+
+class CourtTakenError extends Error {}
 
 interface Props {
   courtNumber: number
@@ -61,6 +64,9 @@ export function CourtCard({ courtNumber, label, data, sessionId, isLoading, isRe
       .eq('status', 'queued')
       .select('id')
 
+    // Another device already put a game on this court (migration 098 refuses a second one). Nothing
+    // to retry: the court is in use, so say so instead of trying the next queued game too.
+    if (isCourtTaken(error)) throw new CourtTakenError()
     return !error && !!promoted && promoted.length > 0
   }
 
@@ -141,13 +147,18 @@ export function CourtCard({ courtNumber, label, data, sessionId, isLoading, isRe
       //        admin just reordered it from their phone, or the other court
       //        finished a moment ago and took this head)
       //      - the promote itself updates zero rows, meaning someone got there first
-      if (isReloading) {
-        await promoteQueueHeadFromServer(sessionId)
-      } else if (next) {
-        const promoted = await promoteMatch(next.id)
-        if (!promoted && !(await promoteQueueHeadFromServer(sessionId))) {
-          console.warn('Could not promote a next match onto court', courtNumber)
+      try {
+        if (isReloading) {
+          await promoteQueueHeadFromServer(sessionId)
+        } else if (next) {
+          const promoted = await promoteMatch(next.id)
+          if (!promoted && !(await promoteQueueHeadFromServer(sessionId))) {
+            console.warn('Could not promote a next match onto court', courtNumber)
+          }
         }
+      } catch (e) {
+        if (!(e instanceof CourtTakenError)) throw e
+        toast.info(`${label} already has the next game — another device started it`)
       }
       // `next` null with a trusted queue means the queue is genuinely empty.
       // Auto-close stays disabled: the admin closes the session manually.

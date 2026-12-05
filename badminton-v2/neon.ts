@@ -46,6 +46,21 @@ export default defineConfig({
         ANON_JWKS: { value: process.env.ANON_JWKS, required: true },
       },
     },
+    // Announces newly held profile badges as "New award: …" notifications (functions/awards, migration 098).
+    // Custom build: it reuses the app's badge code and swaps the app's data client (functions/awards/build.ts).
+    awards: {
+      name: "award notifications",
+      source: "functions/awards/index.ts",
+      bundler: async () => ({ "index.mjs": await (await import("./functions/awards/build")).buildAwards() }),
+      env: {
+        // The same per-branch public values the gallery Function uses; an AWARDS_* value wins if set.
+        SUPABASE_URL: { value: process.env.AWARDS_SUPABASE_URL ?? process.env.GALLERY_SUPABASE_URL, required: true },
+        DATA_API_URL: { value: process.env.AWARDS_DATA_API_URL ?? process.env.GALLERY_DATA_API_URL, required: true },
+        // The branch's anonymous Data API token — the public VITE_NEON_ANON_JWT the app ships.
+        ANON_JWT: { value: process.env.AWARDS_ANON_JWT ?? process.env.VITE_NEON_ANON_JWT, required: true },
+        ALLOWED_ORIGINS: "https://badmintontayo.mrkws.com,http://localhost:5173",
+      },
+    },
   },
   // The Data API's key list lives here (owner decision 2026-11-16). Declaring a bucket also gives
   // the Functions their AWS_* storage credentials.
@@ -57,6 +72,8 @@ export default defineConfig({
   triggers: {
     // 19:00 UTC = 03:00 Manila, away from sessions.
     "supabase-keepalive": { type: "schedule", function: "keepalive", cron: "0 19 * * *" },
+    // Safety net for the Finish Session ping: announces any badge it missed. Same quiet hour.
+    "awards-daily": { type: "schedule", function: "awards", cron: "0 19 * * *" },
   },
   // Branch policy: per-branch tuning
   branch: (branch) => {

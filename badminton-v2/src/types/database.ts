@@ -880,6 +880,7 @@ export type Database = {
       }
       reverse_session_stats: { Args: { p_session_id: string }; Returns: string }
       unfinish_match: { Args: { p_match_id: string }; Returns: string }
+      admin_set_match_result: { Args: { p_match_id: string; p_outcome: string }; Returns: undefined }
     }
     Enums: {
       match_status: "queued" | "playing" | "complete"
