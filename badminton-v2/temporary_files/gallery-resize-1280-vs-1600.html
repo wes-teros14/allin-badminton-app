@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallery resize — 1280 vs 1600</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:        #0B0D10;
+    --panel:      #12161B;
+    --panel-2:    #171C23;
+    --rule:       #262E38;
+    --rule-soft:  #1D242C;
+    --text:       #E4E9EF;
+    --dim:        #8C9AAB;
+    --faint:      #5C6775;
+    --now:        #D9822B;   /* current: 1280 */
+    --next:       #3FBFA8;   /* proposed: 1600 */
+    --alarm:      #E05252;
+    --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--ink);
+    background-image:
+      radial-gradient(ellipse 80% 55% at 18% -8%, rgba(217,130,43,.13), transparent 70%),
+      radial-gradient(ellipse 70% 50% at 88% 4%, rgba(63,191,168,.10), transparent 70%);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.5;
+    font-feature-settings: "kern" 1, "liga" 1;
+    text-rendering: optimizeLegibility;
+  }
+
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    pointer-events: none; z-index: 99;
+    opacity: .035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 0 1rem 5rem; }
+
+  /* ---------- masthead ---------- */
+  header { padding: 3.25rem 0 2rem; border-bottom: 1px solid var(--rule); }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: .6875rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin: 0 0 1.1rem;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(2rem, 5.4vw, 3.1rem);
+    line-height: 1.04;
+    letter-spacing: -.03em;
+    font-weight: 700;
+  }
+
+  h1 .now  { color: var(--now); }
+  h1 .next { color: var(--next); }
+  h1 .vs   { color: var(--faint); font-weight: 400; }
+
+  .standfirst {
+    max-width: 62ch;
+    margin: 1.1rem 0 0;
+    color: var(--dim);
+    font-size: 1.0625rem;
+  }
+
+  /* ---------- verdict strip ---------- */
+  .verdict {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    margin: 2.5rem 0 0;
+  }
+
+  .vcell { background: var(--panel); padding: 1.1rem 1.15rem 1.2rem; }
+
+  .vlabel {
+    font-family: var(--mono);
+    font-size: .625rem;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin: 0 0 .5rem;
+  }
+
+  .vnum {
+    font-family: var(--mono);
+    font-size: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums lining-nums;
+    line-height: 1;
+  }
+
+  .vfoot { margin: .5rem 0 0; font-size: .8125rem; color: var(--dim); }
+
+  /* ---------- sections ---------- */
+  section { padding-top: 3.25rem; }
+
+  h2 {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    margin: 0 0 .3rem;
+    display: flex;
+    align-items: baseline;
+    gap: .7rem;
+  }
+
+  h2 .idx {
+    font-family: var(--mono);
+    font-size: .6875rem;
+    font-weight: 500;
+    color: var(--faint);
+    letter-spacing: .1em;
+  }
+
+  .lede { margin: 0 0 1.6rem; color: var(--dim); font-size: .9375rem; max-width: 70ch; }
+
+  /* ---------- bars ---------- */
+  .bars { background: var(--panel); border: 1px solid var(--rule); padding: 1.5rem 1.35rem 1.35rem; }
+
+  .barrow + .barrow { margin-top: 1.5rem; }
+
+  .barhead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0 0 .55rem;
+    font-family: var(--mono);
+    font-size: .75rem;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+  }
+
+  .barhead b { font-weight: 600; }
+  .barhead .val {
+    font-size: .9375rem;
+    letter-spacing: -.01em;
+    text-transform: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .track {
+    position: relative;
+    height: 30px;
+    background: var(--panel-2);
+    border: 1px solid var(--rule-soft);
+    overflow: hidden;
+  }
+
+  .fill {
+    height: 100%;
+    width: 0;
+    transition: width .5s cubic-bezier(.22,.8,.3,1);
+  }
+
+  .fill.app  { background: repeating-linear-gradient(135deg, #46525F 0 5px, #3C4753 5px 10px); }
+  .fill.now  { background: linear-gradient(90deg, #B5661D, var(--now)); }
+  .fill.next { background: linear-gradient(90deg, #2E9684, var(--next)); }
+
+  .stack { display: flex; height: 100%; }
+
+  .capline {
+    position: absolute; top: -1px; bottom: -1px;
+    width: 2px; background: var(--alarm);
+    left: 100%;
+  }
+
+  .caplabel {
+    display: flex;
+    justify-content: space-between;
+    margin: .7rem 0 0;
+    font-family: var(--mono);
+    font-size: .6875rem;
+    color: var(--faint);
+    letter-spacing: .06em;
+  }
+
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 1.15rem;
+    margin: 1.35rem 0 0; padding-top: 1.1rem;
+    border-top: 1px solid var(--rule-soft);
+    font-size: .8125rem; color: var(--dim);
+  }
+
+  .legend span { display: flex; align-items: center; gap: .45rem; }
+  .swatch { width: 11px; height: 11px; flex: none; }
+
+  /* ---------- knobs ---------- */
+  .knobs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    margin-top: 1.5rem;
+  }
+
+  .knob { background: var(--panel); padding: 1rem 1.15rem 1.15rem; }
+
+  .knob label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: .75rem;
+    font-size: .8125rem;
+    color: var(--dim);
+    margin-bottom: .6rem;
+  }
+
+  .knob output {
+    font-family: var(--mono);
+    font-weight: 600;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 3px; margin: 0;
+    background: var(--rule);
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 17px; height: 17px;
+    background: var(--text);
+    border: 3px solid var(--panel);
+    box-shadow: 0 0 0 1px var(--rule);
+    cursor: grab;
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 17px; height: 17px; border: 3px solid var(--panel);
+    background: var(--text); box-shadow: 0 0 0 1px var(--rule); cursor: grab;
+  }
+
+  /* ---------- note ---------- */
+  .note {
+    border-left: 3px solid var(--now);
+    background: linear-gradient(90deg, rgba(217,130,43,.09), transparent 75%);
+    padding: 1.05rem 1.25rem;
+    margin-top: 1.5rem;
+    font-size: .9375rem;
+    color: var(--dim);
+  }
+
+  .note b { color: var(--text); font-weight: 600; }
+
+  .note .tag {
+    display: block;
+    font-family: var(--mono);
+    font-size: .625rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--now);
+    margin-bottom: .45rem;
+  }
+
+  /* ---------- drop ---------- */
+  .drop {
+    border: 1px dashed var(--rule);
+    background: var(--panel);
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+  }
+
+  .drop:hover, .drop.over { border-color: var(--next); background: var(--panel-2); }
+
+  .drop strong { display: block; font-size: 1.0625rem; margin-bottom: .35rem; }
+  .drop span   { font-size: .875rem; color: var(--dim); }
+  .drop em     { font-style: normal; color: var(--next); }
+
+  /* ---------- table ---------- */
+  .tablewrap { overflow-x: auto; margin-top: 1.5rem; }
+
+  table { border-collapse: collapse; width: 100%; font-size: .875rem; min-width: 540px; }
+
+  th, td { padding: .62rem .85rem; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+
+  thead th {
+    font-family: var(--mono);
+    font-size: .625rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--faint);
+    font-weight: 500;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  tbody td { border-bottom: 1px solid var(--rule-soft); font-variant-numeric: tabular-nums lining-nums; }
+  tbody tr:last-child td { border-bottom: none; }
+
+  tfoot td {
+    border-top: 1px solid var(--rule);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+    font-family: var(--mono);
+  }
+
+  .c-now  { color: var(--now); }
+  .c-next { color: var(--next); }
+
+  .filename { max-width: 190px; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: bottom; }
+
+  /* ---------- crops ---------- */
+  .crops { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--rule); border: 1px solid var(--rule); margin-top: 1.5rem; }
+
+  .crop { background: var(--panel); padding: .85rem; }
+
+  .crop h3 {
+    margin: 0 0 .65rem;
+    font-family: var(--mono);
+    font-size: .6875rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  .crop canvas { width: 100%; height: auto; display: block; background: #000; image-rendering: pixelated; }
+  .crop p { margin: .6rem 0 0; font-size: .75rem; color: var(--faint); font-family: var(--mono); }
+
+  .hidden { display: none; }
+
+  footer {
+    margin-top: 4rem; padding-top: 1.5rem;
+    border-top: 1px solid var(--rule);
+    font-size: .8125rem; color: var(--faint);
+  }
+
+  footer code { font-family: var(--mono); color: var(--dim); }
+
+  @media (max-width: 560px) {
+    .crops { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">Badminton · gallery upload · 29 Nov 2026</p>
+    <h1><span class="now">1280&nbsp;px</span> <span class="vs">vs</span> <span class="next">1600&nbsp;px</span></h1>
+    <p class="standfirst">
+      What a bigger long edge costs in bytes and in Neon transfer. The model below runs on estimates;
+      drop real session photos into step&nbsp;3 and every number is remeasured from your own files.
+    </p>
+
+    <div class="verdict">
+      <div class="vcell">
+        <p class="vlabel">Per photo</p>
+        <div class="vnum c-next" id="v-photo">+70 KB</div>
+        <p class="vfoot" id="v-photo-sub">150 KB → 220 KB (est.)</p>
+      </div>
+      <div class="vcell">
+        <p class="vlabel">Egress / month</p>
+        <div class="vnum c-next" id="v-egress">+101 MB</div>
+        <p class="vfoot" id="v-egress-sub">432 MB → 533 MB</p>
+      </div>
+      <div class="vcell">
+        <p class="vlabel">Share of 5 GB cap</p>
+        <div class="vnum" id="v-cap">19% → 21%</div>
+        <p class="vfoot">including the app’s own ~0.5 GB</p>
+      </div>
+      <div class="vcell">
+        <p class="vlabel">Stored / year</p>
+        <div class="vnum c-next" id="v-store">+47 MB</div>
+        <p class="vfoot">bucket has room; never the constraint</p>
+      </div>
+    </div>
+  </header>
+
+  <section>
+    <h2><span class="idx">01</span> Monthly transfer against the cap</h2>
+    <p class="lede">
+      Storage is not the thing to watch. Photos share Neon’s 5&nbsp;GB/month transfer with the whole app,
+      and past the cap Neon suspends compute — the site goes down, not just the album.
+    </p>
+
+    <div class="bars">
+      <div class="barrow">
+        <p class="barhead"><b class="c-now">Current — 1280 px</b> <span class="val" id="bar-now-val">432 MB</span></p>
+        <div class="track">
+          <div class="stack">
+            <div class="fill app"  id="bar-now-app"></div>
+            <div class="fill now"  id="bar-now-gal"></div>
+          </div>
+          <div class="capline"></div>
+        </div>
+      </div>
+
+      <div class="barrow">
+        <p class="barhead"><b class="c-next">Proposed — 1600 px</b> <span class="val" id="bar-next-val">533 MB</span></p>
+        <div class="track">
+          <div class="stack">
+            <div class="fill app"  id="bar-next-app"></div>
+            <div class="fill next" id="bar-next-gal"></div>
+          </div>
+          <div class="capline"></div>
+        </div>
+        <div class="caplabel"><span>0</span><span>5 GB cap · compute suspended</span></div>
+      </div>
+
+      <div class="legend">
+        <span><i class="swatch" style="background:#424D5A"></i> app traffic (~0.5 GB)</span>
+        <span><i class="swatch" style="background:var(--now)"></i> gallery at 1280</span>
+        <span><i class="swatch" style="background:var(--next)"></i> gallery at 1600</span>
+        <span><i class="swatch" style="background:var(--alarm)"></i> 5 GB cap</span>
+      </div>
+    </div>
+
+    <div class="note">
+      <span class="tag">Why repeats cost money</span>
+      Files are served <b>immutable, max&#8209;age one year</b>, so a browser would normally fetch each photo once —
+      but the signed URL is restamped every <b>3 days</b> (<code>WINDOW_MS</code> in <code>functions/gallery/handler.ts</code>).
+      A new URL is a new cache entry, so a viewer re&#8209;downloads everything they look at <b>up to ~10&nbsp;times a
+      month</b>. That multiplier, not the upload, is what fills the 5&nbsp;GB.
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="idx">02</span> The assumptions — change any of them</h2>
+    <p class="lede">Defaults are a 14-player night, four nights a month, and twenty people who actually open the album.</p>
+
+    <div class="knobs">
+      <div class="knob">
+        <label for="k-sessions">Sessions per month <output id="o-sessions">4</output></label>
+        <input type="range" id="k-sessions" min="1" max="10" value="4">
+      </div>
+      <div class="knob">
+        <label for="k-photos">Photos per session <output id="o-photos">14</output></label>
+        <input type="range" id="k-photos" min="4" max="30" value="14">
+      </div>
+      <div class="knob">
+        <label for="k-viewers">People who open the album <output id="o-viewers">20</output></label>
+        <input type="range" id="k-viewers" min="5" max="60" value="20">
+      </div>
+      <div class="knob">
+        <label for="k-visits">Visits per person per month <output id="o-visits">6</output></label>
+        <input type="range" id="k-visits" min="1" max="10" value="6">
+      </div>
+      <div class="knob">
+        <label for="k-thumbs">Thumbnails seen per visit <output id="o-thumbs">60</output></label>
+        <input type="range" id="k-thumbs" min="10" max="250" step="5" value="60">
+      </div>
+      <div class="knob">
+        <label for="k-opens">Photos opened full&#8209;screen per visit <output id="o-opens">12</output></label>
+        <input type="range" id="k-opens" min="0" max="60" value="12">
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="idx">03</span> Measure it on real photos</h2>
+    <p class="lede">
+      Runs the app’s exact encoder — the <code>galleryImage.ts</code> quality ladder, WebP where the browser
+      can encode it. Nothing is uploaded; everything stays in this tab.
+    </p>
+
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose photos to measure">
+      <strong>Drop session photos here</strong>
+      <span>or <em>click to choose</em> — straight off the phone, not already shrunk</span>
+      <input type="file" id="file" accept="image/*" multiple class="hidden">
+    </div>
+
+    <div id="results" class="hidden">
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>Source</th>
+              <th>1280 px</th>
+              <th>1600 px</th>
+              <th>Δ</th>
+              <th>Fmt</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+          <tfoot>
+            <tr>
+              <td>Average</td>
+              <td id="f-src">—</td>
+              <td class="c-now"  id="f-now">—</td>
+              <td class="c-next" id="f-next">—</td>
+              <td id="f-delta">—</td>
+              <td id="f-fmt">—</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div class="crops">
+        <div class="crop">
+          <h3 class="c-now">1280 px — actual pixels</h3>
+          <canvas id="crop-now"></canvas>
+          <p id="crop-now-cap">—</p>
+        </div>
+        <div class="crop">
+          <h3 class="c-next">1600 px — actual pixels</h3>
+          <canvas id="crop-next"></canvas>
+          <p id="crop-next-cap">—</p>
+        </div>
+      </div>
+      <p class="lede" style="margin-top:1rem">
+        Same crop from the centre of the last photo, each at its own encoded resolution and shown at the same
+        width — so the right-hand panel is what a 3×&nbsp;phone screen gets to work with.
+      </p>
+    </div>
+  </section>
+
+  <footer>
+    Encoder mirrors <code>src/lib/galleryImage.ts</code> (edges 1280/1600, caps 260/400&nbsp;KB, quality
+    0.82&#8202;→&#8202;0.5, WebP else JPEG). Thumbnails stay at 400&nbsp;px in both columns — they are already
+    correctly sized for a 3-column grid. Cap behaviour from <code>functions/gallery/index.ts</code>.
+  </footer>
+
+</div>
+
+<script>
+  const CAP_MB      = 5120;
+  const APP_MB      = 500;
+  const THUMB_KB    = 30;    // measured value replaces this
+  const EST_NOW_KB  = 150;
+  const EST_NEXT_KB = 220;
+
+  const EDGES = { now: 1280, next: 1600 };
+  const CAPS  = { now: 260_000, next: 400_000 };
+  const LADDER = [0.82, 0.74, 0.66, 0.58, 0.5];
+
+  let bytes = { now: EST_NOW_KB * 1024, next: EST_NEXT_KB * 1024, thumb: THUMB_KB * 1024, measured: false };
+
+  const $ = (id) => document.getElementById(id);
+
+  const fmt = (mb) => mb >= 1024 ? (mb / 1024).toFixed(2) + ' GB' : Math.round(mb) + ' MB';
+  const kb  = (b)  => Math.round(b / 1024) + ' KB';
+
+  const knobs = {
+    sessions: $('k-sessions'), photos: $('k-photos'), viewers: $('k-viewers'),
+    visits: $('k-visits'), thumbs: $('k-thumbs'), opens: $('k-opens'),
+  };
+
+  function model() {
+    const n = Object.fromEntries(Object.entries(knobs).map(([k, el]) => [k, +el.value]));
+    for (const [k, el] of Object.entries(knobs)) $('o-' + k.slice(0)).textContent = el.value;
+
+    const newPhotos  = n.sessions * n.photos;
+    const thumbLoads = n.viewers * n.visits * n.thumbs;
+    const photoLoads = n.viewers * n.visits * n.opens;
+
+    const mb = (b) => b / 1024 / 1024;
+    const thumbMB = mb(thumbLoads * bytes.thumb);
+
+    const out = {};
+    for (const key of ['now', 'next']) {
+      const views   = mb(photoLoads * bytes[key]);
+      const uploads = mb(newPhotos * (bytes[key] + bytes.thumb));
+      out[key] = { total: views + thumbMB + uploads, views, thumbs: thumbMB, uploads };
+    }
+    return { ...out, newPhotos };
+  }
+
+  function render() {
+    const m = model();
+
+    for (const key of ['now', 'next']) {
+      const appPct = Math.min(100, APP_MB / CAP_MB * 100);
+      const galPct = Math.min(100 - appPct, m[key].total / CAP_MB * 100);
+      $(`bar-${key}-app`).style.width = appPct + '%';
+      $(`bar-${key}-gal`).style.width = galPct + '%';
+      $(`bar-${key}-val`).textContent = fmt(m[key].total + APP_MB);
+    }
+
+    const dPhoto = bytes.next - bytes.now;
+    $('v-photo').textContent = '+' + kb(dPhoto);
+    $('v-photo-sub').textContent = `${kb(bytes.now)} → ${kb(bytes.next)}` + (bytes.measured ? ' (measured)' : ' (est.)');
+
+    const dEgress = m.next.total - m.now.total;
+    $('v-egress').textContent = '+' + fmt(dEgress);
+    $('v-egress-sub').textContent = `${fmt(m.now.total)} → ${fmt(m.next.total)} of gallery traffic`;
+
+    const pct = (v) => Math.round((v + APP_MB) / CAP_MB * 100) + '%';
+    $('v-cap').textContent = `${pct(m.now.total)} → ${pct(m.next.total)}`;
+    $('v-cap').style.color = (m.next.total + APP_MB) / CAP_MB > 0.75 ? 'var(--alarm)' : 'var(--text)';
+
+    $('v-store').textContent = '+' + fmt(m.newPhotos * 12 * dPhoto / 1024 / 1024);
+  }
+
+  Object.values(knobs).forEach((el) => el.addEventListener('input', render));
+  render();
+
+  /* ---------- measurement: the app's own encoder ---------- */
+
+  function fitWithin(w, h, edge) {
+    const s = Math.min(1, edge / Math.max(w, h));
+    return { width: Math.max(1, Math.round(w * s)), height: Math.max(1, Math.round(h * s)) };
+  }
+
+  const toBlob = (canvas, type, q) => new Promise((res) => canvas.toBlob(res, type, q));
+
+  async function encode(bitmap, edge, maxBytes, preferWebp) {
+    const size = fitWithin(bitmap.width, bitmap.height, edge);
+    const canvas = document.createElement('canvas');
+    canvas.width = size.width;
+    canvas.height = size.height;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bitmap, 0, 0, size.width, size.height);
+
+    let type = preferWebp ? 'image/webp' : 'image/jpeg';
+    let blob = null;
+    for (const q of LADDER) {
+      blob = await toBlob(canvas, type, q);
+      if (blob.type !== type) { type = 'image/jpeg'; blob = await toBlob(canvas, type, q); }
+      if (blob.size <= maxBytes) break;
+    }
+    return { blob, type, canvas, ...size };
+  }
+
+  const tally = { now: 0, next: 0, thumb: 0, src: 0, n: 0, webp: 0 };
+
+  function centreCrop(src, target, outW) {
+    const side = Math.min(src.width, src.height, Math.round(src.width * 0.42));
+    const sx = Math.round((src.width - side) / 2);
+    const sy = Math.round((src.height - side) / 2);
+    target.width = outW;
+    target.height = outW;
+    const ctx = target.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(src, sx, sy, side, side, 0, 0, outW, outW);
+    return side;
+  }
+
+  async function measure(files) {
+    $('results').classList.remove('hidden');
+
+    for (const file of files) {
+      if (!file.type.startsWith('image/')) continue;
+      const bitmap = await createImageBitmap(file);
+
+      const now  = await encode(bitmap, EDGES.now,  CAPS.now,  true);
+      const next = await encode(bitmap, EDGES.next, CAPS.next, true);
+      const thumb = await encode(bitmap, 400, 45_000, now.type === 'image/webp');
+
+      tally.now += now.blob.size;
+      tally.next += next.blob.size;
+      tally.thumb += thumb.blob.size;
+      tally.src += file.size;
+      tally.n += 1;
+      if (now.type === 'image/webp') tally.webp += 1;
+
+      const d = next.blob.size - now.blob.size;
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td><span class="filename" title="${file.name.replace(/"/g, '&quot;')}">${file.name}</span></td>
+        <td>${kb(file.size)} · ${bitmap.width}&times;${bitmap.height}</td>
+        <td class="c-now">${kb(now.blob.size)} · ${now.width}&times;${now.height}</td>
+        <td class="c-next">${kb(next.blob.size)} · ${next.width}&times;${next.height}</td>
+        <td>+${Math.round(d / now.blob.size * 100)}%</td>
+        <td>${now.type === 'image/webp' ? 'WebP' : 'JPEG'}</td>`;
+      $('rows').appendChild(row);
+
+      const sideNow  = centreCrop(now.canvas,  $('crop-now'),  420);
+      const sideNext = centreCrop(next.canvas, $('crop-next'), 420);
+      $('crop-now-cap').textContent  = `${sideNow}×${sideNow} source px, shown at 420`;
+      $('crop-next-cap').textContent = `${sideNext}×${sideNext} source px, shown at 420`;
+
+      bitmap.close();
+    }
+
+    if (tally.n === 0) return;
+
+    bytes = { now: tally.now / tally.n, next: tally.next / tally.n, thumb: tally.thumb / tally.n, measured: true };
+
+    $('f-src').textContent  = kb(tally.src / tally.n);
+    $('f-now').textContent  = kb(bytes.now);
+    $('f-next').textContent = kb(bytes.next);
+    $('f-delta').textContent = '+' + Math.round((bytes.next - bytes.now) / bytes.now * 100) + '%';
+    $('f-fmt').textContent  = `${tally.webp}/${tally.n} WebP`;
+
+    render();
+  }
+
+  const drop = $('drop');
+  const file = $('file');
+
+  drop.addEventListener('click', () => file.click());
+  drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } });
+  file.addEventListener('change', () => measure([...file.files]));
+
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    drop.classList.remove('over');
+    measure([...e.dataTransfer.files]);
+  });
+</script>
+</body>
+</html>

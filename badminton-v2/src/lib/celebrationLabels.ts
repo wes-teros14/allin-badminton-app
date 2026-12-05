@@ -8,7 +8,7 @@
 
 import { CHEER_CATEGORIES } from '@/lib/cheerTypes'
 import { awardBoard, isAwardKey } from '@/lib/awardBoards'
-import type { BoardKey, NewPlacing } from '@/lib/podiumCelebration'
+import { WATCHED_BOARDS, type BoardKey, type NewPlacing } from '@/lib/podiumCelebration'
 
 const ORDINALS = ['1st', '2nd', '3rd'] as const
 
@@ -44,6 +44,16 @@ export function boardTab(board: BoardKey): 'wins' | 'pairs' | 'cheers' | 'awards
 export function boardHref(board: BoardKey): string {
   const award = awardKeyOf(board)
   return award ? `/leaderboard?tab=awards&award=${award}` : `/leaderboard?tab=${boardTab(board)}`
+}
+
+/**
+ * Where an award notification's "View" goes: the board its badge comes from. The `awards` Function
+ * stores that board key as the notification's title (e.g. `award:joined`, `cheers:offense`); anything
+ * else opens the Awards tab.
+ */
+export function awardNotificationHref(title: string | null | undefined): string {
+  const board = WATCHED_BOARDS.find((b) => b === title)
+  return board ? boardHref(board) : '/leaderboard?tab=awards'
 }
 
 /**

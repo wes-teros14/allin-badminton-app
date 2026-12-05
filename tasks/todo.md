@@ -1,3 +1,24 @@
+# Current: Award notifications producer (2026-12-05, building on dev)
+
+Decision: `docs/visual/decisions/decision-award-notification-producer.html` (B, server function).
+
+- [x] Shared code: pure cheer-board builder split from `fetchCheerLeaderboard`; `Badge` gets a stable `key`
+- [x] Migration 099: unique index on award notifications `(user_id, related_id) where type = 'award'` (dev only)
+- [x] `functions/awards/`: handler (trigger delivery or staff sign-in), SQL cheers read, badge diff, insert
+- [x] Cheers read parity: same policies (`true` for signed-in) and NOT NULL `cheer_type_id` on dev + prod; no live signed-in diff run
+- [x] `neon.ts`: declare `awards` + daily 19:00 UTC trigger
+- [x] Finish Session: fire-and-forget ping to the function
+- [x] Verify: 774 tests, `tsc -b`, build, dev deploy, real pass (11 announced, rerun 0), real trigger delivery
+- [ ] Prod: migration + deploy + Vercel env var, only with owner OK
+- [ ] Staff ping end to end (needs a signed-in admin on a dev app)
+
+Review (2026-12-05):
+- Dev trigger delivery logged `[awards] pass by trigger {"status":"held","season":"2027","playedSessions":1}`.
+- Locks on deployed fn: no auth 401, forged trigger 401, bad token 401, GET 405, other site 403, preflight 204.
+- Dev test rows (11) deleted after the run; dev trigger back on `0 19 * * *`.
+
+---
+
 # Current: Season reset and year in review (2026-11-19, plan written, awaiting owner review)
 
 - Design (approved): `specs/009-season-reset/design.md`
@@ -809,3 +830,33 @@ Per-session photo albums on a new **Gallery** tab, stored in **Neon Object Stora
   bucket. Q5 uploader must be registered: yes. Q6 replace / edit caption: yes, until `complete`, then
   locked. Admin can do everything, any time.
 - Follow-ups (2026-11-20): guests can't view — yes. Admin photo limit — none.
+
+# Admin Data page + one game per court — plan (2026-12-05)
+
+Owner picks: build the Data page (admin only) with **Matches** and **Sessions**; add the court guard.
+POC: `temporary_files/db-tables-poc.html` (approved), `temporary_files/game-repair-poc.html` (superseded).
+
+## Root cause (measured where possible)
+- Court screens keep one playing game per court (`currentByCourt.set`); a second playing game on the
+  same court, or one with no court, shows on no screen.
+- No write checks the court is free: `startSession` (no guard on a second Start), `markDone` promote and
+  `promoteTocourt` (no `status = 'queued'` check), `swapCourts` (3 writes, bad rollback on step 3).
+- Nov 29 prod: games 1–2 restarted 13:11:29 / 13:11:31 (a normal Start writes one shared time).
+  Original bad state not recoverable (`live_messages` pruned) → cause inferred, not proven.
+
+## Steps
+- [ ] Migration 098 (Neon only): unique index `matches (session_id, court_number) WHERE status = 'playing'
+      AND court_number IS NOT NULL`; `admin_set_match_result(match, outcome)` SECURITY DEFINER, admin only,
+      replaces a match's result rows in one transaction. Dev first; prod with owner OK.
+- [ ] Guarded writes: Start claims the session (`schedule_locked` → `in_progress`) before promoting;
+      promotes require `status = 'queued'`; swap rollback fixed; court-taken error shown in plain words.
+- [ ] `/admin/data` page (admin only, Admin menu): Matches (session picker, player search, status chips
+      incl. Problems, sortable, inline Status/Court/Winner) and Sessions (Status, Closed). Pending
+      changes → review list → save; frees courts before taking them.
+- [ ] Unit tests for the pure parts (change building, normalising, problem detection).
+- [ ] Localhost test on Neon dev as admin; `tsc -b`, vitest, build.
+
+## Not doing
+- Editing game numbers (unique per session; reorder stays on the session page).
+- Reversing `player_stats` counters on a winner change: boards read raw `match_results` since the
+  season reset; the counters are legacy (only `sessions_attended`, untouched here, is still read).

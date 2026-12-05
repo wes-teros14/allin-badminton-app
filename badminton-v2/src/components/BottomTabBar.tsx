@@ -12,7 +12,7 @@
  */
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { CalendarDays, Camera, Package, Settings, Shield, Trophy, UserRound, Users, Wallet } from 'lucide-react'
+import { CalendarDays, Camera, Database, Package, Settings, Shield, Trophy, UserRound, Users, Wallet } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useNotifications } from '@/contexts/NotificationContext'
 import { isUnder } from '@/lib/navMatch'
@@ -24,6 +24,7 @@ const ADMIN_PAGES = [
   { label: 'Players', href: '/players', icon: Users, match: ['/players'] },
   { label: 'Inventory', href: '/inventory', icon: Package, match: ['/inventory'] },
   { label: 'Finance', href: '/finance', icon: Wallet, match: ['/finance'] },
+  { label: 'Data', href: '/data', icon: Database, match: ['/data'] },
   { label: 'Settings', href: '/settings', icon: Settings, match: ['/settings'] },
 ] as const
 

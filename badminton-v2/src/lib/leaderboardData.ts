@@ -11,10 +11,10 @@
 
 import { supabase } from '@/lib/supabase'
 import { assignDenseRanks, cutToPlaces } from '@/lib/denseRank'
-import { fetchBoardProfiles, fetchEligibility } from '@/lib/boardEligibility'
+import { fetchBoardProfiles, fetchEligibility, type BoardProfile, type EligibilityPool } from '@/lib/boardEligibility'
 import { disambiguateDisplayNames, formatDisplayName } from '@/lib/formatDisplayName'
 import { rankPairs, tallyPairs } from '@/lib/pairStats'
-import { fetchSeasonCheers, fetchSeasonMatches } from '@/lib/seasonData'
+import { fetchSeasonCheers, fetchSeasonMatches, type CheerRow } from '@/lib/seasonData'
 import { winRatePct } from '@/lib/matchResults'
 import { seasonWindow, type BoardScope } from '@/lib/season'
 import { tallyCheers, tallyPlayerGames } from '@/lib/seasonTally'
@@ -145,6 +145,19 @@ export async function fetchCheerLeaderboard(scope: BoardScope): Promise<CheerLea
     fetchBoardProfiles(),
     fetchEligibility(scope),
   ])
+  return buildCheerLeaderboard(cheers, profiles, eligibility, scope)
+}
+
+/**
+ * The Cheers board from already-read cheers. Split from the fetch so the awards Function, which reads cheers
+ * over SQL, ranks them with exactly these rules.
+ */
+export function buildCheerLeaderboard(
+  cheers: readonly CheerRow[],
+  profiles: readonly BoardProfile[],
+  eligibility: EligibilityPool,
+  scope: BoardScope,
+): CheerLeaderboardEntry[] {
   const profileById = new Map(profiles.map((p) => [p.id, p]))
 
   const rows: CheerLeaderboardEntry[] = []

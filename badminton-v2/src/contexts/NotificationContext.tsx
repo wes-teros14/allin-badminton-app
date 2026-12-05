@@ -8,6 +8,7 @@ import { cheerLine, summariseCheers } from '@/lib/cheerBacklog'
 import { awardToastIcon, cheerToastIcon, receiptToastIcon } from '@/components/toastIcons'
 import { userTopic } from '@/lib/liveChannel'
 import { useLiveChannel } from '@/hooks/useLiveChannel'
+import { awardNotificationHref } from '@/lib/celebrationLabels'
 
 const NOTIFICATION_TABLES = ['notifications'] as const
 
@@ -184,7 +185,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
             duration: 20000,
             closeButton: true,
             className: 'toast-award',
-            action: { label: 'View', onClick: () => navigateRef.current('/leaderboard?tab=awards') },
+            action: { label: 'View', onClick: () => navigateRef.current(awardNotificationHref(awards[0].title)) },
           })
         } else if (awards.length > 1) {
           toast(`${awards.length} new awards!`, {
@@ -228,7 +229,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
         className: 'toast-award',
         action: {
           label: 'View',
-          onClick: () => navigateRef.current('/leaderboard?tab=awards'),
+          onClick: () => navigateRef.current(awardNotificationHref(n.title)),
         },
       })
     }

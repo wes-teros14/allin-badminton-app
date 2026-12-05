@@ -1,6 +1,6 @@
 # Project Memory — All-In Badminton
 
-Last updated: 2026-11-30
+Last updated: 2026-12-05
 
 Durable knowledge only. Transient status lives in `handoff.md`.
 
@@ -246,7 +246,8 @@ Durable knowledge only. Transient status lives in `handoff.md`.
     hidden > 60 s disconnects.
   - Neon Functions in `badminton-v2/neon.ts`: `seal` (60 s Realtime passes; `session:*` for anyone, `user:<id>`
     owner only — owner's choice) and `keepalive` (daily 19:00 UTC: pings Supabase `keepalive_ping()`,
-    migration 091, so it never pauses; also rewrites the JWKS bucket file from Supabase's current keys).
+    migration 091, so it never pauses; also rewrites the JWKS bucket file from Supabase's current keys), and
+    `awards` (daily 19:00 UTC + Finish Session ping; see Decisions).
   - D1: scheduled registration opening via `open_due_registrations()`, called when a player loads sessions
     (`src/lib/openDueRegistrations.ts`), replacing hourly pg_cron. Owner kept the feature and rejected an
     hourly Function (~15–17 CU-h/month).
@@ -321,6 +322,19 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   (trigger `increment_sessions_attended_on_complete`), and streaks / board eligibility read registrations of
   finished sessions too. Only deleting the registration fully excludes them — which also drops their paid
   revenue and cascades their `session_receipts` rows (receipt image stays in storage). Done for Jey on Nov 1.
+- **One playing game per court (2026-12-05, migration 098).** Court screens key the current game by court
+  (`currentByCourt.set`), so a 2nd playing game on a court, a playing game with no court, or a court beyond
+  `court_count` vanishes from every screen ("floating" games; owner hit it Nov 29 tapping phone + table at once).
+  Fix: unique index `matches_one_playing_per_court` (refuses with `23505`, read by `src/lib/courtGuard.ts`);
+  `startSession` claims `schedule_locked → in_progress` first and only the winner promotes; every promote checks
+  `status = 'queued'`; `swapCourts` rollback fixed. Never rely on the UI alone to keep courts unique.
+- **Admin Data page `/data` (`DataView.tsx`, helpers `lib/adminData.ts`), 2026-12-05.** Matches + Sessions only
+  (owner's pick), names instead of ids, filter by session/search/status, "Not on any screen" filter, inline edits →
+  review → save. Writes free courts before taking them. Winner edits go through RPC `admin_set_match_result`
+  (migration 098; admins only) because `authenticated` has no DELETE on `match_results`. Route is `/data`, not
+  `/admin/data`, so the menu doesn't also light "Admin home". Not built: editing game numbers, reversing
+  `sessions_attended` when a session leaves Finished (the page warns instead).
+- Dev testing needs **Supabase DEV awake** even on Neon: sign-in (incl. Dev Login) is still Supabase Auth.
 
 ## Data conventions worth not relearning
 
@@ -978,6 +992,24 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 
 ## Decisions made, and alternatives rejected
 
+- **Award notifications come from a server function (owner, 2026-12-05).** "New award: <badge>!" fires when a
+  player newly holds a profile badge (`badgesFor`, all 11: 4 award + 7 cheer), once per season per badge.
+  Neon Function `awards`, woken by Finish Session (best-effort ping) and a daily 03:00 Manila trigger (Neon
+  triggers are schedule/upload only, never row changes). Reuses the app's badge code via the Data API with the
+  anonymous key; reads `cheers` over its injected `DATABASE_URL` (anonymous is denied on cheers) and writes
+  `notifications` there too. Rejected: the device that taps Finish (a device working for every player is not
+  best practice); a DB trigger (SQL copies of 11 rules drift); deleting the dead toast (cheer badges never
+  announced); a server sign-in key for cheers (a long-lived "signed in" secret to guard, vs one copied query
+  that returns the same rows: cheers/cheer_types read policy is `true` for signed-in users and `cheer_type_id`
+  is NOT NULL, checked on dev + prod — change `fetchSeasonCheers` and `functions/awards/cheersSql.ts` together).
+  Decision page: `docs/visual/decisions/decision-award-notification-producer.html`.
+  - How: `functions/awards/` (handler → run → `allHeldBadges` in `seasonBadges.ts`), bundled by its own esbuild
+    `build.ts` (swaps `@/lib/supabase` for `dataClient.ts`); deploy `npx vite-node functions/awards/build-cli.ts`
+    then `neon functions deploy awards --src dist/functions/awards --no-bundle --branch <b>`. Row: type `award`,
+    title = board key, body = label, related_id `<season>:<board key>`; migration 099 unique index dedupes.
+    Only admins/moderators may ping (JWT via Supabase JWKS + role check); triggers proven by invocation id.
+    Respects the 4-played-session badge hold (returns `held`). App ping: `src/lib/awardsPing.ts`,
+    env `VITE_NEON_AWARDS_URL` (unset = no ping; the daily trigger still runs).
 - **Court-aware rest spacing: built, measured, reverted (2026-09-13). Do not re-propose without
   asking.** Scaling the general target by court count (`idealGap = (idealRestGames + 1) * courtCount`),
   defaulting `idealRestGames` to 1, raising `restSpacingPenalty`, and a double-booking hard block with

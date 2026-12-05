@@ -3703,7 +3703,169 @@
     </p>
   </div>
 
+  <div class="qa">
+    <p class="q">The session is finished — why did no celebration (bunny, graffiti) trigger this time?</p>
+    <p class="a">
+      <strong>Nov 29 2026 was the first 2027-season session with results, so there was no in-season
+      baseline to move against.</strong> Measured on prod: only two sessions sit on or after the
+      2027 start (2026-11-16) — 🎁 Xmas Party (Nov 22, <code>complete</code>, 20 matches,
+      <strong>0 results</strong>) and Last Palo Nov (Nov 29, <code>complete</code>, 20 matches, 20 results).
+    </p>
+    <p class="a">
+      Going into Nov 29 every watched board therefore read <em>present but unplaced</em>
+      (<code>null</code>) for everyone — either because <code>baselineForSeason</code> wiped the 2026
+      snapshot at the rollover, or because the Nov 22 evaluation found nobody with in-season games.
+      <code>classify()</code> (<code>lib/podiumCelebration.ts</code>) has exactly one rung that fires from a
+      null previous rank: <code>podium</code> (rank&nbsp;&le;&nbsp;3). <code>climb</code> and <code>drop</code>
+      both require <code>previousRank !== null</code>; <code>first-appearance</code> requires
+      <code>bestEver[board] === undefined</code>, false for anyone who was on that board in 2026. So on
+      Nov 29 only the eight players in places 1–3 could see the card; 4th and below got nothing.
+      Ordinary climbs and drops resume from the <em>second</em> session with results.
+    </p>
+    <p class="a">
+      A second gate stacks on top: <code>celebrationHeld</code> in <code>PlayerLayout.tsx</code> pauses the
+      hook entirely while a player still owes cheers, and the hook does not evaluate while paused. Cheers
+      for Nov 29 were still being given at 10:33 UTC, two hours after the session completed at 08:19 UTC.
+    </p>
+    <p class="a">
+      The sentinel is not the problem: Finish Session sets <code>status = 'complete'</code> and
+      <code>completed_at</code> (<code>useSession.ts:373</code>), which is what
+      <code>fetchLatestSessionCompletion</code> reads.
+    </p>
+  </div>
+
+  <div class="correction">
+    <span class="label">Correction</span>
+    <p class="q">&ldquo;Only one session has finished, today&rsquo;s.&rdquo; / my first answer: &ldquo;the 2027 rollover happened on this session.&rdquo;</p>
+    <p class="a">
+      Both are half right. Prod has <strong>two</strong> sessions at <code>status = 'complete'</code> since
+      Nov 16 — Xmas Party (Nov 22) is complete with a <code>completed_at</code>, it just has no match
+      results. That still moved the celebration sentinel on Nov 22, so for anyone who opened the app that
+      week the rollover already happened then and Nov 29 was an ordinary within-season compare. The outcome
+      is the same only because a session with 0 results leaves every board unplaced. Lesson: a session being
+      <code>complete</code> and a session having <em>results</em> are different facts, and the sentinel keys
+      on the first one.
+    </p>
+  </div>
+
+  <div class="correction">
+    <span class="label">Correction</span>
+    <p class="q">Award toasts (&ldquo;New award: …!&rdquo;) — why have I never seen one?</p>
+    <p class="a">
+      <strong>Nothing writes them.</strong> On prod <code>notifications</code> holds 6,349
+      <code>cheer</code> rows and 222 <code>receipt</code> rows and <strong>zero</strong> of type
+      <code>award</code>, ever. <code>NotificationContext.tsx</code> has the consumer
+      (lines 147, 181–195, 223–231) but no code, trigger or migration anywhere inserts an
+      <code>award</code> row. The award toast path is dead code until something produces those rows.
+    </p>
+  </div>
+
+  <div class="qa">
+    <p class="q">Award notifications: device or server — which is better? A device doesn’t look like best practice; what if I buy a new phone or lose it?</p>
+    <p class="a">
+      A new or lost phone doesn’t matter for either option: nothing is stored on the device, and the record
+      of which badges were announced lives in the <code>notifications</code> table, so any device works straight
+      away. The real difference is who does the work. On the device option, whichever device taps Finish Session
+      computes every player’s badges and must stay open and online for that second; a miss is caught up at
+      the next Finish. On the server option a Neon Function does it, independent of any device — the standard
+      design for notifications created on someone else’s behalf. The project already runs 3 Neon Functions
+      (<code>functions/gallery</code>, <code>keepalive</code>, <code>seal</code>), so hosting exists. Server
+      recommended (changed from device on 2026-12-05), pending one check: whether the anonymous key can read the
+      badge inputs, and what wakes a function after Finish Session. Decision page:
+      <code>docs/visual/decisions/decision-award-notification-producer.html</code>.
+    </p>
+  </div>
+
+  <div class="qa">
+    <p class="q">Can the award notifications run on a server? (feasibility check)</p>
+    <p class="a">
+      Mostly yes, measured on Neon dev 2026-12-05. The app’s award code (27 files under <code>src/lib</code>)
+      bundles for Node with esbuild and ran unchanged against the dev Data API with the anonymous key, computing
+      all 5 award boards. The anonymous key is denied on <code>cheers</code>, <code>cheer_types</code> and
+      <code>player_cheer_stats</code> (their read policies are <code>authenticated</code> only), so the 7 cheer
+      badges need a server key that counts as signed in. Neon Functions can be woken only by a schedule or a file
+      upload, never by a row change, so a Finish Session ping (instant) plus a daily timer (safety net) replaces
+      a trigger. The one browser-bound file is <code>src/lib/supabase.ts</code>, which reads
+      <code>import.meta.env</code> at load.
+    </p>
+  </div>
+
+  <div class="qa">
+    <p class="q">Do the 7 cheer badges need the server sign-in key?</p>
+    <p class="a">
+      Not necessarily. Only one read is blocked for the anonymous key: <code>fetchSeasonCheers</code>
+      (<code>src/lib/seasonData.ts:249</code>, two joined queries over <code>cheers</code>). Tallying, eligibility
+      and ranking are reusable as they are. The function gets a database connection for free
+      (<code>DATABASE_URL</code> is injected), and needs one anyway to write notifications, because no player role
+      has INSERT on <code>notifications</code>. So the choice is: a server sign-in key, which reuses all of the app
+      code but adds one secret, or reading cheers over that connection, which adds no secret but copies one query
+      into SQL.
+    </p>
+  </div>
+
+  <div class="qa">
+    <p class="q">How do award notifications get sent now? (built 2026-12-05, dev only)</p>
+    <p class="a">
+      A Neon Function, <code>badminton-v2/functions/awards/</code>, runs the app&rsquo;s own badge code
+      (<code>allHeldBadges</code> in <code>src/lib/seasonBadges.ts</code>) and inserts one <code>notifications</code>
+      row per newly held badge (type <code>award</code>, related_id <code>&lt;season&gt;:&lt;board&gt;</code>, e.g.
+      <code>2027:award:joined</code>). Migration 099&rsquo;s unique index makes a repeat insert a no-op, so each
+      player hears about each badge once per season. Two things start a pass: Finish Session pings it (admins and
+      moderators only, checked from their sign-in token), and a daily trigger at 19:00 UTC (03:00 Manila) catches
+      anything a ping missed. Cheers are read over the Function&rsquo;s own database connection
+      (<code>cheersSql.ts</code>), which returns the same rows as the app: signed-in users can read every cheer
+      (policy <code>true</code>), and <code>cheer_type_id</code> is NOT NULL. Measured on dev: a forced pass announced
+      11 badges, a rerun 0; the real trigger logged <code>{"status":"held","playedSessions":1}</code> &mdash; nothing
+      is announced until the season has 4 played sessions, the same hold the profile badges use.
+    </p>
+  </div>
+
   <h2 class="topic" id="session-lifecycle">Session lifecycle</h2>
+
+  <div class="qa">
+    <p class="q">I tapped on the phone and the table at once and games 1 and 2 went "floating" &mdash; not on any screen. Why?</p>
+    <p class="a">
+      A game the app shows is either queued, finished, or <code>playing</code> on a court. The court screens keep
+      <strong>one</strong> playing game per court (<code>currentByCourt.set(court, &hellip;)</code> in
+      <code>useAdminSession.ts</code> and <code>useCourtState.ts</code>): if two games are playing on the same court,
+      the later one wins and the other disappears from every screen. A game playing with no court disappears too.
+      Several writes can create that state when two devices act at once, because none of them check that the court
+      is free: <code>startSession</code> (<code>useSession.ts</code>) has no guard, so a second Start on a stale
+      screen puts games 3&ndash;4 on courts that already hold 1&ndash;2; <code>markDone</code>'s promote and
+      <code>promoteTocourt</code> have no <code>status = 'queued'</code> / free-court check; <code>swapCourts</code>
+      clears a court to null between three separate writes. Evidence for Nov 29 (prod, read-only): games 1 and 2
+      restarted at 13:11:29 and 13:11:31 &mdash; a normal Start writes one shared time &mdash; and game 1 lasted
+      47&nbsp;s, i.e. it was finished right after the manual fix. The original bad state is not recoverable
+      (<code>live_messages</code> is pruned), so which write did it is inferred, not proven.
+      Root fix proposed: a unique index on <code>matches (session_id, court_number) WHERE status = 'playing'</code>
+      so the database refuses a second game on a court, plus guarded writes. Repair screen POC:
+      <code>temporary_files/game-repair-poc.html</code>.
+    </p>
+  </div>
+
+  <div class="qa">
+    <p class="q">What did we build for it? (Data page + one game per court, 2026-12-05)</p>
+    <p class="a">
+      Migration <code>098_one_game_per_court.sql</code>: unique index <code>matches_one_playing_per_court</code>, so a
+      second playing game on a court fails with <code>23505</code>, plus RPC <code>admin_set_match_result</code> (admins
+      only) because the app role cannot delete <code>match_results</code> rows. Start now claims the session first
+      (<code>schedule_locked &rarr; in_progress</code>); only the device that wins puts games on court. Every promote
+      checks <code>status = 'queued'</code>; a refused court shows &ldquo;Court N already has a game playing&rdquo;
+      (<code>src/lib/courtGuard.ts</code>). Admin page <code>/data</code> (<code>DataView.tsx</code>): Matches and
+      Sessions with names, filter by session/search/status, a &ldquo;Not on any screen&rdquo; filter, inline edits,
+      review list, then save (courts freed before taken).
+    </p>
+  </div>
+
+  <div class="qa">
+    <p class="q">We're on Neon &mdash; why does dev testing still need Supabase?</p>
+    <p class="a">
+      Only the data moved to Neon. Sign-in (Google, and the Dev Login buttons) and photo storage are still Supabase
+      (the H1 hybrid). Neon's Data API trusts the Supabase-issued login token to know who you are. So when the
+      Supabase DEV project is paused, Dev Login fails (<code>ERR_NAME_NOT_RESOLVED</code> on
+      <code>tsvetqzkullivprbjtli.supabase.co</code>) even though Neon dev is up.
+    </p>
+  </div>
 
   <div class="correction">
     <span class="label">Correction</span>

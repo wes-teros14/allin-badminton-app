@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
+import { pingAwards } from '@/lib/awardsPing'
 import { buildStartingCourtAssignments, normalizeCourtCount } from '@/lib/courts'
 import { playingMatchUpdate, queuedMatchUpdate } from '@/utils/matchTiming'
 import { validateSchedulePlayers } from '@/lib/matchPlayers'
+import { courtWriteMessage } from '@/lib/courtGuard'
 
 type SessionStatus =
   | 'setup'
@@ -313,40 +315,55 @@ export function useSession(sessionId?: string): SessionState {
 
     const courtCount = normalizeCourtCount(session.court_count)
 
-    // Take the first N queued matches and set them playing on configured courts
-    const { data: queued } = await supabase
+    const { count: queuedCount, error: countError } = await supabase
+      .from('matches')
+      .select('id', { count: 'exact', head: true })
+      .eq('session_id', session.id)
+      .eq('status', 'queued')
+    if (countError) { toast.error(countError.message); return }
+    if (!queuedCount) { toast.error('No queued matches found'); return }
+
+    // Claim the start first. Only the device whose update moves the session from schedule_locked to
+    // in_progress puts games on court; a second Start (another phone, a stale screen) changes nothing.
+    // Before this, a second Start read the queue after the first and put games 3–4 on the courts
+    // already holding 1–2, which hid games 1–2 from every screen.
+    const { data: claimed, error } = await supabase
+      .from('sessions')
+      .update({ status: 'in_progress' })
+      .eq('id', session.id)
+      .eq('status', 'schedule_locked')
+      .select()
+    if (error) { toast.error(error.message); return }
+    if (!claimed || claimed.length === 0) {
+      toast.info('This session was already started on another device')
+      const { data: fresh } = await supabase.from('sessions').select().eq('id', session.id).maybeSingle()
+      if (fresh) setSession(fresh as Session)
+      return
+    }
+
+    const { data: queued, error: queueError } = await supabase
       .from('matches')
       .select('id')
       .eq('session_id', session.id)
       .eq('status', 'queued')
       .order('queue_position')
       .limit(courtCount)
-
-    if (!queued || queued.length === 0) {
-      toast.error('No queued matches found')
-      return
-    }
+    if (queueError) { toast.error(queueError.message) }
 
     const startedAt = new Date().toISOString()
-    const updates = buildStartingCourtAssignments(queued as Array<{ id: string }>, courtCount).map((assignment) =>
-      supabase.from('matches').update(playingMatchUpdate(assignment.courtNumber, startedAt)).eq('id', assignment.id)
+    const results = await Promise.all(
+      buildStartingCourtAssignments((queued ?? []) as Array<{ id: string }>, courtCount).map((assignment) =>
+        supabase
+          .from('matches')
+          .update(playingMatchUpdate(assignment.courtNumber, startedAt))
+          .eq('id', assignment.id)
+          .eq('status', 'queued')
+      )
     )
-    const results = await Promise.all(updates)
-    const failed = results.filter((r) => r.error)
-    if (failed.length > 0) {
-      toast.error(failed[0].error!.message)
-      return
-    }
+    const failed = results.find((r) => r.error)
+    if (failed) toast.error(courtWriteMessage(failed.error))
 
-    const { data: updated, error } = await supabase
-      .from('sessions')
-      .update({ status: 'in_progress' })
-      .eq('id', session.id)
-      .select()
-      .single()
-
-    if (error) { toast.error(error.message); return }
-    setSession(updated as Session)
+    setSession(claimed[0] as Session)
   }
 
   async function unstartSession(): Promise<void> {
@@ -376,6 +393,8 @@ export function useSession(sessionId?: string): SessionState {
       .single()
     if (error) { toast.error(error.message); return }
     setSession(updated as Session)
+    // New profile badges are announced now rather than at the 03:00 daily run. Not awaited: best effort.
+    void pingAwards()
   }
 
   async function setClosedAt(value: string | null): Promise<void> {
