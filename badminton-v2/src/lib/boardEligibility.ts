@@ -8,15 +8,9 @@
 
 import { supabase } from '@/lib/supabase'
 import { shareInFlight } from '@/lib/inflight'
-import { floorWindow, seasonWindow, type BoardScope } from '@/lib/season'
+import { floorWindow, recentWindow, seasonWindow, type BoardScope } from '@/lib/season'
 import { fetchAttendance, fetchCompletedSessions, fetchSeasonMatches } from '@/lib/seasonData'
 import { countSessions, tallyPlayerGames } from '@/lib/seasonTally'
-
-/**
- * Completed sessions that count as "recently". Raised from 4 to 5 on 2026-11-15 so a regular
- * who misses a month (Ging: 8 sessions, last 18 Oct) stays on the boards through the Xmas party.
- */
-export const RECENT_SESSIONS_WINDOW = 5
 
 /**
  * Accounts held back from the two *count-based* attendance awards only —
@@ -42,7 +36,7 @@ export interface EligibilityPool {
 /**
  * The pure part of `fetchEligibility`. The rules every board shares: a player must be established
  * (sessions in the floor window reach the board's floor), still turning up (registered for at least
- * one of the last `RECENT_SESSIONS_WINDOW` completed sessions up to `asOf`), and not a guest account.
+ * one of the season's last `recentWindow(season)` completed sessions up to `asOf`), and not a guest account.
  * A guest (`profiles.is_guest`, migration 087) is a shared login walk-ins play on: it shows in the
  * session views but never on a board, award or badge. Its opponents' and partners' own stats still
  * count those games; pairs with a guest drop off Partners because both partners must pass this gate.
@@ -67,7 +61,7 @@ export function buildEligibility({ sessionCounts, recentRegistrants, guests }: {
 
 /**
  * Eligibility as of `scope.asOf`: sessions attended in `floorWindow(scope)`, registration for one of
- * the last `RECENT_SESSIONS_WINDOW` played sessions dated on or before `asOf`, and guests.
+ * the last `recentWindow(scope.season)` played sessions dated on or before `asOf`, and guests.
  */
 export function fetchEligibility(scope: BoardScope): Promise<EligibilityPool> {
   return shareInFlight(`eligibility|${scope.season.id}|${scope.asOf}`, () => readEligibility(scope))
@@ -77,7 +71,7 @@ async function readEligibility(scope: BoardScope): Promise<EligibilityPool> {
   const fw = floorWindow(scope)
   // `fw.end` is asOf + 1 day, exclusive, so this is every played session dated <= asOf.
   const upToAsOf = await fetchCompletedSessions({ start: null, end: fw.end })
-  const recentSessions = upToAsOf.slice(-RECENT_SESSIONS_WINDOW)
+  const recentSessions = upToAsOf.slice(-recentWindow(scope.season))
   const recentIds = new Set(recentSessions.map((s) => s.id))
 
   // The recent sessions can predate a rolling floor window; widen the read so their registrations

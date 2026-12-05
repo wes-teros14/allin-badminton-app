@@ -664,6 +664,24 @@
   </div>
 
   <div class="qa">
+    <p class="q">For 2027 can we bring back the leaderboard rule of last 5 or last 4? (Dec 5)</p>
+    <p class="a">
+      <strong>It never went away.</strong> Every board in every season, 2027 included, requires being registered for at
+      least one of the last <strong>5</strong> played sessions (<code>RECENT_SESSIONS_WINDOW = 5</code> in
+      <code>lib/boardEligibility.ts</code>, applied in <code>buildEligibility</code>). It was 4 until 2026-11-15, raised
+      to 5 so a regular missing a month stays on. The 2027 Individual caption shows it: &ldquo;min. 3 sessions in the
+      past 12 months &middot; must be active in the last 5&rdquo;. It is a <em>1 of the last N</em> rule, not
+      &ldquo;N of the last N&rdquo;.
+    </p>
+    <p class="a">
+      <strong>Follow-up, same day: 2027 goes back to the last 4; 2026 keeps 5.</strong> The window is now per season
+      (<code>recentWindow</code> in <code>SEASONS</code>, <code>lib/season.ts</code>), so the 2026 final standings don&rsquo;t
+      change. On prod that day it dropped nobody: the last 4 and last 5 played sessions (Oct 18 &ndash; Nov 29) cover the
+      same 31 players.
+    </p>
+  </div>
+
+  <div class="qa">
     <p class="q">When a new season starts, who is allowed on the boards — does last season&rsquo;s attendance count? (Nov 19)</p>
     <p class="a">
       <strong>No — decided Nov 19 (rule B): every minimum counts only the current season&rsquo;s sessions.</strong> On the

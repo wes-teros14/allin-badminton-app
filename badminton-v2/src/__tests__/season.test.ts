@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  recentWindow,
   seasonBefore,
   SEASONS,
   boardScope,
@@ -124,5 +125,12 @@ describe('seasonBefore', () => {
 
   it('on a season’s first day is empty: nothing came before it', () => {
     expect(seasonBefore('2026-11-16')).toEqual({ start: '2026-11-16', end: '2026-11-16' })
+  })
+})
+
+describe('recentWindow', () => {
+  it('2026 keeps "active in the last 5"; 2027 is back to the last 4', () => {
+    expect(recentWindow(seasonById('2026')!)).toBe(5)
+    expect(recentWindow(seasonById('2027')!)).toBe(4)
   })
 })
