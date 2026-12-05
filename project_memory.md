@@ -1,6 +1,6 @@
 # Project Memory — All-In Badminton
 
-Last updated: 2026-12-05
+Last updated: 2026-12-06
 
 Durable knowledge only. Transient status lives in `handoff.md`.
 
@@ -1010,7 +1010,12 @@ Durable knowledge only. Transient status lives in `handoff.md`.
     title = board key, body = label, related_id `<season>:<board key>`; migration 099 unique index dedupes.
     Only admins/moderators may ping (JWT via Supabase JWKS + role check); triggers proven by invocation id.
     Respects the 4-played-session badge hold (returns `held`). App ping: `src/lib/awardsPing.ts`,
-    env `VITE_NEON_AWARDS_URL` (unset = no ping; the daily trigger still runs).
+    env `VITE_NEON_AWARDS_URL` (unset = no ping; the daily trigger still runs; public config, not a secret).
+  - **Live on prod since 2026-12-05:** migration 099, Function `awards` on `production`
+    (`https://br-polished-unit-aoa3nyat-awards.compute.c-2.ap-southeast-1.aws.neon.tech/`, manual deploy with
+    `--env SUPABASE_URL/DATA_API_URL/ANON_JWT/ALLOWED_ORIGINS` — the values are the prod site's public ones, readable
+    from its bundle; `neon functions get` lists env names only), trigger `awards-daily` `0 19 * * *`. Vercel
+    Production `VITE_NEON_AWARDS_URL` = that URL (owner set 2026-12-06).
 - **Court-aware rest spacing: built, measured, reverted (2026-09-13). Do not re-propose without
   asking.** Scaling the general target by court count (`idealGap = (idealRestGames + 1) * courtCount`),
   defaulting `idealRestGames` to 1, raising `restSpacingPenalty`, and a double-booking hard block with
