@@ -1,6 +1,7 @@
-import { useRef, useState, useEffect, type ReactNode } from 'react'
+import { useRef, useState, useEffect, type ComponentType, type ReactNode } from 'react'
 import { useParams, Link } from 'react-router'
 import { Calendar, Clock, FileText, MapPin, PhilippinePeso, Timer } from 'lucide-react'
+import { CourtIcon } from '@/components/CourtIcon'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { OfflineBackupButton } from '@/components/OfflineBackupButton'
@@ -78,7 +79,7 @@ function DetailItem({
   iconClassName,
   children,
 }: {
-  icon: typeof Calendar
+  icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>
   iconClassName: string
   children: ReactNode
 }) {
@@ -96,6 +97,7 @@ function SessionSummary({
   time,
   duration,
   price,
+  courtCount,
   venue,
   notes,
 }: {
@@ -104,6 +106,7 @@ function SessionSummary({
   time: string | null
   duration: string | null
   price: number | null
+  courtCount: number | null
   venue: string | null
   notes: string | null
 }) {
@@ -117,6 +120,7 @@ function SessionSummary({
         {formattedTime && <DetailItem icon={Clock} iconClassName="text-[#A84767]">{formattedTime}</DetailItem>}
         {duration && <DetailItem icon={Timer} iconClassName="text-[#A84767]">{duration} hrs</DetailItem>}
         {price != null && <DetailItem icon={PhilippinePeso} iconClassName="text-[#A84767]">{price}</DetailItem>}
+        {courtCount != null && <DetailItem icon={CourtIcon} iconClassName="text-[#A84767]">{courtCount}<span className="sr-only"> {courtCount === 1 ? 'court' : 'courts'}</span></DetailItem>}
       </p>
       {venue && (
         <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -541,6 +545,7 @@ export function SessionView() {
               time={session.time}
               duration={session.duration}
               price={session.price}
+              courtCount={session.court_count ?? null}
               venue={session.venue}
               notes={session.session_notes}
             />
@@ -565,6 +570,7 @@ export function SessionView() {
             time={session.time}
             duration={session.duration}
             price={session.price}
+            courtCount={session.court_count ?? null}
             venue={session.venue}
             notes={session.session_notes}
           />
