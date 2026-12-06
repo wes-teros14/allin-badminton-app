@@ -66,3 +66,4 @@
 - The Neon CLI's current branch here is `production`. Pass `--branch dev` (or the connection-string branch) on every neon command; never rely on the default.
 - Never name a test file in a code comment before it exists. I wrote "the parity test (cheersSql.parity.test.ts) checks this" for a test I never wrote.
 - After any migration that adds a table or function on Neon, run `neon data-api refresh-schema` for that branch and call the new object once through the app. Migration 098 was "tested 10/10" in SQL while the app's RPC call failed with a schema-cache error.
+- When a scripted find-and-replace targets a JSX prop that appears in several blocks at different indents, assert the total match count first. Two replaces aimed at different indents both hit one block and duplicated `courtCount` in `SessionView`.
