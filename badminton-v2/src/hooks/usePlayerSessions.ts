@@ -22,6 +22,7 @@ export interface SessionPickerItem {
   /** Set by the admin's Close; a finished session stays in Upcoming until then. */
   closed_at: string | null
   price: number | null
+  court_count: number | null
   session_notes: string | null
   registration_opens_at: string | null
   isRegistered: boolean
@@ -164,7 +165,7 @@ export function usePlayerSessions(playerId: string | null, options: UsePlayerSes
       // 1. Fetch registered session IDs + all registration_open/registration_closed sessions in parallel
       const [registrationsRes, openSessionsRes, receiptsRes] = await Promise.all([
         supabase.from('session_registrations').select('session_id, paid, payment_exempt').eq('player_id', playerId!),
-        supabase.from('sessions').select('id, name, date, time, duration, venue, status, completed_at, closed_at, price, session_notes, registration_opens_at')
+        supabase.from('sessions').select('id, name, date, time, duration, venue, status, completed_at, closed_at, price, court_count, session_notes, registration_opens_at')
           .in('status', ['registration_open', 'registration_closed']).order('date', { ascending: false }),
         supabase.from('session_receipts').select('session_id, dismissed_at').eq('player_id', playerId!),
       ])
@@ -190,7 +191,7 @@ export function usePlayerSessions(playerId: string | null, options: UsePlayerSes
       if (allSessions || registeredIds.size > 0) {
         const query = supabase
           .from('sessions')
-          .select('id, name, date, time, duration, venue, status, completed_at, closed_at, price, session_notes, registration_opens_at')
+          .select('id, name, date, time, duration, venue, status, completed_at, closed_at, price, court_count, session_notes, registration_opens_at')
         const { data } = await (allSessions ? query.neq('status', 'setup') : query.in('id', [...registeredIds]))
           .order('date', { ascending: false })
         if (!cancelled) {

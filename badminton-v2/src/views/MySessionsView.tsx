@@ -1,8 +1,9 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useState, type ComponentType, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Calendar, ChevronDown, ChevronRight, Clock, FileText, MapPin, PhilippinePeso, SlidersVertical, Timer, Wallet, WalletCards } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { usePlayerSessions } from '@/hooks/usePlayerSessions'
+import { CourtIcon } from '@/components/CourtIcon'
 import type { SessionPickerItem, SessionRegistrant } from '@/hooks/usePlayerSessions'
 import { Avatar } from '@/components/Avatar'
 import { derivePaymentState, PAYMENT_STATE_LABEL } from '@/lib/paymentState'
@@ -16,7 +17,7 @@ function DetailItem({
   iconClassName,
   children,
 }: {
-  icon: typeof Calendar
+  icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>
   iconClassName: string
   children: ReactNode
 }) {
@@ -377,11 +378,12 @@ function SessionRow({
           </p>
         </div>
 
-        {(formattedTime || s.duration || s.price != null) && (
+        {(formattedTime || s.duration || s.price != null || s.court_count != null) && (
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             {formattedTime && <DetailItem icon={Clock} iconClassName="text-[#A84767]">{formattedTime}</DetailItem>}
             {s.duration && <DetailItem icon={Timer} iconClassName="text-[#A84767]">{s.duration} hrs</DetailItem>}
             {s.price != null && <DetailItem icon={PhilippinePeso} iconClassName="text-[#A84767]">{s.price}</DetailItem>}
+            {s.court_count != null && <DetailItem icon={CourtIcon} iconClassName="text-[#A84767]">{s.court_count}<span className="sr-only"> {s.court_count === 1 ? 'court' : 'courts'}</span></DetailItem>}
           </p>
         )}
 
