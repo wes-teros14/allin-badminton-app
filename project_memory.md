@@ -577,6 +577,11 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 - Applied everywhere (a1f2705 + follow-up). **Deliberately kept:** gold sweep on own leaderboard row, gallery
   photo badges, removable player chips, dialog backdrop blur, share image / Xmas magnets / stamps emoji,
   Dev login panel, `→` inside help text that describes a path or a calculation.
+- **Session detail row** (card in `MySessionsView`, header `SessionSummary` in `SessionView`): date · time · duration ·
+  price · courts (2026-12-06). Courts = `components/CourtIcon.tsx` + number only, "N courts" as sr-only text. The
+  icon is custom (lucide has no court): no net line, same height as the PhilippinePeso glyph, court proportions kept,
+  so it has its own 28×24 viewBox and `width: auto` — slightly wider than its neighbours on purpose. Live
+  (`in_progress`) sessions use a date-only header, so price and courts don't show there.
 
 ## Testing
 
