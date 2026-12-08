@@ -1,6 +1,6 @@
 # Project Memory — All-In Badminton
 
-Last updated: 2026-12-06
+Last updated: 2026-12-08
 
 Durable knowledge only. Transient status lives in `handoff.md`.
 
@@ -265,6 +265,16 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 - **Tooling:** Neon CLI 9.5, signed in; project-level Neon skills + MCP (OAuth). Don't run `neon init -y` (it
   installs a duplicate user-level plugin). Deploy Functions with `neon config plan` first, then
   `neon deploy --branch <b> --no-env-pull --env <file>` (without `--no-env-pull` it rewrites `.env.local`).
+
+## AWS migration — evaluated, not decided (2026-12-07)
+
+- Plan and every figure: `tasks/aws-migration-plan.md`. Prices from the official Price List CSVs (Singapore), never memory.
+- As-is (PostgREST needs a server): RDS + Fargate ~$36/month; Aurora Serverless v2 + Fargate ~$25–30 (Aurora $0.20/ACU-h,
+  resume up to 15 s, PostgREST's LISTEN connection blocks pausing). Rejected on cost vs today's $0.
+- Only cheap shape: Lambda + Aurora DSQL + Cognito + AppSync Events ≈ $0–1/month (DSQL est. 3,000–6,000 DPU/month vs 100k
+  free, from measured Nov 15 traffic). Needs a backend rewrite: DSQL has no triggers/PL/pgSQL, RLS appears unsupported.
+- If ever done: personal AWS account on the Paid plan, never inside the `epiuseph-internal` org (free allowances are per org).
+- Shuttle inventory (`shuttle_batches`) starts 2026-05-08; nothing from 2025 was ever entered.
 
 ## Branching and commits
 

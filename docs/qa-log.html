@@ -4152,6 +4152,42 @@
     </p>
   </div>
 
+  <div class="qa">
+    <p class="q">Any backend performance issue in Supabase or Neon? There were ~5 minutes I couldn&rsquo;t reach the server. (Dec 6)</p>
+    <p class="a">
+      Nothing found in the last 24 h. Supabase prod: 540 gateway requests, 0 errors (all 200/302/303/304), slowest 3.2 s; one
+      harmless &ldquo;State has already been used&rdquo; Google callback at 07:45 Manila (double tap). Neon: no failed operations; prod
+      sleeps after 5 min idle and woke ~20 times that day, each wake ~1.5 s, not minutes. Not checkable from here: Neon Data API
+      request logs, Vercel, the phone/venue network &mdash; if the network was down, no request reaches either backend, so clean
+      logs are expected. Unresolved: needs the time and what the screen showed (browser error page &rarr; network/Vercel; app open
+      but empty &rarr; data side).
+    </p>
+  </div>
+
+  <div class="qa">
+    <p class="q">Can we migrate the app to full AWS? Cost? Why is it pricier than the epiuseph-internal tool? (Dec 7)</p>
+    <p class="a">
+      Feasible. Moving as-is needs a server for the Data API (PostgREST): RDS + Fargate &asymp; $36/month, Aurora Serverless v2 +
+      Fargate &asymp; $25&ndash;30 (and Aurora takes up to 15 s to wake). The epiuseph tool costs ~$2&ndash;4 because it was built for
+      Lambda + Aurora DSQL, which bill per use. Badminton can only do that after a backend rewrite: DSQL has no triggers or PL/pgSQL
+      (migrations hold 22 trigger, 39 PL/pgSQL and 82 policy statements), so that logic and every access rule move into Lambda.
+      Rewritten, it is &asymp; $0&ndash;1/month: DSQL use estimated from measured Nov 15 traffic at 3,000&ndash;6,000 processing units/month
+      vs 100,000 free, all permanent allowances (not the $200 credits). Use a personal AWS account on the Paid plan, not the
+      epiuseph org (free allowances are per organization). Plan: <code>tasks/aws-migration-plan.md</code>.
+    </p>
+  </div>
+
+  <div class="correction">
+    <span class="label">Correction</span>
+    <p class="q">&ldquo;Aurora is $0.12&ndash;0.16 per capacity-unit hour; full AWS is ~$10&ndash;35/month; DSQL use is unknown, $0&ndash;10.&rdquo;</p>
+    <p>
+      All three were guesses. The official price list (Singapore, 2026-11-01) says Aurora PostgreSQL Serverless v2 is $0.20/ACU-h,
+      and I had left out Fargate&rsquo;s true price and the HTTPS front, so as-is is $25&ndash;40. DSQL use could be estimated from
+      measured traffic after all: ~3,000&ndash;6,000 units, i.e. $0. Take AWS prices from the Price List CSVs
+      (<code>pricing.us-east-1.amazonaws.com/offers/v1.0/aws/&lt;Service&gt;/current/ap-southeast-1/index.csv</code>).
+    </p>
+  </div>
+
 </div>
 </body>
 </html>

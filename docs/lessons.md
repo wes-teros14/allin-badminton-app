@@ -67,3 +67,4 @@
 - Never name a test file in a code comment before it exists. I wrote "the parity test (cheersSql.parity.test.ts) checks this" for a test I never wrote.
 - After any migration that adds a table or function on Neon, run `neon data-api refresh-schema` for that branch and call the new object once through the app. Migration 098 was "tested 10/10" in SQL while the app's RPC call failed with a schema-cache error.
 - When a scripted find-and-replace targets a JSX prop that appears in several blocks at different indents, assert the total match count first. Two replaces aimed at different indents both hit one block and duplicated `courtCount` in `SessionView`.
+- For any AWS price, read the official Price List CSV (`pricing.us-east-1.amazonaws.com/offers/v1.0/aws/<Service>/current/<region>/index.csv`), never estimate. I guessed Aurora at $0.12–0.16/ACU-h; Singapore is $0.20.
