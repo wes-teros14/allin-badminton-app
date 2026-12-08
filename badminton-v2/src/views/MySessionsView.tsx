@@ -304,6 +304,7 @@ function SessionRow({
   // take that space back, since the buttons only sit in the bottom corner.
   const gutter = showFinance ? 'pr-28' : 'pr-16'
   const reclaim = showFinance ? '-mr-24' : '-mr-12'
+  const shortcutInBody = isAdmin && !showRegistrants
   const adminShortcut = (position: string) => isAdmin && (
     <div className={`absolute ${position} right-2.5 flex gap-2`}>
       {showFinance && (
@@ -345,8 +346,10 @@ function SessionRow({
         to={`/sessions/${s.id}`}
         className={`relative flex w-full flex-col rounded-2xl py-4 pl-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
           // Reserve a gutter for the admin button so long venue or note text
-          // cannot run underneath it.
-          isAdmin ? gutter : 'pr-4'
+          // cannot run underneath it. Only when the button sits in this body:
+          // with the "who's going" row it lives there instead, and the gutter
+          // just squeezed the time/price/courts row onto two lines (2026-12-08).
+          shortcutInBody ? gutter : 'pr-4'
         } ${showRegistrants ? 'pb-1' : ''}`}
       >
 
@@ -354,7 +357,7 @@ function SessionRow({
           {/* The admin gutter is reserved on the whole card, but the button
               only occupies the bottom corner — so the name and status pills
               reclaim it and keep the width they have without the shortcut. */}
-          <div className={`flex items-start justify-between gap-3 ${isAdmin ? reclaim : ''}`}>
+          <div className={`flex items-start justify-between gap-3 ${shortcutInBody ? reclaim : ''}`}>
             <p className="text-base font-semibold leading-tight text-foreground transition-colors group-hover:text-primary">
               {s.name}
             </p>
