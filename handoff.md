@@ -1,8 +1,12 @@
 # Handoff — current snapshot
 
-Updated: 2026-12-08 Manila. Overwrite this file on every update; it is never a running history.
+Updated: 2026-12-09 Manila. Overwrite this file on every update; it is never a running history.
 
 ## Done this session
+- Admin session card: details row (time/hours/price/courts) wrapped on phones because the 112 px button gutter was
+  kept even when the buttons sit in the who's-going row. Fixed (`shortcutInBody` in `MySessionsView.tsx`), pushed
+  `3e71e5b`. Verified dev 360 px (199 → 295 px, one line), `tsc -b` clean, vitest 775/775. **NOT verified on prod/phone.**
+- Known remaining: admin finished/live/past cards still keep the gutter (buttons in body corner) — can wrap with long content.
 - Outage check (owner's ~5 min unreachable): no Supabase errors, no failed Neon operations in 24 h. Cause unknown.
 - AWS migration researched (official Singapore price list): as-is $25–40/month; serverless rewrite (Lambda + DSQL +
   Cognito + AppSync Events) ≈ $0–1/month. Draft plan `tasks/aws-migration-plan.md`. **Not decided, nothing built.**
@@ -18,7 +22,7 @@ Updated: 2026-12-08 Manila. Overwrite this file on every update; it is never a r
 
 ## Next steps
 1. Search the live bundle (every script) for `aoa3nyat-awards`; if missing, redeploy prod without build cache.
-2. Owner feedback on the court icon.
+2. Owner feedback on the court icon + check the card no longer wraps on the phone.
 3. Owner: one winner edit on prod `/data`, then revert.
 4. After the next Finish Session: check prod `notifications` where `type = 'award'` and the function's logs.
 

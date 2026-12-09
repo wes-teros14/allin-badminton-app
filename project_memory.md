@@ -1,6 +1,6 @@
 # Project Memory — All-In Badminton
 
-Last updated: 2026-12-08
+Last updated: 2026-12-09
 
 Durable knowledge only. Transient status lives in `handoff.md`.
 
