@@ -447,6 +447,19 @@
     </p>
   </div>
 
+  <div class="qa">
+    <p class="q">Can you run the attack steps on the live site to prove the fix worked, or was that only done on dev? (Dec 11)</p>
+    <p class="a">
+      Both, without risking live data. Signed out, the live site was attacked with the public key from its own bundle,
+      aimed at a match id that doesn't exist: a fixed rule answers <code>403 permission denied</code>, an open one would
+      fail on the missing match, so nothing could be written either way. Signed-in attacks (role change, un-finish, stats
+      reset) ran as real production accounts inside one transaction that always ends in an error and is rolled back:
+      36/36 PASS (<code>scripts/neon/tests/security-rls.sql</code>, <code>security-read-rls.sql</code> with production ids),
+      then a read-only check confirmed nothing was kept. Never prove a guard on production with a write that would stick
+      if the guard failed.
+    </p>
+  </div>
+
   <h2 class="topic" id="accounts">Accounts &amp; profiles</h2>
 
   <div class="qa">

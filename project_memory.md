@@ -1,6 +1,6 @@
 # Project Memory — All-In Badminton
 
-Last updated: 2026-12-09
+Last updated: 2026-12-11
 
 Durable knowledge only. Transient status lives in `handoff.md`.
 
@@ -278,6 +278,11 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   `scripts/neon/tests/security-rls.sql`, `security-read-rls.sql`.
 - **"App caller" = `current_setting('role')` in (`anonymous`, `authenticated`)** — stays set inside SECURITY DEFINER code
   (checked on dev + through the Data API). Guards skip owner SQL (migrations, scripts, Neon Functions' own connections).
+- **Live on production 2026-12-11** (100, 101, 102 + client `d7f8c3f`); rolled-back production test 36/36.
+- **Supabase prod public tables: no access for `anon`/`authenticated`** except `authenticated` SELECT (id, role) on
+  `profiles`, which the storage admin policies (announcer-clips, payment-qr, receipts) need. Script:
+  `scripts/supabase/prod-close-public-reads.sql`. Supabase's copy of roles is frozen at 2026-11-17: a role change made
+  on Neon doesn't reach the storage admin checks.
 - Column privileges bind inside RLS policy subqueries and SECURITY INVOKER functions: anything that reads a hidden column
   as the caller must go through a SECURITY DEFINER helper (`own_registration_unpaid`, `get_session_finance`).
 - Mechanism **A**: column-level SELECT grants for `anonymous`/`authenticated` on `profiles` and `session_registrations`, plus

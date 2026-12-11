@@ -1,6 +1,6 @@
 # Security fixes plan — access rules on the live app
 
-Status: **decided, in progress** (2026-12-11). Decisions: levels **admin only** (moderators don't see them); mechanism **A**; read-only prod checks **approved**. AWS migration parked (owner, 2026-12-11) — `tasks/aws-migration-plan.md` v3 stays as is.
+Status: **done** (2026-12-11) — all holes closed on Neon production and Supabase prod. Decisions: levels **admin only** (moderators don't see them); mechanism **A**; read-only prod checks **approved**. AWS migration parked (owner, 2026-12-11) — `tasks/aws-migration-plan.md` v3 stays as is.
 Decision visual: `docs/visual/decisions/decision-hide-levels-emails.html`.
 Source: review `tasks/aws-migration-plan-review.md` B1, re-audited here on Neon `dev` (read-only catalog queries, 2026-12-11).
 **Neon production and Supabase prod not checked yet** (step 1 needs the owner's OK).
@@ -96,9 +96,10 @@ Recommended mechanism (decision 2, option A): column grants + staff functions.
 | Tests `scripts/neon/tests/security-rls.sql` (13) + `security-read-rls.sql` (23) | **Done** — all FAIL rows before, all PASS after, on dev |
 | Migration 100 (H1, H4, H5, H6, H7) | **Done on dev and production** (2026-12-11). Dev: checked through the real Data API (player role change → 403, un-finish → 403, nickname → 200, admin level edit → 200). Production: catalog check (guard trigger, unfinish check, reverse_session_stats owner-only, kiosk rules gone). Production's `unfinish_match` body had CRLF line endings; the patch accepts both |
 | Migration 101 (read functions, receipt policies, 2 functions to SECURITY DEFINER; additive) | **Done on dev and production** (2026-12-11), schema cache refreshed |
-| Client changes (12 files) | **Done locally, not committed/pushed.** `tsc -b` clean, vitest 775/775 |
-| Migration 102 (column REVOKE) | **Done on dev. Production only after the new client is live** |
-| Supabase prod: revoke SELECT on public tables from `anon`/`authenticated` | **Not started — waiting for OK** |
+| Client changes (16 files) | **Live** — commit `43d2b8b` (dev), merge `d7f8c3f` (main); `my_registrations` found in 4 of 73 live chunks. `tsc -b` clean, vitest 775/775 |
+| Migration 102 (column REVOKE) | **Done on dev and production** (2026-12-11 ~11:20 Manila, after the client was live). Live site signed out: email/level/paid/`select=*` → 403; names (105) and who's going (561) → 200 |
+| Production test run (rolled back, real accounts) | **36/36 PASS** (13 write + 23 read); afterwards confirmed nothing kept (match still complete, no test rows, player unchanged) |
+| Supabase prod: revoke access to public tables from `anon`/`authenticated` | **Done** (2026-12-11, `scripts/supabase/prod-close-public-reads.sql`). Kept `authenticated` SELECT (id, role) on profiles for the storage admin policies. Live check with the bundle's Supabase key: profiles/registrations → 401 42501; `keepalive_ping` → 200. Admin storage upload not tested in a browser |
 
 Production order: 100 → 101 → refresh-schema → push client (Vercel) → wait until no session is running → 102 → refresh-schema
 → Supabase prod revoke.
