@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hiding levels, emails and payment status</title>
+<style>
+  :root {
+    --bg: #faf9f7; --fg: #1d1b19; --muted: #6b655e; --line: #e3ded7; --card: #ffffff;
+    --rec: #1f6f43; --rec-bg: #e9f5ee; --warn: #8a5a00; --warn-bg: #fff6e0; --bad: #9b2c2c;
+    --code-bg: #f1eee9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161514; --fg: #ece8e3; --muted: #a39d95; --line: #34302c; --card: #1f1d1b;
+      --rec: #7fd3a3; --rec-bg: #17291f; --warn: #f0c060; --warn-bg: #2b2416; --bad: #f08a8a;
+      --code-bg: #2a2724;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 26px; line-height: 1.25; margin: 0 0 8px; }
+  h2 { font-size: 18px; margin: 36px 0 12px; }
+  h3 { font-size: 16px; margin: 0 0 4px; }
+  p { margin: 0 0 10px; }
+  code { font: 13px/1.4 ui-monospace, Consolas, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  .lede { color: var(--muted); max-width: 75ch; }
+  .callout { border: 1px solid var(--warn); background: var(--warn-bg); padding: 12px 16px; border-radius: 6px; margin: 16px 0; max-width: 85ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .opt { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .opt.rec { border: 2px solid var(--rec); }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--rec); background: var(--rec-bg);
+    padding: 2px 8px; border-radius: 4px; margin-bottom: 8px; }
+  .opt ul { margin: 6px 0 10px; padding-left: 18px; }
+  .opt li { margin: 3px 0; }
+  .lbl { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-top: 10px; }
+  .flow { font: 12.5px/1.5 ui-monospace, Consolas, monospace; background: var(--code-bg); padding: 10px; border-radius: 6px;
+    white-space: pre; overflow-x: auto; margin: 6px 0 4px; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); border: 1px solid var(--line); font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  .wrap { overflow-x: auto; }
+  .no { color: var(--bad); font-weight: 600; }
+  .yes { color: var(--rec); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <div class="callout" style="border-color: var(--rec); background: var(--rec-bg)">
+    <strong>Decided 2026-12-11: admin only, option A.</strong> Moderators do not see levels; columns hidden by column limits
+    plus staff-only functions.</div>
+  <h1>Who may see levels, emails and payment status, and how the database hides them</h1>
+  <p class="lede">Today anyone, even signed out, can read every player's level, email and paid status (Neon dev, checked
+  2026-12-11). Players, moderators and the admin all reach the database as the same role, so the database cannot simply hide
+  a column from players while showing it to staff. Two decisions are needed before the fix is written.</p>
+
+  <h2>What each person can read</h2>
+  <div class="wrap"><table>
+    <tr><th>Data</th><th>Signed out</th><th>Player</th><th>Moderator</th><th>Admin</th></tr>
+    <tr><td>Name, nickname, photo</td><td class="yes">yes</td><td class="yes">yes</td><td class="yes">yes</td><td class="yes">yes</td></tr>
+    <tr><td>Level (profile + per-session override)</td><td><span class="no">today: yes</span> → no</td><td><span class="no">today: yes</span> → no</td><td><b>decision 1</b></td><td class="yes">yes</td></tr>
+    <tr><td>Email</td><td><span class="no">today: yes</span> → no</td><td><span class="no">today: everyone's</span> → own only</td><td>own only</td><td class="yes">yes</td></tr>
+    <tr><td>Paid / exempt</td><td><span class="no">today: yes</span> → no</td><td><span class="no">today: everyone's</span> → own only</td><td>own only (as today's screens)</td><td class="yes">yes</td></tr>
+  </table></div>
+
+  <h2>Decision 1: can moderators see levels?</h2>
+  <div class="grid">
+    <div class="opt">
+      <h3>Admin only</h3>
+      <p>Matches "levels are private to the owner" literally.</p>
+      <div class="lbl">Effect</div>
+      <ul><li>The moderator's sub list on the session page (<code>CourtTabs</code>) loses level-based ordering</li></ul>
+    </div>
+    <div class="opt">
+      <h3>Admin + moderators</h3>
+      <p>What the session page does today for staff.</p>
+      <div class="lbl">Effect</div>
+      <ul><li>No screen changes for moderators</li><li>Players and signed-out visitors still see no levels</li></ul>
+    </div>
+  </div>
+
+  <h2>Decision 2: how the database hides the columns</h2>
+  <div class="grid">
+    <div class="opt rec">
+      <span class="tag">Recommended</span>
+      <h3>A. Column limits + staff-only functions</h3>
+      <div class="flow">players  → profiles (safe columns only)
+staff    → staff_player_levels(ids)
+           checks role, returns levels
+you      → my_profile(), my_registration()</div>
+      <div class="lbl">Pros</div>
+      <ul><li>Tables and stored data stay the same</li><li>Staff check sits in a few small functions, easy to test</li></ul>
+      <div class="lbl">Cons</div>
+      <ul><li>~10 client files switch to the functions</li><li>Client must ship before the database change</li></ul>
+      <div class="lbl">Reverse later</div><p>Easy: grant the columns back.</p>
+    </div>
+    <div class="opt">
+      <h3>B. Move them to staff-only tables</h3>
+      <div class="flow">profiles          (public)
+profile_private   (level, email) staff
+registrations     (public)
+reg_private       (level, paid) staff</div>
+      <div class="lbl">Pros</div>
+      <ul><li>Clean split, plain table rules</li></ul>
+      <div class="lbl">Cons</div>
+      <ul><li>Every write, the payment-exempt trigger, receipt rules and the finance report change</li><li>Data migration</li></ul>
+      <div class="lbl">Reverse later</div><p>Hard: data moved.</p>
+    </div>
+    <div class="opt">
+      <h3>C. A separate database role for staff</h3>
+      <div class="flow">sign-in hook on Supabase
+  → token role "staff" for admin/mod
+staff role sees all columns
+players see safe columns</div>
+      <div class="lbl">Pros</div>
+      <ul><li>No client changes</li></ul>
+      <div class="lbl">Cons</div>
+      <ul><li>Hook runs on Supabase, whose copy of roles is frozen (data is on Neon)</li><li>A role change takes up to 1 h to apply</li><li>Thrown away in an AWS move</li></ul>
+      <div class="lbl">Reverse later</div><p>Medium.</p>
+    </div>
+  </div>
+
+  <h2>Recommendation</h2>
+  <p><strong>Decision 2: A.</strong> It is the smallest change that puts every staff check in one testable place and keeps the
+  data where it is. <strong>Decision 1</strong> is a policy choice; admin + moderators keeps today's staff screens unchanged.</p>
+  <p class="lede">Fixes that need no decision (players changing their own role, un-finishing games, signed-out match results)
+  go first either way. Plan: <code>tasks/security-fixes-plan.md</code>.</p>
+</main>
+</body>
+</html>

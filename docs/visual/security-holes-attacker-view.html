@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Access holes H1–H7 — the attacker's view</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --surface: #ffffff; --ink: #1d1f22; --muted: #5d636b; --line: #dcd9d2;
+    --code-bg: #f0eee9; --crit: #a3271b; --high: #b4570e; --med: #6d5a12; --low: #4f5a66;
+    --demo: #1f6b3a; --demo-bg: #e3f1e7; --inf: #5d4a8a; --inf-bg: #ecebf4; --fixed: #1f6b3a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; margin: 0; }
+  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 4px; font-weight: 600; }
+  p { margin: 0 0 10px; }
+  code, pre { font-family: "Cascadia Code", Consolas, monospace; font-size: 13px; }
+  code { background: var(--code-bg); padding: 1px 4px; border-radius: 3px; overflow-wrap: anywhere; }
+  pre code, pre { overflow-wrap: normal; }
+  pre { background: #1e2227; color: #e6e6e6; padding: 12px 14px; border-radius: 6px; overflow-x: auto; margin: 6px 0 10px; line-height: 1.45; }
+  pre .c { color: #8a949e; }
+  .meta { color: var(--muted); margin-bottom: 20px; }
+  table { border-collapse: collapse; width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: #faf9f6; }
+  tr:last-child td { border-bottom: 0; }
+  a { color: #1b4f8a; }
+  .sev { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .sev.crit { color: var(--crit); } .sev.high { color: var(--high); } .sev.med { color: var(--med); } .sev.low { color: var(--low); }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 10px; white-space: nowrap; }
+  .tag.demo { color: var(--demo); background: var(--demo-bg); }
+  .tag.inf { color: var(--inf); background: var(--inf-bg); }
+  .tag.open { color: var(--crit); background: #f7e4e1; }
+  .tag.closed { color: var(--fixed); background: var(--demo-bg); }
+
+  .who { display: grid; grid-template-columns: 1fr 1fr; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; margin: 18px 0 28px; }
+  .who > div { padding: 14px 16px; min-width: 0; }
+  .who > div + div { border-left: 1px solid var(--line); }
+  .who ol { margin: 6px 0 0; padding-left: 20px; }
+
+  .flow { display: flex; align-items: stretch; gap: 0; margin: 6px 0 22px; flex-wrap: wrap; }
+  .flow .step { flex: 1 1 150px; background: var(--surface); border: 1px solid var(--line); padding: 10px 12px; font-size: 14px; }
+  .flow .step + .step { border-left: 0; }
+  .flow .step:first-child { border-radius: 6px 0 0 6px; }
+  .flow .step:last-child { border-radius: 0 6px 6px 0; }
+  .flow .step b { display: block; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+
+  section.hole { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin: 26px 0; }
+  section.hole > header { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  section.hole > header .id { font-weight: 800; font-size: 20px; }
+  section.hole > header .status { margin-left: auto; display: flex; gap: 6px; }
+  .rows { display: grid; grid-template-columns: 150px minmax(0, 1fr); }
+  .rows > .k, .rows > .v { padding: 12px 18px; border-bottom: 1px solid var(--line); }
+  .rows > .k { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; background: #faf9f6; }
+  .rows > .k:nth-last-child(2), .rows > .v:last-child { border-bottom: 0; }
+  .rows ul { margin: 0; padding-left: 18px; } .rows li { margin: 2px 0; }
+  .num { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .tablewrap { overflow-x: auto; }
+  .tablewrap table { min-width: 640px; }
+  .note { font-size: 13px; color: var(--muted); }
+  @media (max-width: 640px) {
+    .who { grid-template-columns: 1fr; } .who > div + div { border-left: 0; border-top: 1px solid var(--line); }
+    .rows { grid-template-columns: minmax(0, 1fr); } .rows > .k { border-bottom: 0; padding-bottom: 2px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Access holes H1–H7: how an attacker would use them</h1>
+  <p class="meta">All-In Badminton · Neon Data API · written 2026-12-11 from <code>tasks/security-fixes-plan.md</code>.
+    Demos ran on Neon <code>dev</code> only, as the <code>anonymous</code> / <code>authenticated</code> roles with a player's JWT claims,
+    inside a transaction that was always rolled back. Nothing ran on production, Supabase or the live site.</p>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Hole</th><th>Who can do it</th><th>Effect</th><th>Dev demo</th><th>Dev now</th><th>Closed by</th></tr></thead>
+    <tbody>
+      <tr><td><a href="#h1">H1</a> <span class="sev crit">Critical</span></td><td>Any Google sign-in</td><td>Makes self admin</td><td><span class="tag demo">Demonstrated</span></td><td><span class="tag closed">Closed (mig. 100)</span></td><td>F1</td></tr>
+      <tr><td><a href="#h2">H2</a> <span class="sev high">High</span></td><td>Anyone, signed out</td><td>Reads emails, levels, paid</td><td><span class="tag demo">Demonstrated</span></td><td><span class="tag open">Open</span></td><td>F4</td></tr>
+      <tr><td><a href="#h3">H3</a> <span class="sev high">High</span></td><td>Any signed-in player</td><td>Same reads</td><td><span class="tag demo">Demonstrated</span></td><td><span class="tag open">Open</span></td><td>F4</td></tr>
+      <tr><td><a href="#h4">H4</a> <span class="sev high">High</span></td><td>Any signed-in player</td><td>Un-finishes any game</td><td><span class="tag demo">Demonstrated</span></td><td><span class="tag closed">Closed (mig. 100)</span></td><td>F2</td></tr>
+      <tr><td><a href="#h5">H5</a> <span class="sev high">High</span></td><td>Any signed-in player</td><td>Wipes a session's stats, repeatably</td><td><span class="tag demo">Demonstrated</span></td><td><span class="tag closed">Closed (mig. 100)</span></td><td>F2</td></tr>
+      <tr><td><a href="#h6">H6</a> <span class="sev med">Medium</span></td><td>Anyone, signed out</td><td>Adds fake results, inflates stats</td><td><span class="tag demo">Demonstrated</span></td><td><span class="tag closed">Closed (mig. 100)</span></td><td>F3</td></tr>
+      <tr><td><a href="#h7">H7</a> <span class="sev low">Low</span></td><td>—</td><td>Rules that hide intent</td><td><span class="tag demo">Counted</span></td><td><span class="tag closed">Cleaned (mig. 100)</span></td><td>F3</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="margin-top:8px">"Dev now": migration <code>100_access_rule_fixes.sql</code> was applied to <code>dev</code> by the fixing session while this
+    write-up was being made; a second rolled-back run confirmed the new blocks. Neon production: not checked here, presumed still open (same schema).</p>
+
+  <h2 style="margin-top:30px">What the attacker starts with</h2>
+  <div class="who">
+    <div>
+      <h3>Signed-out visitor (H2, H6)</h3>
+      <ol>
+        <li>Open the site, devtools → Network. Any data request shows the Data API base URL and an
+          <code>Authorization: Bearer eyJ…</code> header: the anonymous token.</li>
+        <li>Or search the downloaded JS for <code>eyJ</code>: <code>VITE_NEON_ANON_JWT</code> is compiled in
+          (<code>src/lib/supabase.ts:14</code>), valid ~10 years, cannot be revoked without breaking the live board.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>Signed-in player (H1, H3, H4, H5)</h3>
+      <ol>
+        <li>Sign in with any Google account (a brand-new one works: the app creates the profile).</li>
+        <li>devtools → Network → copy the <code>Authorization</code> header of any request (the Supabase access token,
+          ~1 h life, refreshed automatically by the app).</li>
+        <li>Send requests with <code>curl</code>, or <code>fetch</code> in the console. No other tool needed.</li>
+      </ol>
+    </div>
+  </div>
+  <p>All examples below use placeholders: <code>$API</code> = the Data API base (<code>https://&lt;endpoint&gt;.apirest.&lt;region&gt;.aws.neon.tech/&lt;db&gt;/rest/v1</code>),
+    <code>$ANON</code> = the bundle token, <code>$ME</code> = the player's own access token.</p>
+
+  <div class="flow">
+    <div class="step"><b>1 · Token</b>bundle or devtools</div>
+    <div class="step"><b>2 · Request</b>plain HTTP to the Data API</div>
+    <div class="step"><b>3 · Postgres role</b><code>anonymous</code> / <code>authenticated</code></div>
+    <div class="step"><b>4 · Gate</b>grants + RLS policies + function body</div>
+    <div class="step"><b>5 · Hole</b>gate says "true" or has no role check</div>
+  </div>
+
+  <!-- H1 -->
+  <section class="hole" id="h1">
+    <header><span class="id">H1</span><h2>A player makes themselves admin</h2><span class="sev crit">Critical</span>
+      <span class="status"><span class="tag demo">Demonstrated on dev</span><span class="tag closed">Closed on dev</span></span></header>
+    <div class="rows">
+      <div class="k">Needs</div>
+      <div class="v">A Google sign-in and their own token. The <code>profiles</code> UPDATE policy only checks <code>id = auth.uid()</code>: "it's your row", not "which columns".</div>
+      <div class="k">Steps</div>
+      <div class="v">
+<pre><span class="c"># 1. own profile id = the "sub" in the token, or GET $API/profiles?select=id&amp;email=eq.&lt;my email&gt;</span>
+curl -X PATCH "$API/profiles?id=eq.&lt;my-uuid&gt;" \
+  -H "Authorization: Bearer $ME" -H "apikey: $ANON" \
+  -H "Content-Type: application/json" -H "Prefer: return=representation" \
+  -d '{"role":"admin"}'
+<span class="c"># 2. reload the app: AuthContext reads role = admin, every admin screen opens</span></pre>
+        <p>supabase-js equivalent: <code>supabase.from('profiles').update({ role: 'admin' }).eq('id', myId)</code>.
+          Same request can set <code>level</code>, <code>is_active</code>, <code>is_guest</code>. A new account could also
+          <code>POST /profiles</code> its own row with <code>"role":"admin"</code> (the INSERT policy has the same check).</p>
+      </div>
+      <div class="k">Result</div>
+      <div class="v">
+        <ul>
+          <li><span class="tag demo">Dev</span> As a player: <code>update profiles set role='admin' where id=auth.uid()</code> → 1 row, returned <code>admin</code>.
+            Own <code>level</code> → 10 also accepted. A fresh JWT <code>sub</code> inserting its own profile with <code>role='admin'</code> → accepted.
+            Admins on dev went <span class="num">1 → 3</span> inside the rolled-back transaction.</li>
+          <li><span class="tag inf">Inferred</span> As admin they pass every <code>role = 'admin'</code> policy: edit or demote anyone
+            (<code>Admins can update any profile</code>, including demoting the owner), delete matches and results, see finances,
+            run <code>admin_set_match_result</code>. Effectively the owner's account.</li>
+        </ul>
+      </div>
+      <div class="k">Trace</div>
+      <div class="v">Only the changed value itself: an extra <code>admin</code> in the Players page role column. No audit table, no <code>updated_at</code>
+        on <code>profiles</code>, no record of who changed it. If they set <code>role</code> back to <code>player</code> afterwards, nothing in the database shows it happened.
+        <span class="tag inf">Inferred</span> Supabase Auth's log shows the account signed in, not what it did; whether Neon keeps Data API request logs is unclear.</div>
+      <div class="k">Closed by</div>
+      <div class="v"><b>F1</b>: <code>profiles_write_guard</code> trigger. Post-fix dev run: promote → <code>ERROR 42501 only nickname, photo and email can be changed on your own profile</code>;
+        new-account insert with role/level/guest → stored as <code>player</code>, level 5, guest false. Step 1 of the plan (list prod admins) is the only way to see if it was already used.</div>
+    </div>
+  </section>
+
+  <!-- H2 -->
+  <section class="hole" id="h2">
+    <header><span class="id">H2</span><h2>Signed-out visitors read emails, levels and payment flags</h2><span class="sev high">High</span>
+      <span class="status"><span class="tag demo">Demonstrated on dev</span><span class="tag open">Open</span></span></header>
+    <div class="rows">
+      <div class="k">Needs</div>
+      <div class="v">Nothing but the anonymous token from the bundle. No account.</div>
+      <div class="k">Steps</div>
+      <div class="v">
+<pre>curl "$API/profiles?select=name_slug,nickname,email,level,role,is_guest" \
+  -H "Authorization: Bearer $ANON" -H "apikey: $ANON"
+
+curl "$API/session_registrations?select=session_id,player_id,paid,payment_exempt,level" \
+  -H "Authorization: Bearer $ANON" -H "apikey: $ANON"</pre>
+        <p>The app itself never asks for these columns while signed out; the rule allows it anyway (<code>profiles: anon read</code> = <code>true</code>, table-wide SELECT grant, no column grants).</p>
+      </div>
+      <div class="k">Result</div>
+      <div class="v"><span class="tag demo">Dev</span> As <code>anonymous</code>: profiles <span class="num">12</span> rows, <span class="num">12</span> with email, <span class="num">12</span> with level, 2 staff rows identified by role;
+        session_registrations <span class="num">66</span> rows, all with <code>paid</code> and <code>payment_exempt</code> (registration <code>level</code> 0 non-null — the real level is on <code>profiles</code>).
+        Still the same after migration 100. <span class="tag inf">Inferred</span> On production this is every member's email and private level, and who has or hasn't paid each session.</div>
+      <div class="k">Trace</div>
+      <div class="v">None. Reads change nothing; there is no read logging in the database. A scraper looks like any visitor loading the live board.</div>
+      <div class="k">Closed by</div>
+      <div class="v"><b>F4</b> (migration 101, waits for owner decisions 1 and 2): column grants so <code>anonymous</code> can't select <code>email</code>/<code>level</code>/<code>paid</code>/<code>payment_exempt</code>; staff reads move to role-checked functions.</div>
+    </div>
+  </section>
+
+  <!-- H3 -->
+  <section class="hole" id="h3">
+    <header><span class="id">H3</span><h2>Every signed-in player reads the same columns for everyone</h2><span class="sev high">High</span>
+      <span class="status"><span class="tag demo">Demonstrated on dev</span><span class="tag open">Open</span></span></header>
+    <div class="rows">
+      <div class="k">Needs</div>
+      <div class="v">Any Google sign-in and its token. Rotating the anonymous token would not help here.</div>
+      <div class="k">Steps</div>
+      <div class="v">The two requests from H2 with <code>Authorization: Bearer $ME</code>, or in the console of the signed-in app
+        <code>supabase.from('profiles').select('email, level')</code> (the client isn't on <code>window</code>, so <code>fetch</code> with the copied token is simpler).</div>
+      <div class="k">Result</div>
+      <div class="v"><span class="tag demo">Dev</span> As a player: profiles 12 / 12 email / 12 level; registrations 66 / 66 paid / 66 exempt. Identical to H2
+        (<code>authenticated read all</code> = <code>true</code>).</div>
+      <div class="k">Trace</div>
+      <div class="v">None in the database. The sign-in itself is in Supabase Auth's log.</div>
+      <div class="k">Closed by</div>
+      <div class="v"><b>F4</b>, same as H2 (grants apply to <code>authenticated</code> too; own row via <code>my_profile()</code> / <code>my_registrations()</code>).</div>
+    </div>
+  </section>
+
+  <!-- H4 -->
+  <section class="hole" id="h4">
+    <header><span class="id">H4</span><h2>Any player un-finishes any game</h2><span class="sev high">High</span>
+      <span class="status"><span class="tag demo">Demonstrated on dev</span><span class="tag closed">Closed on dev</span></span></header>
+    <div class="rows">
+      <div class="k">Needs</div>
+      <div class="v">A sign-in and a match id. Match ids are public: <code>GET $API/matches?select=id,status,queue_position&amp;status=eq.complete</code> works even with <code>$ANON</code>.</div>
+      <div class="k">Steps</div>
+      <div class="v">
+<pre>curl -X POST "$API/rpc/unfinish_match" \
+  -H "Authorization: Bearer $ME" -H "apikey: $ANON" -H "Content-Type: application/json" \
+  -d '{"p_match_id":"&lt;match-uuid&gt;"}'</pre>
+        <p><code>unfinish_match</code> is <code>SECURITY DEFINER</code> (runs as the owner, skips RLS), EXECUTE granted to <code>authenticated</code>, and had no role check.</p>
+      </div>
+      <div class="k">Result</div>
+      <div class="v"><span class="tag demo">Dev</span> As a player: a <code>complete</code> match with 1 result → <code>queued</code> with <span class="num">0</span> results,
+        returned "un-finished and moved to end of queue". The function also subtracted the game from the 4 players' stats and pair stats.
+        <span class="tag inf">Inferred</span> Looping over every completed match id empties a session's results and pushes all games back into the queue during play.</div>
+      <div class="k">Trace</div>
+      <div class="v">Visible as an effect only: the game reappears at the end of the queue and live boards refresh at once (realtime trigger on <code>matches</code>).
+        The deleted <code>match_results</code> rows are gone; nothing records who called it. Recovery = re-entering the result by hand.</div>
+      <div class="k">Closed by</div>
+      <div class="v"><b>F2</b>: staff check added to the body. Post-fix dev run: <code>ERROR 42501 only admins and moderators can un-finish a game</code>, match unchanged.</div>
+    </div>
+  </section>
+
+  <!-- H5 -->
+  <section class="hole" id="h5">
+    <header><span class="id">H5</span><h2>Any player reverses a whole session's stats — as often as they like</h2><span class="sev high">High</span>
+      <span class="status"><span class="tag demo">Demonstrated on dev</span><span class="tag closed">Closed on dev</span></span></header>
+    <div class="rows">
+      <div class="k">Needs</div>
+      <div class="v">A sign-in and a session id (public: <code>GET $API/sessions?select=id,date</code>). The app never calls this function, so the attacker learns the name from the
+        Data API's schema or from <code>src/types/database.ts</code> in a source map / the repo.</div>
+      <div class="k">Steps</div>
+      <div class="v">
+<pre>curl -X POST "$API/rpc/reverse_session_stats" \
+  -H "Authorization: Bearer $ME" -H "apikey: $ANON" -H "Content-Type: application/json" \
+  -d '{"p_session_id":"&lt;session-uuid&gt;"}'</pre></div>
+      <div class="k">Result</div>
+      <div class="v"><span class="tag demo">Dev</span> As a player, on the dev session with the most results (11 players):
+        <table style="margin:6px 0">
+          <thead><tr><th></th><th>games_played (sum)</th><th>wins (sum)</th><th>sessions_attended (sum)</th></tr></thead>
+          <tbody>
+            <tr><td>Before</td><td class="num">184</td><td class="num">92</td><td class="num">44</td></tr>
+            <tr><td>After 1 call</td><td class="num">148</td><td class="num">74</td><td class="num">33</td></tr>
+            <tr><td>After 2 calls</td><td class="num">112</td><td class="num">56</td><td class="num">22</td></tr>
+          </tbody>
+        </table>
+        Not idempotent: each call subtracts again (floored at 0), so a few calls per session zero the whole leaderboard. <code>match_results</code> stay untouched, so the stats no longer match the results.</div>
+      <div class="k">Trace</div>
+      <div class="v">Nothing but wrong numbers on the Leaderboard. No row is deleted, nothing records the call. Recovery: rebuild <code>player_stats</code> from <code>match_results</code>
+        (the pattern in <code>scripts/reapply_session_stats.sql</code>), but only if someone notices.</div>
+      <div class="k">Closed by</div>
+      <div class="v"><b>F2</b>: EXECUTE revoked from <code>authenticated</code>/<code>anonymous</code>/PUBLIC. Post-fix dev run: <code>ERROR 42501 permission denied for function reverse_session_stats</code>, sums unchanged.</div>
+    </div>
+  </section>
+
+  <!-- H6 -->
+  <section class="hole" id="h6">
+    <header><span class="id">H6</span><h2>Signed-out visitors add match results</h2><span class="sev med">Medium</span>
+      <span class="status"><span class="tag demo">Demonstrated on dev</span><span class="tag closed">Closed on dev</span></span></header>
+    <div class="rows">
+      <div class="k">Needs</div>
+      <div class="v">The anonymous token and a match id (public, see H4).</div>
+      <div class="k">Steps</div>
+      <div class="v">
+<pre>curl -X POST "$API/match_results" \
+  -H "Authorization: Bearer $ANON" -H "apikey: $ANON" -H "Content-Type: application/json" \
+  -d '{"match_id":"&lt;match-uuid&gt;","winning_pair_index":1,"game_number":1,"completed_at":"2026-12-11T10:00:00Z"}'</pre>
+        <p>Policy <code>match_results: kiosk insert</code> = <code>true</code> plus an INSERT grant to <code>anonymous</code>. The stats trigger <code>on_match_result_insert</code> runs as the owner on every insert.</p>
+      </div>
+      <div class="k">Result</div>
+      <div class="v"><span class="tag demo">Dev</span> As <code>anonymous</code>, a result for a still-<code>queued</code> match → accepted; stats sums <span class="num">184 → 188</span> games, <span class="num">92 → 94</span> wins; the match stayed <code>queued</code>.
+        A second insert with the same <code>game_number</code> → <code>23505</code> (unique on match + game number).
+        <span class="tag inf">Inferred</span> <code>game_number</code> only has to be ≥ 1, so 2, 3, 4 … each add another win: unlimited inflation per match, and the winner side is the attacker's pick. <code>completed_at</code> is attacker-chosen too.</div>
+      <div class="k">Trace</div>
+      <div class="v">The fake rows stay in <code>match_results</code> (no column says who inserted them). Visible as results on games that were never played or with game numbers above the session's scoring format. Live boards refresh (realtime trigger on <code>match_results</code>).</div>
+      <div class="k">Closed by</div>
+      <div class="v"><b>F3</b>: policy dropped, INSERT revoked from <code>anonymous</code>. Post-fix dev run: <code>ERROR 42501 permission denied for table match_results</code>.</div>
+    </div>
+  </section>
+
+  <!-- H7 -->
+  <section class="hole" id="h7">
+    <header><span class="id">H7</span><h2>Duplicate and dead rules</h2><span class="sev low">Low</span>
+      <span class="status"><span class="tag demo">Counted on dev</span><span class="tag closed">Cleaned on dev</span></span></header>
+    <div class="rows">
+      <div class="k">Not an attack</div>
+      <div class="v">Nothing to exploit directly. <span class="tag demo">Dev</span> Before migration 100: <code>profiles</code> had 4 SELECT, 2 INSERT and 3 UPDATE policies (2 own-row copies + admin);
+        <code>matches: kiosk update</code> allowed anonymous updates but <code>anonymous</code> has no UPDATE grant, so it failed: <code>42501 permission denied for table matches</code>.</div>
+      <div class="k">Why it matters</div>
+      <div class="v">
+        <ul>
+          <li>Policies are OR-ed: tightening one copy changes nothing while its twin still says <code>true</code>. A fix that edits the wrong copy looks done and isn't.</li>
+          <li>A dead rule is a loaded one: <code>matches: kiosk update</code> = <code>true</code> becomes a live hole the day someone grants UPDATE to <code>anonymous</code> for an unrelated reason.</li>
+          <li>Reviews and migrations (e.g. porting <code>pg_policies</code> to AWS) copy what they see; duplicates make the intended rule impossible to read off the list.</li>
+        </ul>
+      </div>
+      <div class="k">Closed by</div>
+      <div class="v"><b>F3</b>. Post-fix dev count: 1 INSERT, 2 SELECT (anon + authenticated), 2 UPDATE (own + admin) on <code>profiles</code>; <code>matches: kiosk update</code> gone.</div>
+    </div>
+  </section>
+
+  <h2>Demonstrated vs inferred</h2>
+  <ul>
+    <li><b>Demonstrated</b> (Neon <code>dev</code>, SQL as <code>set local role anonymous|authenticated</code> + <code>request.jwt.claims</code> of a dev seed player, always rolled back):
+      every Result line tagged "Dev" above, plus the post-fix errors.</li>
+    <li><b>Not demonstrated</b>: the HTTP layer itself (the Data API maps the token to the same role and claims; requests shown are the PostgREST shape supabase-js sends), anything on Neon production or Supabase,
+      admin-only powers after H1 beyond the role change, and <code>game_number &gt; 1</code> inflation in H6.</li>
+    <li><b>Unclear</b>: whether Neon keeps Data API request logs that would show past abuse.</li>
+  </ul>
+</main>
+</body>
+</html>

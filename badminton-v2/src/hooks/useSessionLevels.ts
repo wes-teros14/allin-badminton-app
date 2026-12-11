@@ -7,8 +7,8 @@ interface UseSessionLevelsResult {
   error: string | null
 }
 
-// Levels for the Subs ranking. Levels are private to the owner: callers must
-// not render them to anyone but the admin — ordering by them is fine.
+// Levels for the Subs ranking. Levels are admin only (owner, 2026-12-11; migration 101): the database refuses
+// everyone else, so callers pass a null sessionId for non-admins and get an empty map (the ranking then has no levels).
 export function useSessionLevels(sessionId: string | null): UseSessionLevelsResult {
   const [levels, setLevels] = useState<Map<string, number | null>>(new Map())
   const [error, setError] = useState<string | null>(null)
@@ -18,22 +18,10 @@ export function useSessionLevels(sessionId: string | null): UseSessionLevelsResu
     let cancelled = false
 
     async function load() {
-      const { data: regs, error: regError } = await supabase
-        .from('session_registrations')
-        .select('player_id, level')
-        .eq('session_id', sessionId!)
+      const { data, error: levelsError } = await supabase.rpc('admin_session_levels', { p_session_id: sessionId! })
       if (cancelled) return
-      if (regError) { setError(regError.message); return }
-
-      const ids = (regs ?? []).map((r) => r.player_id)
-      const { data: profiles, error: profileError } = ids.length
-        ? await supabase.from('profiles').select('id, level').in('id', ids)
-        : { data: [], error: null }
-      if (cancelled) return
-      if (profileError) { setError(profileError.message); return }
-
-      const profileLevel = new Map((profiles ?? []).map((p) => [p.id, p.level ?? null]))
-      setLevels(new Map((regs ?? []).map((r) => [r.player_id, r.level ?? profileLevel.get(r.player_id) ?? null])))
+      if (levelsError) { setError(levelsError.message); return }
+      setLevels(new Map((data ?? []).map((r) => [r.player_id, r.registration_level ?? r.profile_level ?? null])))
       setError(null)
     }
 

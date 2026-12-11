@@ -881,6 +881,21 @@ export type Database = {
       reverse_session_stats: { Args: { p_session_id: string }; Returns: string }
       unfinish_match: { Args: { p_match_id: string }; Returns: string }
       admin_set_match_result: { Args: { p_match_id: string; p_outcome: string }; Returns: undefined }
+      // Migration 101: levels, emails and paid status are not readable as columns by the app roles.
+      admin_profiles: { Args: Record<string, never>; Returns: Database["public"]["Tables"]["profiles"]["Row"][] }
+      admin_session_levels: {
+        Args: { p_session_id: string }
+        Returns: { registration_id: string; player_id: string; registration_level: number | null; profile_level: number | null }[]
+      }
+      staff_session_payments: {
+        Args: { p_session_id: string }
+        Returns: { registration_id: string; player_id: string; paid: boolean | null; payment_exempt: boolean | null }[]
+      }
+      my_registrations: {
+        Args: { p_session_id?: string | null }
+        Returns: { registration_id: string; session_id: string; paid: boolean | null; payment_exempt: boolean | null }[]
+      }
+      my_email: { Args: Record<string, never>; Returns: string | null }
     }
     Enums: {
       match_status: "queued" | "playing" | "complete"

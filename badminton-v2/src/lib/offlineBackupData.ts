@@ -47,7 +47,7 @@ export async function fetchOfflineBackupData(
       .order('queue_position', { ascending: true }),
     supabase
       .from('session_registrations')
-      .select(withLevels ? 'player_id, registered_at, level' : 'player_id, registered_at')
+      .select('player_id, registered_at')
       .eq('session_id', sessionId)
       .order('registered_at', { ascending: true }),
   ])
@@ -55,9 +55,20 @@ export async function fetchOfflineBackupData(
   if (matchesRes.error) throw matchesRes.error
   if (regsRes.error) throw regsRes.error
 
+  // Levels are admin only (migration 101): the session overrides and every profile level come from admin functions.
+  const [levelsRes, adminProfilesRes] = withLevels
+    ? await Promise.all([
+        supabase.rpc('admin_session_levels', { p_session_id: sessionId }),
+        supabase.rpc('admin_profiles'),
+      ])
+    : [{ data: [], error: null }, { data: [], error: null }]
+  if (levelsRes.error) throw levelsRes.error
+  if (adminProfilesRes.error) throw adminProfilesRes.error
+  const profileLevel = new Map((adminProfilesRes.data ?? []).map((p) => [p.id, p.level ?? null]))
+
   const s = sessionRes.data as unknown as SessionRow
   const matches = (matchesRes.data ?? []) as unknown as MatchRow[]
-  const regs = (regsRes.data ?? []) as unknown as Array<{ player_id: string; level?: number | null }>
+  const regs = (regsRes.data ?? []) as unknown as Array<{ player_id: string }>
 
   // Anyone in a game, registered or not (an admin can sub in a non-registrant).
   const ids = [...new Set([
@@ -65,19 +76,18 @@ export async function fetchOfflineBackupData(
     ...matches.flatMap((m) => [m.team1_player1_id, m.team1_player2_id, m.team2_player1_id, m.team2_player2_id]),
   ])]
   const profilesRes = ids.length > 0
-    ? await supabase.from('profiles').select(withLevels ? 'id, nickname, name_slug, level' : 'id, nickname, name_slug').in('id', ids)
+    ? await supabase.from('profiles').select('id, nickname, name_slug').in('id', ids)
     : { data: [], error: null }
   if (profilesRes.error) throw profilesRes.error
-  const profiles = (profilesRes.data ?? []) as unknown as Array<{ id: string; nickname: string | null; name_slug: string; level?: number | null }>
-  const profileById = new Map(profiles.map((p) => [p.id, p]))
+  const profiles = (profilesRes.data ?? []) as unknown as Array<{ id: string; nickname: string | null; name_slug: string }>
   const names = disambiguateDisplayNames(profiles.map((p) => ({ id: p.id, nameSlug: p.name_slug, displayName: formatDisplayName(p.nickname, p.name_slug) })))
-  const sessionLevel = new Map(regs.map((r) => [r.player_id, r.level ?? null]))
+  const sessionLevel = new Map((levelsRes.data ?? []).map((r) => [r.player_id, r.registration_level ?? null]))
 
   const players: BackupPlayer[] = ids.map((id) => ({
     id,
     name: names.get(id) ?? 'Player',
     // The same rule the roster uses: the session override, else the profile level.
-    ...(withLevels ? { level: sessionLevel.get(id) ?? profileById.get(id)?.level ?? null } : {}),
+    ...(withLevels ? { level: sessionLevel.get(id) ?? profileLevel.get(id) ?? null } : {}),
   }))
 
   const games: BackupGame[] = matches.map((m) => ({

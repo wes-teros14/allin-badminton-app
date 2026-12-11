@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
+import { useAuth } from '@/contexts/AuthContext'
 
 export interface Player {
   id: string
@@ -30,12 +31,15 @@ interface ProfileRow {
 export function usePlayers() {
   const [players, setPlayers] = useState<Player[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const { role } = useAuth()
+  const isAdmin = role === 'admin'
 
   async function fetchPlayers() {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('id, name_slug, email, nickname, gender, level, role, is_active, is_guest')
-      .order('name_slug')
+    // Emails and levels are admin only (migration 101): the admin gets every column from admin_profiles();
+    // a moderator reads the public columns, so email and level stay null.
+    const { data, error } = isAdmin
+      ? await supabase.rpc('admin_profiles')
+      : await supabase.from('profiles').select('id, name_slug, nickname, gender, role, is_active, is_guest').order('name_slug')
     if (error) { toast.error(error.message); return }
     setPlayers(
       ((data ?? []) as ProfileRow[]).map((p) => ({
@@ -53,7 +57,8 @@ export function usePlayers() {
     setIsLoading(false)
   }
 
-  useEffect(() => { fetchPlayers() }, [])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (role) fetchPlayers() }, [role])
 
   async function updatePlayer(id: string, updates: Partial<Pick<Player, 'gender' | 'level' | 'nickname'>>) {
     const { error } = await supabase.from('profiles').update(updates as Record<string, unknown>).eq('id', id)

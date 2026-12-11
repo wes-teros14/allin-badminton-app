@@ -58,15 +58,13 @@ export function EditSessionDialog({ session, onSaved }: { session: Session; onSa
   useEffect(() => {
     if (!open) return
     let cancelled = false
+    // Paid status is not readable as a column since migration 101; staff_session_payments returns it (admin dialog).
     supabase
-      .from('session_registrations')
-      .select('id', { count: 'exact', head: true })
-      .eq('session_id', session.id)
-      .eq('paid', true)
-      .then(({ count, error }) => {
+      .rpc('staff_session_payments', { p_session_id: session.id })
+      .then(({ data, error }) => {
         if (cancelled) return
         if (error) { toast.error(`Could not check payments: ${error.message}`); return }
-        setPaidCount(count ?? 0)
+        setPaidCount((data ?? []).filter((r) => r.paid).length)
       })
     return () => { cancelled = true }
   }, [open, session.id])

@@ -6,6 +6,7 @@ import { listenLive } from '@/hooks/useLiveChannel'
 import { RECEIPTS_BUCKET } from '@/lib/receipts'
 import { playersWithStaleLevel } from '@/lib/rosterLevels'
 import type { SessionReceipt } from '@/hooks/useSessionReceipts'
+import { useAuth } from '@/contexts/AuthContext'
 
 export interface RosterPlayer {
   registrationId: string
@@ -39,7 +40,10 @@ interface RegistrationRow {
   id: string
   player_id: string
   gender: 'M' | 'F' | null
+  /** Session override (admin only; null for moderators). */
   level: number | null
+  /** Level on /players (admin only; null for moderators). */
+  profile_level: number | null
   paid: boolean | null
   payment_exempt: boolean | null
 }
@@ -75,19 +79,32 @@ export function useRoster(sessionId: string | undefined, onChange?: () => void):
   const [unregisteredPlayers, setUnregisteredPlayers] = useState<UnregisteredPlayer[]>([])
   const [receiptsByPlayer, setReceiptsByPlayer] = useState<Map<string, SessionReceipt[]>>(new Map())
   const [isLoading, setIsLoading] = useState(true)
+  const { role } = useAuth()
+  const isAdmin = role === 'admin'
 
   async function fetchRoster() {
     if (!sessionId) return
 
-    // Fetch registrations including session-specific gender/level overrides
-    const { data: regs, error: regsError } = await supabase
-      .from('session_registrations')
-      .select('id, player_id, gender, level, paid, payment_exempt')
-      .eq('session_id', sessionId)
-
+    // Registrations with the session gender override. Paid status (staff) and levels (admin only) are not
+    // readable as columns since migration 101; they come from staff_session_payments / admin_session_levels.
+    const [regsRes, paymentsRes, levelsRes] = await Promise.all([
+      supabase.from('session_registrations').select('id, player_id, gender').eq('session_id', sessionId),
+      supabase.rpc('staff_session_payments', { p_session_id: sessionId }),
+      isAdmin ? supabase.rpc('admin_session_levels', { p_session_id: sessionId }) : Promise.resolve({ data: [], error: null }),
+    ])
+    const regsError = regsRes.error ?? paymentsRes.error ?? levelsRes.error
     if (regsError) { toast.error(regsError.message); return }
 
-    const regsFull = (regs ?? []) as RegistrationRow[]
+    const paymentById = new Map((paymentsRes.data ?? []).map((x) => [x.registration_id, x]))
+    const levelById = new Map((levelsRes.data ?? []).map((x) => [x.registration_id, x]))
+    const regsFull: RegistrationRow[] = ((regsRes.data ?? []) as { id: string; player_id: string; gender: 'M' | 'F' | null }[])
+      .map((r) => ({
+        ...r,
+        level: levelById.get(r.id)?.registration_level ?? null,
+        profile_level: levelById.get(r.id)?.profile_level ?? null,
+        paid: paymentById.get(r.id)?.paid ?? null,
+        payment_exempt: paymentById.get(r.id)?.payment_exempt ?? null,
+      }))
     const registrations = regsFull.map((r) => ({ id: r.id, player_id: r.player_id }))
     const registeredIds = registrations.map((r) => r.player_id)
 
@@ -129,8 +146,8 @@ export function useRoster(sessionId: string | undefined, onChange?: () => void):
     // Profile defaults (name, gender, level)
     const registeredProfiles =
       registeredIds.length > 0
-        ? ((await supabase.from('profiles').select('id, name_slug, nickname, gender, level').in('id', registeredIds)).data ?? []) as
-            { id: string; name_slug: string; nickname: string | null; gender: 'M' | 'F' | null; level: number | null }[]
+        ? ((await supabase.from('profiles').select('id, name_slug, nickname, gender').in('id', registeredIds)).data ?? []) as
+            { id: string; name_slug: string; nickname: string | null; gender: 'M' | 'F' | null }[]
         : []
 
     // All known players for "Add player" list (includes admins who can also play)
@@ -153,8 +170,8 @@ export function useRoster(sessionId: string | undefined, onChange?: () => void):
         nameSlug: p?.name_slug ?? r.player_id,
         nickname: p?.nickname ?? null,
         gender: (r.gender ?? p?.gender ?? null) as 'M' | 'F' | null,
-        level: r.level ?? p?.level ?? null,
-        profileLevel: p?.level ?? null,
+        level: r.level ?? r.profile_level ?? null,
+        profileLevel: r.profile_level ?? null,
         paid: r.paid ?? false,
         paymentExempt: r.payment_exempt ?? false,
         activeReceiptCount: playerReceipts.filter((x) => x.dismissedAt === null).length,
@@ -176,7 +193,7 @@ export function useRoster(sessionId: string | undefined, onChange?: () => void):
   useEffect(() => {
     fetchRoster()
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionId])
+  }, [sessionId, isAdmin])
 
   useEffect(() => {
     if (!sessionId) return

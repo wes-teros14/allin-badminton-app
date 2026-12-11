@@ -242,12 +242,11 @@ export function AllMatchesView({ sessionId, embedded = false }: { sessionId: str
       // The signed-in player's own registration drives the payment banner. An
       // admin who is not registered simply gets no banner.
       if (user) {
-        const { data: reg } = await supabase
-          .from('session_registrations').select('paid, payment_exempt, player_id')
-          .eq('session_id', sessionId).eq('player_id', user.id).maybeSingle()
+        // Own paid/exempt status via my_registrations (not readable as columns since migration 101).
+        const { data: regs } = await supabase.rpc('my_registrations', { p_session_id: sessionId })
         if (cancelled) return
-        const regRow = reg as { paid: boolean | null; payment_exempt: boolean | null; player_id: string } | null
-        setRegistration(regRow ? { paid: regRow.paid, exempt: regRow.payment_exempt, playerId: regRow.player_id } : null)
+        const regRow = regs?.[0] ?? null
+        setRegistration(regRow ? { paid: regRow.paid, exempt: regRow.payment_exempt, playerId: user.id } : null)
       } else {
         setRegistration(null)
       }

@@ -139,15 +139,13 @@ export function useSessionReceipts(
       // The registration is the receipt's true parent, and RLS checks it
       // is still unconfirmed at write time -- this is what closes the race
       // where an admin confirms while this form is open.
-      const { data: regData, error: regError } = await supabase
-        .from('session_registrations')
-        .select('id, paid')
-        .eq('session_id', sessionId)
-        .eq('player_id', playerId)
-        .maybeSingle()
+      // Own registration via my_registrations: paid is not readable as a column since migration 101.
+      // The uploader is always the signed-in player (playerId), so "own" is the same row.
+      const { data: regData, error: regError } = await supabase.rpc('my_registrations', { p_session_id: sessionId })
 
       if (regError) { toast.error(regError.message); return false }
-      const registration = regData as { id: string; paid: boolean } | null
+      const own = regData?.[0] ?? null
+      const registration = own ? { id: own.registration_id, paid: own.paid ?? false } : null
       if (!registration) { toast.error('You are not registered for this session'); return false }
       if (registration.paid) {
         toast.error('Your payment is already confirmed — no receipt needed')

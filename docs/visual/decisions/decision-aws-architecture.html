@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AWS move: how much to move</title>
+<style>
+  :root {
+    --bg: #faf9f7; --fg: #1d1b19; --muted: #6b655e; --line: #e3ded7; --card: #ffffff;
+    --rec: #1f6f43; --rec-bg: #e9f5ee; --warn: #8a5a00; --warn-bg: #fff6e0; --bad: #9b2c2c;
+    --code-bg: #f1eee9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161514; --fg: #ece8e3; --muted: #a39d95; --line: #34302c; --card: #1f1d1b;
+      --rec: #7fd3a3; --rec-bg: #17291f; --warn: #f0c060; --warn-bg: #2b2416; --bad: #f08a8a;
+      --code-bg: #2a2724;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1150px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 26px; line-height: 1.25; margin: 0 0 8px; }
+  h2 { font-size: 18px; margin: 36px 0 12px; }
+  h3 { font-size: 16px; margin: 0 0 4px; }
+  p { margin: 0 0 10px; }
+  code { font: 13px/1.4 ui-monospace, Consolas, monospace; background: var(--code-bg);
+    padding: 1px 5px; border-radius: 4px; }
+  .lede { color: var(--muted); max-width: 75ch; }
+  .callout { border: 1px solid var(--warn); background: var(--warn-bg); padding: 12px 16px;
+    border-radius: 6px; margin: 16px 0; max-width: 85ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+  .opt { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .opt.rec { border: 2px solid var(--rec); }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--rec);
+    background: var(--rec-bg); padding: 2px 8px; border-radius: 4px; margin-bottom: 8px; }
+  .opt ul { margin: 6px 0 10px; padding-left: 18px; }
+  .opt li { margin: 3px 0; }
+  .lbl { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--muted); margin-top: 10px; }
+  .flow { font: 12.5px/1.5 ui-monospace, Consolas, monospace; background: var(--code-bg);
+    padding: 10px; border-radius: 6px; white-space: pre; overflow-x: auto; margin: 6px 0 4px; }
+  .cost { font-size: 22px; font-weight: 700; margin: 4px 0 0; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); border: 1px solid var(--line); font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  .wrap { overflow-x: auto; }
+  .bad { color: var(--bad); font-weight: 600; }
+  .good { color: var(--rec); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <div class="callout" style="border-color: var(--rec); background: var(--rec-bg)">
+    <strong>Decided 2026-12-11: C, serverless rewrite.</strong> Owner wants the full move, tested on the CloudFront address
+    while the current app stays live. Plan: <code>tasks/aws-migration-plan.md</code>.</div>
+  <h1>Moving to AWS: how much of the app moves?</h1>
+  <p class="lede">Today: Vercel (site) + Supabase (Google sign-in, photos) + Neon (database, data API, live updates), all $0.
+  The choice decides whether the backend is rewritten. It must be made before the new AWS account is used for anything,
+  because the account plan (Free vs Paid) and the first build step depend on it.</p>
+
+  <div class="callout"><strong>New account catch (AWS FAQ, checked 2026-12-11):</strong> the $100–200 sign-up credits and the
+  Free plan are only for people who have <em>never had</em> an AWS account. How AWS links a new email to your existing
+  epiuse account is not documented (card, phone, name?) — assume you may get <strong>no credits</strong>. The
+  "always free" allowances (Lambda, Cognito, DynamoDB…) apply to every account, so options C and D do not depend on credits.
+  Options A and B do: once credits are gone they bill monthly.</div>
+
+  <h2>The four options</h2>
+  <div class="grid">
+    <div class="opt">
+      <h3>A. Lift and shift</h3>
+      <div class="flow">phone → CloudFront/S3 site
+      → API GW → PostgREST (Fargate)
+      → RDS Postgres (always on)</div>
+      <p class="cost">~$36/mo</p>
+      <div class="lbl">Pros</div>
+      <ul><li>Same Postgres: triggers, RLS, functions kept</li><li>Small app-code change</li></ul>
+      <div class="lbl">Cons</div>
+      <ul><li>Pays for idle servers 24/7</li><li>Still need new sign-in + live updates</li></ul>
+      <div class="lbl">Reverse later</div><p>Easy — data is a normal Postgres dump.</p>
+    </div>
+    <div class="opt">
+      <h3>B. Aurora Serverless v2</h3>
+      <div class="flow">phone → CloudFront/S3 site
+      → PostgREST (Fargate)
+      → Aurora PG (sleeps when idle)</div>
+      <p class="cost">~$25–30/mo</p>
+      <div class="lbl">Pros</div>
+      <ul><li>Same Postgres as A</li><li>DB sleeps between sessions</li></ul>
+      <div class="lbl">Cons</div>
+      <ul><li>Waking takes up to 15 s</li><li>PostgREST's open connection stops it sleeping</li><li>Still pays for PostgREST</li></ul>
+      <div class="lbl">Reverse later</div><p>Easy — normal Postgres.</p>
+    </div>
+    <div class="opt">
+      <h3>C. Serverless rewrite</h3>
+      <div class="flow">phone → CloudFront/S3 site
+      → Lambda API (rules in code)
+      → Aurora DSQL
+      live: AppSync Events</div>
+      <p class="cost">~$0–1/mo</p>
+      <div class="lbl">Pros</div>
+      <ul><li>Nothing idle, nothing billed between sessions</li><li>One platform, no cold-start pause</li></ul>
+      <div class="lbl">Cons</div>
+      <ul><li><span class="bad">Backend rewritten</span>: 22 triggers, 39 PL/pgSQL functions, 82 access rules move to code</li>
+      <li>DSQL: no triggers, no PL/pgSQL, no sequences; RLS support unconfirmed</li><li>~230 client call sites change</li></ul>
+      <div class="lbl">Reverse later</div><p>Hard — the code only runs on DSQL/Lambda.</p>
+    </div>
+    <div class="opt rec">
+      <span class="tag">Recommended first step</span>
+      <h3>D. Front door only</h3>
+      <div class="flow">phone → CloudFront/S3 site
+      sign-in: Cognito (Google)
+      photos: S3
+      data: Neon (unchanged)</div>
+      <p class="cost">~$0/mo</p>
+      <div class="lbl">Pros</div>
+      <ul><li>Removes Vercel and Supabase (the paused-project outage risk)</li><li>Database, rules, live updates untouched</li>
+      <li>Every step needed for C anyway</li></ul>
+      <div class="lbl">Cons</div>
+      <ul><li>Still two platforms (AWS + Neon)</li><li>Neon 100 CU-h cap stays</li><li>Neon must trust Cognito tokens: user id comes from a custom claim, not <code>sub</code> (unverified)</li></ul>
+      <div class="lbl">Reverse later</div><p>Medium — sign-in switch is the one-way-ish part.</p>
+    </div>
+  </div>
+
+  <h2>What each option touches</h2>
+  <div class="wrap"><table>
+    <tr><th>Part</th><th>A</th><th>B</th><th>C</th><th>D</th></tr>
+    <tr><td>Site hosting (Vercel → S3/CloudFront, DNS)</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+    <tr><td>Sign-in (Supabase Auth → Cognito; players sign in once more, matched by email)</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+    <tr><td>Photos (Supabase Storage → S3, 117+ files)</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+    <tr><td>Database + rules (<code>supabase/migrations</code>, RLS)</td><td>restore</td><td>restore</td><td class="bad">rewrite</td><td>no change</td></tr>
+    <tr><td>Data calls (<code>dataRouter.ts</code>, ~230 sites)</td><td>URL only</td><td>URL only</td><td class="bad">rewrite</td><td>no change</td></tr>
+    <tr><td>Live updates (<code>neonLiveChannel.ts</code>, <code>seal</code>)</td><td>rebuild</td><td>rebuild</td><td>rebuild</td><td>no change</td></tr>
+    <tr><td>Jobs (<code>keepalive</code>, <code>awards</code> in <code>neon.ts</code>)</td><td>move</td><td>move</td><td>move</td><td>keepalive deleted</td></tr>
+    <tr><td>Monthly cost after credits</td><td>~$36</td><td>~$25–30</td><td class="good">~$0–1</td><td class="good">~$0</td></tr>
+  </table></div>
+
+  <h2>Recommendation</h2>
+  <p><strong>D now, then decide on C with measurements.</strong> D is the shared first half of every option, costs nothing, and
+  removes the dependency that actually broke the site (Supabase paused, Nov 22). C is the only full move that stays near $0,
+  but it is a backend rewrite — worth doing only after a small DSQL prototype proves RLS-equivalent rules, DPU usage and
+  concurrency retries. A and B are not recommended: they turn a $0 app into a $25–36/month one.</p>
+  <p class="lede">Costs from the official AWS Price List CSVs, Singapore (see <code>tasks/aws-migration-plan.md</code>).
+  DSQL feature status from third-party guides (foreign keys added Aug 2026; triggers/PL/pgSQL still missing); RLS not confirmed.</p>
+</main>
+</body>
+</html>
