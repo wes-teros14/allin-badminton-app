@@ -14,7 +14,7 @@ import { baseProfileSlug, profileDisplayName } from '@/lib/profileSlug'
 export async function ensureProfile(user: User): Promise<void> {
   const { data: existing, error: readError } = await supabase
     .from('profiles')
-    .select('id, email')
+    .select('id')
     .eq('id', user.id)
     .maybeSingle()
   if (readError) throw readError
@@ -22,8 +22,10 @@ export async function ensureProfile(user: User): Promise<void> {
   const email = user.email ?? null
 
   if (existing) {
-    const row = existing as { id: string; email: string | null }
-    if (email && row.email !== email) {
+    // Emails are not readable as a column since migration 101; my_email() returns only the caller's own.
+    const { data: storedEmail, error: emailError } = await supabase.rpc('my_email')
+    if (emailError) throw emailError
+    if (email && storedEmail !== email) {
       const { error } = await supabase.from('profiles').update({ email } as never).eq('id', user.id)
       if (error) throw error
     }

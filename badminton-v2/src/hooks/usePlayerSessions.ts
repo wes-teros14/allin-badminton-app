@@ -164,7 +164,8 @@ export function usePlayerSessions(playerId: string | null, options: UsePlayerSes
 
       // 1. Fetch registered session IDs + all registration_open/registration_closed sessions in parallel
       const [registrationsRes, openSessionsRes, receiptsRes] = await Promise.all([
-        supabase.from('session_registrations').select('session_id, paid, payment_exempt').eq('player_id', playerId!),
+        // Own paid/exempt status: not readable as columns since migration 101. playerId is always the signed-in user.
+        supabase.rpc('my_registrations', {}),
         supabase.from('sessions').select('id, name, date, time, duration, venue, status, completed_at, closed_at, price, court_count, session_notes, registration_opens_at')
           .in('status', ['registration_open', 'registration_closed']).order('date', { ascending: false }),
         supabase.from('session_receipts').select('session_id, dismissed_at').eq('player_id', playerId!),

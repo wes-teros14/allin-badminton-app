@@ -1,87 +1,216 @@
 # AWS migration plan — All-In Badminton
 
-Status: **draft, not decided** (2026-12-07). Nothing built. Today's stack (Vercel + Supabase Auth/Storage + Neon) costs $0.
+Status: **decided: option C, serverless rewrite** (owner, 2026-12-11). **Plan v3**: v2 reviewed by a separate session
+(`tasks/aws-migration-plan-review.md`: 4 blockers, 9 should-fix, 6 nits); all findings folded in below.
+**Nothing built.** Five owner decisions are open (bottom of this file).
+Decision visual: `docs/visual/decisions/decision-aws-architecture.html`.
 
-## Goal
+## Goal and hard constraints
 
-Run the whole app on AWS at the lowest cost, accepting a backend rewrite. Constraints carried over from the Neon move:
-players never re-register; the app behaves as before; levels stay private.
+- Whole app on AWS (Lambda + Aurora DSQL + Cognito + AppSync Events + S3/CloudFront), ~$0.05–0.20/month.
+- **Test on AWS while the current app stays live.** The AWS copy runs at its CloudFront address (`dxxxx.cloudfront.net`)
+  until cut-over; `badmintontayo.mrkws.com` keeps pointing at Vercel until then.
+- Players never re-register (they **do** sign in with Google once more at cut-over); the app behaves as before.
+- Access follows an **intended access matrix** the owner approves (decision 1), not today's rules copied as-is.
+- DNS stays on Spaceship (owner, 2026-12-11).
 
-## Options compared (official AWS price list, Singapore `ap-southeast-1`, effective 2026-11-01)
+## Today → AWS
 
-| Option | What runs all month | Est. cost/month | Rewrite |
+| Part | Today | AWS |
+|---|---|---|
+| Site | Vercel (`all-in-badminton-app`) | S3 + CloudFront |
+| Sign-in | Supabase Auth, Google + PKCE | Cognito user pool (Essentials tier pinned in CDK), Google federation, hosted sign-in on `<prefix>.auth.ap-southeast-1.amazoncognito.com` |
+| Data reads | Neon Data API (PostgREST) via `dataRouter.ts` | Same `postgrest-js` client; Lambda parses the PostgREST URL subset the app uses |
+| Data writes | PostgREST + RLS | Hand-written Lambda endpoint per action |
+| Database | Neon Postgres 18 | Aurora DSQL, IAM token auth (no passwords, no Secrets Manager) |
+| Access rules | 67 RLS policies + table grants | Policy module in the Lambda, deny by default, from the intended matrix |
+| DB logic | 16 triggers, 29 functions (23 PL/pgSQL) | Triggers → write endpoints. The 4 client RPCs try **as PL/pgSQL on DSQL** (supported), called after a Lambda role check |
+| Live updates | Neon Realtime + `seal` Function | AppSync Events, Lambda authorizer (anonymous allowed on `session/*`) |
+| Public files | Supabase `avatars`, `payment-qr`, `announcer-clips` (public) | S3 via CloudFront OAC, stable cacheable paths |
+| Private files | Supabase receipts; Neon bucket + `gallery` Function | S3 via **CloudFront signed URLs** (fixed window; key in SSM SecureString) |
+| Jobs | Neon Functions `awards`, `keepalive` | EventBridge Scheduler → Lambda `awards`; `keepalive` deleted |
+| DNS | Spaceship CNAME → Vercel | Spaceship CNAME → CloudFront (only at cut-over) |
+| Infra as code | `neon.ts` | AWS CDK (TypeScript), `badminton-v2/infra/` |
+
+## Inventory (Neon `dev`, `count(*)` queries 2026-12-11; confirmed by the review)
+
+- 26 tables, 43 FKs (25 `ON DELETE CASCADE`, 9 `SET NULL`), 67 policies, 0 views, 1 sequence (`live_messages_id_seq`).
+- Types DSQL can't store: enum ×3 (`matches.status`, `sessions.status`, `sessions.shuttle_allocation_mode`) → `text` + CHECK;
+  array ×1 (`sessions.sub_picks uuid[]`) → `jsonb` or a child table. `jsonb` ×3 is supported.
+- 16 triggers: 7 live-broadcast `rt_*`; stats `update_player_stats_on_result`, `update_cheer_stats_on_insert`,
+  `increment_sessions_attended_on_complete`; notifications `notify_cheer_received`, `notify_receipt_uploaded`; guards
+  `check_registration_limit`, `session_photos_guard`; payment exempt `set_registration_payment_exempt`,
+  `sync_payment_exempt_registrations`.
+- Client RPCs (6 call sites): `unfinish_match`, `open_due_registrations`, `get_session_finance`, `admin_set_match_result`.
+  Not called: `reverse_session_stats`; dead: `set_session_completed_at` (client sets `completed_at`).
+- Client builder use (non-test `src`): select 157 (embeds up to 2 levels, `!inner`, filters on embedded columns), eq 191,
+  in 41, order 48, limit 14, range 5, single 16 / maybeSingle 39, count exact 12 / head 11, or 2 (interpolated), not 2, is 3,
+  neq/gte/lt 1/2/1, upsert 3, update 66, insert 19, delete 19.
+- Client identity: `user.id` used as profile id in 61 places / 25 files; `auth.uid()` in 40+ policy predicates.
+- Client env: 8 `VITE_*` (`VITE_NEON_{ANON_JWT,AWARDS_URL,DATA_API_URL,GALLERY_URL,REALTIME_URL,SEAL_URL}`,
+  `VITE_SUPABASE_{URL,ANON_KEY}`). Direct Supabase storage calls in `useSessionReceipts.ts`, `useRoster.ts`, `AdminView.tsx`,
+  `ProfileView.tsx`, `SettingsView.tsx`, `useAnnouncerClips.ts`.
+
+## Security holes found in today's app (Neon `dev`; production not checked — decision 5)
+
+Confirmed by catalog query (rule definitions; not exploited):
+- Signed-out role reads **every `profiles` column** (`level`, `email`, `role`): policy `profiles: anon read` = `true`, table SELECT
+  grant, no column grants. Same for `session_registrations` (`level`, `paid`, `payment_exempt`). The anonymous token is in the
+  public bundle.
+- A signed-in player can update their own profile with **no column limit**, so `role` too (policies check only `id = auth.uid()`).
+- `unfinish_match` and `reverse_session_stats`: SECURITY DEFINER, EXECUTE to `authenticated`, **no role check**.
+- Signed-out role may insert `match_results` (`kiosk insert` = `true`).
+
+## Design choices (inside C)
+
+1. **Reads:** keep `postgrest-js` on the wire; the Lambda parses only the PostgREST subset in the inventory. Deny by default;
+   per-role column allowlists (`*` expands to the allowlist); each embed gets its own row predicate; `count`/`head` on the
+   filtered set; `.or()` parsed by a strict grammar into parameters. Keeps types, `.single()`, `singleObjectFetch`, and the
+   Playwright `**/rest/v1/**` stubs working.
+2. **Writes:** one hand-written endpoint per action (~107 write sites grouped by action). `role`, `id`, `player_id` never come
+   from the request body. Trigger side effects live inside these endpoints, same transaction; live publishes after commit.
+3. **Identity:** link by Google's account id, not email. Export Supabase prod `auth.identities (provider='google')`
+   `provider_id → user_id` once; match to Cognito ID-token `identities[0].userId`. Email fallback only with `email_verified`
+   mapped from Google and true; staff profiles link only by exact id. Table `user_identities(cognito_sub, profile_id)`.
+   The auth adapter exposes the **profile id** as `user.id` (via `/api/me`). Profile creation moves server-side.
+4. **Concurrency (DSQL = Repeatable Read, write-write conflicts only):** guarded writes (registration limit, 5-photo limit)
+   first `SELECT … FOR UPDATE` the shared `sessions` row; retry SQLSTATE `40001` (`OC000`, `OC001`), bounded, jittered.
+5. **Two builds from one branch:** `VITE_BACKEND=aws|neon`. The AWS build **fails** if any `VITE_NEON_*`/`VITE_SUPABASE_*` is
+   set; a test greps every chunk of the AWS bundle for `supabase.co` and `neon.tech`. `storage`, `auth`, `channel` all go
+   through the adapter — nothing falls through to Supabase.
+6. **CloudFront → Lambda function URL with OAC:** POST/PUT must send `x-amz-content-sha256` (body hash); the Cognito token
+   travels in a custom header. Reads as GET (cacheable). Confirm in phase 1.
+7. **Deploys:** GitHub Actions with an OIDC role (no long-lived keys), `cdk deploy` on push to `aws-migration`.
+
+## Phases
+
+### Phase 0 — new personal AWS account (owner)
+
+Claude does not create the account or type passwords/card/MFA codes.
+1. New email; standalone account — never join an AWS Organization.
+2. **Paid plan**; assume no sign-up credits (only for people who never had an AWS account).
+3. Root MFA; daily work via IAM Identity Center user with MFA; `aws configure sso` on this PC.
+4. Budgets alarm $1 and $5, Cost Anomaly Detection, Free Tier alerts.
+5. Region `ap-southeast-1`; `us-east-1` only for the CloudFront certificate at cut-over.
+6. Report the account ID; record it in `project_memory.md`.
+
+### Phase 1 — spike, go/no-go
+
+- DSQL cluster; load the schema (enum → text + CHECK, array → jsonb), one DDL per transaction; log every failure.
+- **Copy tool:** Neon → DSQL with batched upserts (< 3,000 rows and < 10 MiB per transaction, FK order) and per-table
+  fingerprints. Reads Neon through a **read-only** role / `default_transaction_read_only=on`; refuses to write unless the
+  target host is DSQL.
+- Load the 4 RPCs as PL/pgSQL on DSQL; run them.
+- Throwaway Lambda behind CloudFront OAC: matches-list read (PostgREST subset) + "finish a game" write endpoint.
+- Prove identity linking with one real Google account (Supabase `provider_id` = Cognito `identities[0].userId`).
+- Measure: DPU per call, latency from Manila, cold start, largest session's cascade size.
+- **Gate:** schema + RPCs load; projected DPU < 50k/month; p95 warm < 300 ms; identity match proven; OAC body hash works
+  from the browser. Fail → stop and report; option D remains.
+
+### Phase 2 — foundation (CDK)
+
+- Stacks: `site`, `auth`, `data`, `live`, `files`, `jobs`, `ops` (budgets, log retention 14 days, Lambda error alarms,
+  DSQL backup/PITR).
+
+### Phase 3 — sign-in
+
+- Owner adds `https://<prefix>.auth.ap-southeast-1.amazoncognito.com/oauth2/idpresponse` to the Google OAuth client and checks
+  the consent screen is "In production". Map Google `email_verified` in Cognito.
+- Callback URLs: CloudFront address, `localhost`; `badmintontayo.mrkws.com` added at cut-over.
+- Frontend auth adapter behind `AuthContext`; `/api/me` returns the profile. Dev pool with password test users replaces Dev Login.
+
+### Phase 4 — data API + access rules
+
+- Owner approves the **intended access matrix** (table × column × role × operation) — decision 1.
+- Read compiler + write endpoints; tests per matrix cell, allowed and denied, for anonymous / player / moderator / admin.
+
+### Phase 5 — logic (former triggers)
+
+- Port live broadcasts (publish after commit), notifications, guards (with `FOR UPDATE`), payment exempt, `sessions_attended`.
+- Unread counters (`player_stats.games_played/wins`, `player_pair_stats`, `player_cheer_stats`): decision 3.
+- **Parity:** replay one real session on Neon `dev` and AWS; compare what the screens show (leaderboards, stats pages,
+  finance, notifications), not counters that already drift (`admin_set_match_result` re-adds games/wins on each edit).
+
+### Phase 6 — live updates
+
+- AppSync Events, Lambda authorizer: `session/<id>` anyone (incl. anonymous live board), `user/<profile_id>` owner only.
+  No API keys (they expire within 365 days). Adapter behind `useLiveChannel`; polling fallback unchanged.
+
+### Phase 7 — files and jobs
+
+- Buckets: public (avatars, payment-qr, announcer-clips) via CloudFront OAC; private (receipts, gallery) via CloudFront signed
+  URLs, porting the gallery window (`WINDOW_MS`, 3-day restamp, 7-day validity).
+- Copy all files read-only from Supabase/Neon; rewrite stored URLs (`profiles.avatar_url`, `payment_settings.qr_code_url`, …)
+  on **every** refresh.
+- `awards` on EventBridge Scheduler (19:00 UTC) with an in-process data path using the same policy module.
+
+### Phase 8 — test while the old app is live
+
+- Refresh = copy tool (phase 1) with an API maintenance flag on while it runs. Test writes on AWS are thrown away.
+- Owner tests at the CloudFront address; Playwright e2e against AWS; adapted `scripts/loadtest/session-sim-neon.mjs`
+  (20 phones × 15 min) plus concurrent "last registration slot" and "6th photo" tests.
+- Test the reverse copy script (AWS → Neon) if rollback past the first AWS session is wanted (decision 4).
+- Bill check after a full simulated session.
+
+### Phase 9 — cut-over (between sessions)
+
+1. Days before: lower the Spaceship TTL; announce "sign in with Google once more on <date>".
+2. Ship a Vercel build that shows "The app has moved — reload" **before** the final copy.
+3. Freeze Neon production at the database: revoke INSERT/UPDATE/DELETE from `anonymous`/`authenticated` and EXECUTE on the
+   writing RPCs (same method as the Supabase freeze, `tasks/todo.md` Phase 3).
+4. Final copy Neon → DSQL; fingerprints per table must match. Copy changed files.
+5. CloudFront alternate domain + ACM cert (validation CNAME at Spaceship); Cognito callback; switch the CNAME.
+6. Rollback: CNAME back + unfreeze Neon. Without the reverse copy script, rollback is only clean **before the first session
+   on AWS** (decision 4).
+7. Keep Neon, Supabase, Vercel untouched 30 days; then the owner retires them.
+
+## Risks
+
+- Access matrix wrong → data leak or broken moderator screens. Mitigation: owner-approved matrix, test per cell.
+- Old tabs writing after the final copy. Mitigation: phase 9 steps 2–3.
+- Test build reaching production. Mitigation: design choice 5, read-only copy role, host guard.
+- DSQL limits (3,000 rows/txn incl. cascades, no TRUNCATE). Mitigation: batched copy tool; measure cascade size.
+- Concurrency guards silently failing. Mitigation: design choice 4 + concurrent tests.
+- Everyone signs in once at cut-over; kiosk tablet too (re-cache announcer clips under new URLs).
+- Effort is large; correctness risk sits in phases 4–5.
+
+## Cost (official price list, Singapore; rechecked 2026-12-11, review confirmed)
+
+| Item | Use/month | Price | Est. |
 |---|---|---|---|
-| A. Lift and shift: RDS + PostgREST | RDS `db.t4g.micro` $0.025/h (~$18.25) + 20 GB gp3 $0.138/GB (~$2.76) + PostgREST on Fargate 0.25 vCPU/0.5 GB (~$11.25) + public IPv4 $0.005/h (~$3.65) + API Gateway HTTP API ($1.25/M) | **~$36** | Medium (auth, realtime, storage) |
-| B. Aurora Serverless v2 + PostgREST | Aurora PG $0.20/ACU-h, 0.5 ACU × 100–150 awake h (~$10–15) + PostgREST (~$15) | **~$25–30** | Medium. Resume from pause takes up to 15 s; PostgREST's open LISTEN connection blocks pausing |
-| **C. Serverless rewrite (recommended if migrating)** | Nothing idle: Lambda + Aurora DSQL + AppSync Events | **~$0–1** | **Large** (backend rewritten) |
+| DSQL compute | 3k–6k DPU (phase 1 measures it) | first 100k free, then $9/M | $0 |
+| DSQL storage | 24 MB | first 1 GB free, then $0.40/GB; PITR $0.12/GB | $0 |
+| AppSync Events | ~tens of k ops; ~15k conn-min | $1/M ops; $0.08/M conn-min (12-month free tier for new accounts) | ~$0.05 |
+| Cognito | ~30 MAU | first 10,000 MAU free (Lite/Essentials; Google = direct user) | $0 |
+| CloudFront | ≪ 1 TB, ≪ 10M requests | first 1 TB and 10M requests free | $0 |
+| Lambda, EventBridge, S3 | far below allowances | free tiers | ~$0–0.02 |
+| CloudWatch Logs | ~tens of MB | $0.03/GB-mo storage; ingestion allowance unverified | <$0.05 |
+| **Total** | | | **~$0.05–0.20** (+ VAT, unverified) |
 
-Why the epiuseph-internal tools cost ~$2–4/month: they were built as option C from the start (Lambda + DSQL, no server).
+Avoid: Secrets Manager ($0.40/secret), Route 53 zone ($0.50), NAT gateway / Lambda in a VPC, customer-managed KMS keys,
+public IPv4, Cognito Plus tier.
 
-## Option C architecture
+Rejected options: A RDS + PostgREST ~$36/month; B Aurora Serverless v2 ~$25–30/month; D front door only.
 
-| Part | Today | AWS | Price (Singapore) |
-|---|---|---|---|
-| Site | Vercel | S3 + CloudFront | CloudFront requests $0.009/10k; free allowance unverified |
-| Sign-in (Google) | Supabase Auth | Cognito (Google federation) | $0 up to 10,000 MAU |
-| API | Neon Data API (PostgREST) | Lambda (ARM) behind CloudFront | $0 within 1M requests + 400k GB-s/month; then $0.20/M |
-| Database | Neon Postgres | Aurora DSQL | $0 for first 100k DPU + 1 GB/month; then $9/M DPU, $0.40/GB |
-| Live updates | Neon Realtime + `seal` | AppSync Events | $1/M operations + $0.08/M connection-minutes (cents) |
-| Photos | Supabase Storage | S3 (+ CloudFront) | cents |
-| `awards`, `keepalive` jobs | Neon Functions | EventBridge Scheduler + Lambda | $0 for first 14M runs/month |
-| DNS | current provider | unchanged | $0 |
+## Open owner decisions
 
-All allowances above are permanent monthly ones (price-list tiers or AWS Always Free), not the $200 sign-up credits.
+1. **Access matrix:** who sees levels (admin only / admin + moderator for sub ranking / subs ranked server-side so nobody else
+   sees levels), who sees `email`, keep or drop signed-out `match_results` insert (kiosk), who may run `unfinish_match`.
+2. **Fix today's holes on the live app now** (separate from the migration)? Needs a production change.
+3. **Unread counters:** stop writing them on AWS, or port them.
+4. **Rollback reach:** only before the first AWS session, or build + test a reverse copy script.
+5. **OK to run read-only catalog queries on Neon production** to confirm the holes exist there.
 
-### DSQL usage estimate (from measured traffic, not memory)
+## Unverified
 
-- Source: prod edge logs, 24 h around the Nov 15 session (`tasks/todo.md`): 2,956 reads, ~207k rows, rows 100–500 B.
-- Month ≈ 5 session days × (~4,700 req, ~330k rows) + 25 quiet days × (~300 req, ~20k rows) ≈ 31k requests, 2.2M rows.
-- DPU (AWS documented examples: ~0.0000018 DPU/byte read; compute ≈ 1 DPU/s; ~0.05 DPU per small write):
-  reads 2,400–3,600 + compute 300–1,500 + writes 250–1,000 ≈ **3,000–6,000 DPU/month** vs 100,000 free.
-- Storage: DB is 24 MB vs 1 GB free.
-- To confirm: run the heaviest query (matches list) on a test DSQL cluster and read its DPU in `EXPLAIN ANALYZE`.
-
-## What must be rebuilt (DSQL has no triggers, no PL/pgSQL; RLS appears unsupported)
-
-- **Database logic → Lambda code.** Migrations contain 22 `CREATE TRIGGER` and 39 `LANGUAGE plpgsql` statements (counts over all
-  migration files; live objects are fewer): stats, cheer stats, attendance, live-update triggers, `admin_set_match_result`,
-  `open_due_registrations`, finance RPCs.
-- **Access rules → Lambda code.** 82 `CREATE POLICY` statements. Highest-risk part: one missed check leaks data (levels are
-  admin-only, payment notes staff-only, etc.). Needs a test per rule.
-- **~230 client call sites** move from the Supabase-style client (`dataRouter.ts`) to API calls. UI and pure logic stay.
-- **Concurrency:** DSQL uses optimistic concurrency; conflicting transactions fail and must be retried (two phones finishing
-  games at once). Unique index `matches_one_playing_per_court` still works.
-- **Users:** Cognito assigns new `sub`s that cannot be set. Map by email to existing `profiles.id`; players sign in with Google
-  once more, no re-registration.
-- **Live updates:** rebuild `neonLiveChannel` on AppSync Events channels (`session:<id>`, `user:<id>` with owner-only auth).
-- **Foreign keys:** AWS pages conflict (one says unsupported, others say added Aug 2026). Verify before designing cascades.
-
-## Phases (outline)
-
-1. **Prototype (go/no-go):** DSQL cluster with the schema minus triggers/functions; load a copy of prod; port the matches list and
-   one session's writes; measure DPU and latency. Personal AWS account, paid plan, budget alarm.
-2. **API layer:** Lambda handlers per resource with access rules in code; test suite for every former RLS policy.
-3. **Logic:** port triggers/RPCs to explicit Lambda code paths; parity tests against Neon results.
-4. **Auth:** Cognito pool + Google; email → `profiles.id` mapping; frontend sign-in swap.
-5. **Live + storage + jobs:** AppSync Events, S3 photos (copy 117+ files), Scheduler for `awards`.
-6. **Hosting + cut-over:** S3/CloudFront, DNS switch; Neon + Supabase kept frozen as rollback.
-
-## Risks and catches
-
-- AWS Free plan accounts close after 6 months / when credits run out → use the **Paid plan** from the start.
-- Free allowances are **per AWS Organization**: use a separate personal account, **not** the `epiuseph-internal` org.
-- Rewrite effort is large; correctness risk sits in access rules and stats.
-- Expected (not measured): no 1.5 s Neon cold start (DSQL does not pause; Lambda cold start a few hundred ms).
-
-## Open questions
-
-- Why migrate: reliability, one platform, learning? (Cost alone does not justify it: today is $0.)
-- Keep DNS where it is?
-- DSQL foreign keys and RLS: confirm current support.
+- CloudWatch Logs ingestion free allowance; VAT.
+- Holes on Neon production (dev only so far).
+- OAC body-hash flow from the browser; Supabase `provider_id` = Cognito `identities[0].userId` for the same Google account.
 
 ## Sources
 
-- AWS Price List CSVs, `ap-southeast-1`: AmazonRDS, AmazonECS, AmazonVPC, AWSELB, AmazonApiGateway, AmazonCognito, AuroraDSQL,
-  AWSAppSync, AWSLambda, AWSEvents, AmazonCloudFront (`pricing.us-east-1.amazonaws.com/offers/v1.0/aws/<Service>/current/ap-southeast-1/index.csv`).
-- Aurora DSQL: billing-metering and EXPLAIN ANALYZE DPU docs; unsupported-features page.
-- Aurora Serverless v2 scale-to-zero blog (resume ≤ 15 s; blockers).
+- AWS Price List CSVs, `ap-southeast-1`: AuroraDSQL, AWSAppSync, AWSLambda, AmazonCloudWatch, AWSSecretsManager, AmazonCognito,
+  AWSEvents, AmazonCloudFront, AmazonRDS, AmazonECS, AmazonVPC, AWSELB, AmazonApiGateway; AmazonRoute53 (global).
+- AWS docs (via review): DSQL unsupported features, supported data types, quotas, concurrency control, PL/pgSQL; Cognito ID token,
+  attribute mapping, Google IdP; S3 presigned URLs; CloudFront OAC for Lambda; AppSync Events auth.
+- AWS Free Tier FAQ; "Choosing an AWS Free Tier plan".

@@ -432,6 +432,21 @@
     </p>
   </div>
 
+  <div class="qa">
+    <p class="q">How could an attacker exploit the access holes? (Dec 11)</p>
+    <p class="a">
+      No hacking skill needed: the Data API URL and the 10-year anonymous token sit in the public JS bundle, and a
+      signed-in player's own token is in every request in devtools. With those, plain HTTP calls did the damage
+      (reproduced on Neon <code>dev</code> before migration 100, rolled back): a player <code>PATCH</code>ed their own
+      <code>role</code> to <code>admin</code>; a player un-finished a game (<code>unfinish_match</code>); one
+      <code>reverse_session_stats</code> call dropped total games played 184 → 148, a second call → 112 (it repeats);
+      a signed-out visitor added a result to a still-queued game (+4 games, +2 wins). Reads of <code>email</code>,
+      <code>level</code>, <code>paid</code> (12/12 profiles, 66/66 registrations) still work until migration 101.
+      None of it leaves a trace in the database: no audit table, no <code>updated_at</code> on <code>profiles</code>.
+      Walkthrough per hole: <code>docs/visual/security-holes-attacker-view.html</code>.
+    </p>
+  </div>
+
   <h2 class="topic" id="accounts">Accounts &amp; profiles</h2>
 
   <div class="qa">
@@ -4185,6 +4200,65 @@
       and I had left out Fargate&rsquo;s true price and the HTTPS front, so as-is is $25&ndash;40. DSQL use could be estimated from
       measured traffic after all: ~3,000&ndash;6,000 units, i.e. $0. Take AWS prices from the Price List CSVs
       (<code>pricing.us-east-1.amazonaws.com/offers/v1.0/aws/&lt;Service&gt;/current/ap-southeast-1/index.csv</code>).
+    </p>
+  </div>
+
+  <div class="qa">
+    <p class="q">Can't we just use the current DNS on spaceship.com? (Dec 11)</p>
+    <p class="a">
+      Yes. <code>mrkws.com</code> is on Spaceship (<code>launch1/2.spaceship.net</code>, checked by nslookup) and
+      <code>badmintontayo.mrkws.com</code> is a CNAME to Vercel today. On AWS it becomes a CNAME to the CloudFront address
+      (<code>dxxxx.cloudfront.net</code>), plus one CNAME so AWS can issue the HTTPS certificate (ACM, us-east-1). A subdomain
+      can be a CNAME, so Route 53 is not needed (it would add $0.50/month per zone). Sign-in can use Cognito's default
+      <code>*.amazoncognito.com</code> address, so no DNS record is needed for it.
+    </p>
+  </div>
+
+  <div class="qa">
+    <p class="q">Is option C really $1 per month? (Dec 11)</p>
+    <p class="a">
+      $1 is a ceiling; expected is cents. Rechecked in the official price list (Singapore, Dec 2026): DSQL first 100k DPU and first
+      1 GB free each month, then $9/M DPU and $0.40/GB; estimated use 3,000&ndash;6,000 DPU and 24 MB, so $0 even if the DPU
+      estimate is 10&times; low. AppSync Events has no free tier ($1/M operations, $0.08/M connection-minutes): ~tens of thousands of
+      operations &asymp; $0.05. Lambda, Cognito, EventBridge are inside free allowances. The real risks are add-ons, not traffic:
+      Secrets Manager $0.40/secret/month, Route 53 $0.50/zone, a NAT gateway (avoid by keeping Lambda out of a VPC), and VAT.
+      Not yet measured: real DPU per query &mdash; the prototype phase measures it.
+    </p>
+  </div>
+
+  <div class="qa">
+    <p class="q">Going with C, tested on the AWS address while the old app is live. Will Google sign-in still work? (Dec 11)</p>
+    <p class="a">
+      Yes. Cognito federates Google, so players still press "Sign in with Google". Their Google account is linked to their
+      existing profile by verified email (<code>profiles.email</code>) through a <code>user_identities</code> table, because
+      Cognito gives each user a new id that can't be set to the old one. Setup: add Cognito's
+      <code>/oauth2/idpresponse</code> redirect to the Google OAuth client. The first time, Google shows the
+      <code>amazoncognito.com</code> address instead of <code>supabase.co</code>. A player whose Google email differs from the
+      profile email would get a new empty profile &mdash; checked before cut-over. Plan: <code>tasks/aws-migration-plan.md</code>.
+    </p>
+  </div>
+
+  <div class="correction">
+    <span class="label">Correction</span>
+    <p class="q">&ldquo;DSQL has no triggers and no PL/pgSQL, so all 23 PL/pgSQL functions must be rewritten in Lambda.&rdquo; (Dec 7&ndash;11)</p>
+    <p>
+      Half wrong. AWS&rsquo;s own docs (<code>working-with-plpgsql.html</code>) say DSQL runs PL/pgSQL functions and procedures;
+      only triggers are unsupported. I took it from third-party blogs. So the 4 RPCs (<code>unfinish_match</code>,
+      <code>get_session_finance</code>, <code>admin_set_match_result</code>, <code>open_due_registrations</code>) may move almost
+      as-is, called by the Lambda after its role check. Also unsupported per AWS docs: enums, stored arrays, <code>TRUNCATE</code>,
+      RLS; max 3,000 changed rows per transaction, cascades included. Found by the separate review session.
+    </p>
+  </div>
+
+  <div class="correction">
+    <span class="label">Correction</span>
+    <p class="q">&ldquo;Levels are private to the owner; the AWS rules will hide them from everyone else.&rdquo; (plan v2, Dec 11)</p>
+    <p>
+      Not how the app works today. Moderators use the admin session page, whose <code>CourtTabs</code> loads levels
+      (<code>useSessionLevels.ts</code>) to rank subs. Worse, on Neon <code>dev</code> the signed-out role can read every
+      <code>profiles</code> column (policy <code>profiles: anon read</code> = <code>true</code>, no column grants), a player may
+      update their own profile with no column limit (so <code>role</code> too), and <code>unfinish_match</code> has no role check
+      (catalog queries, Dec 11). Production not checked yet.
     </p>
   </div>
 

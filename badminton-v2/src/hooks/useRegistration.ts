@@ -86,7 +86,7 @@ export function useRegistration(token: string | null): RegistrationState {
       if (!existing && inv.max_players != null) {
         const { count } = await supabase
           .from('session_registrations')
-          .select('*', { count: 'exact', head: true })
+          .select('id', { count: 'exact', head: true })
           .eq('session_id', inv.session_id)
         setIsFull((count ?? 0) >= inv.max_players)
       }

@@ -268,9 +268,10 @@ function PlayerSelect({
 export function CourtTabs({ courts, queued, finished, isLoading, sessionId, onDone, splitScoring, subPicks }: Props) {
   const { isSaving, editMatch, setSubPicks, moveUp, moveDown, markDone, swapCourts, demoteToQueue, promoteTocourt, moveToCourt, unfinishMatch } = useAdminActions(onDone)
   const { players } = usePlayerList(sessionId ?? undefined)
-  const { levels, error: levelsError } = useSessionLevels(sessionId)
   const { role } = useAuth()
   const isOwner = role === 'admin'
+  // Levels are admin only (migration 101); moderators rank subs without them.
+  const { levels, error: levelsError } = useSessionLevels(isOwner ? sessionId : null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editForm, setEditForm] = useState<EditForm>({ t1p1Id: '', t1p2Id: '', t2p2Id: '', t2p1Id: '' })
   const [courtLabels, setCourtLabels] = useState<Record<number, string>>({})

@@ -30,11 +30,13 @@ export function useRegisteredPlayers(sessionId: string | undefined, refreshKey?:
         return
       }
 
-      // Fetch registrations with session-level gender/level overrides
-      const { data: regs, error: regsError } = await supabase
-        .from('session_registrations')
-        .select('player_id, gender, level')
-        .eq('session_id', sessionId)
+      // Registrations with the session gender override; levels come from admin_session_levels (admin only,
+      // migration 101). Only the admin's session page mounts the generator.
+      const [regsRes, levelsRes] = await Promise.all([
+        supabase.from('session_registrations').select('player_id, gender').eq('session_id', sessionId),
+        supabase.rpc('admin_session_levels', { p_session_id: sessionId }),
+      ])
+      const regsError = regsRes.error ?? levelsRes.error
 
       if (regsError) {
         if (!isActive) return
@@ -43,7 +45,9 @@ export function useRegisteredPlayers(sessionId: string | undefined, refreshKey?:
         return
       }
 
-      const regsFull = (regs ?? []) as RegistrationRow[]
+      const levelByPlayer = new Map((levelsRes.data ?? []).map((x) => [x.player_id, x]))
+      const regsFull: RegistrationRow[] = ((regsRes.data ?? []) as { player_id: string; gender: 'M' | 'F' | null }[])
+        .map((r) => ({ ...r, level: levelByPlayer.get(r.player_id)?.registration_level ?? null }))
       const playerIds = regsFull.map((r) => r.player_id as string)
 
       if (playerIds.length === 0) {
@@ -55,7 +59,7 @@ export function useRegisteredPlayers(sessionId: string | undefined, refreshKey?:
 
       const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
-        .select('id, name_slug, nickname, gender, level')
+        .select('id, name_slug, nickname, gender')
         .in('id', playerIds)
 
       if (profilesError) {
@@ -66,7 +70,9 @@ export function useRegisteredPlayers(sessionId: string | undefined, refreshKey?:
       }
 
       if (!isActive) return
-      setPlayers(buildRegisteredPlayers(regsFull, (profiles ?? []) as ProfileRow[]))
+      const profileRows: ProfileRow[] = ((profiles ?? []) as Omit<ProfileRow, 'level'>[])
+        .map((p) => ({ ...p, level: levelByPlayer.get(p.id)?.profile_level ?? null }))
+      setPlayers(buildRegisteredPlayers(regsFull, profileRows))
       setIsLoading(false)
     }
 

@@ -109,7 +109,7 @@ export function useSession(sessionId?: string): SessionState {
 
           const { count } = await supabase
             .from('session_registrations')
-            .select('*', { count: 'exact', head: true })
+            .select('id', { count: 'exact', head: true })
             .eq('session_id', (data as Session).id)
           setPlayerCount(count ?? 0)
         }

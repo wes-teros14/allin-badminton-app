@@ -752,10 +752,11 @@ export function SessionPlayerDetailView() {
     // A session whose scheduled opening time has passed opens before we read its status (D1).
     openDueRegistrations().then(() => Promise.all([
       supabase.from('sessions').select('status, price, session_notes, registration_opens_at, name, date').eq('id', sessionId).maybeSingle(),
-      supabase.from('session_registrations').select('player_id, paid, payment_exempt').eq('session_id', sessionId).eq('player_id', user.id).maybeSingle(),
+      // Own paid/exempt status via my_registrations (not readable as columns since migration 101).
+      supabase.rpc('my_registrations', { p_session_id: sessionId }),
     ])).then(([sessionRes, regRes]) => {
       const s = sessionRes.data as { status: string; price: number | null; session_notes: string | null; registration_opens_at: string | null; name: string; date: string } | null
-      const r = regRes.data as { player_id: string; paid: boolean | null; payment_exempt: boolean | null } | null
+      const r = regRes.data?.[0] ?? null
       setSessionStatus(s?.status ?? null)
       setSessionPrice(s?.price ?? null)
       setSessionNotes(s?.session_notes ?? null)
@@ -775,13 +776,9 @@ export function SessionPlayerDetailView() {
     return listenLive(userTopic(user.id), (message) => {
       if (message.table !== 'session_registrations' || message.session_id !== sessionId) return
       supabase
-        .from('session_registrations')
-        .select('player_id, paid, payment_exempt')
-        .eq('session_id', sessionId)
-        .eq('player_id', user.id)
-        .maybeSingle()
+        .rpc('my_registrations', { p_session_id: sessionId })
         .then(({ data }) => {
-          const r = data as { player_id: string; paid: boolean | null; payment_exempt: boolean | null } | null
+          const r = data?.[0] ?? null
           setIsRegistered(r != null)
           setPaid(r?.paid ?? null)
           setExempt(r?.payment_exempt ?? null)
@@ -792,14 +789,13 @@ export function SessionPlayerDetailView() {
   async function handleRegister() {
     if (!sessionId || !user || isRegistering) return
     setIsRegistering(true)
-    // The row comes back so the exemption, set server-side by the 082 trigger,
-    // is known at once — otherwise an exempt player flashes the payment card
-    // until the realtime refetch lands.
-    const { data: inserted, error } = await supabase
+    // Read the row back so the exemption, set server-side by the 082 trigger, is known at once — otherwise an
+    // exempt player flashes the payment card until the realtime refetch lands. Paid/exempt are not readable as
+    // columns since migration 101, so the read-back goes through my_registrations, not the insert's RETURNING.
+    const { error } = await supabase
       .from('session_registrations')
       .insert({ session_id: sessionId, player_id: user.id })
-      .select('paid, payment_exempt')
-      .maybeSingle()
+    const inserted = error ? null : (await supabase.rpc('my_registrations', { p_session_id: sessionId })).data?.[0] ?? null
     if (error) {
       if (error.message.includes('session_full')) {
         toast.error('Session is full — no more slots available.')
@@ -809,7 +805,7 @@ export function SessionPlayerDetailView() {
         toast.error(error.message)
       }
     } else {
-      const row = inserted as { paid: boolean | null; payment_exempt: boolean | null } | null
+      const row = inserted
       setIsRegistered(true)
       setPaid(row?.paid ?? false)
       setExempt(row?.payment_exempt ?? false)

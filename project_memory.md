@@ -266,14 +266,41 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   installs a duplicate user-level plugin). Deploy Functions with `neon config plan` first, then
   `neon deploy --branch <b> --no-env-pull --env <file>` (without `--no-env-pull` it rewrites `.env.local`).
 
-## AWS migration — evaluated, not decided (2026-12-07)
+## Access rules — security fixes (decided 2026-12-11, owner)
 
+- Plan: `tasks/security-fixes-plan.md`; visual `docs/visual/decisions/decision-hide-levels-emails.html`.
+- **Levels: admin only.** Moderators don't see levels either (owner, 2026-12-11), not even for sub ranking.
+- **Emails: admin + own row. Paid/exempt: admin + moderators + own row** (moderators confirm payments on the finished-session
+  roster and keep staff payment notes).
+- Migrations 100 (write guard on `profiles`, staff check in `unfinish_match`, `reverse_session_stats` owner-only, kiosk
+  rules dropped), 101 (read functions `admin_profiles`, `admin_session_levels`, `staff_session_payments`, `my_registrations`,
+  `my_email`; additive), 102 (column REVOKE; only after the client using 101 is live). Tests:
+  `scripts/neon/tests/security-rls.sql`, `security-read-rls.sql`.
+- **"App caller" = `current_setting('role')` in (`anonymous`, `authenticated`)** — stays set inside SECURITY DEFINER code
+  (checked on dev + through the Data API). Guards skip owner SQL (migrations, scripts, Neon Functions' own connections).
+- Column privileges bind inside RLS policy subqueries and SECURITY INVOKER functions: anything that reads a hidden column
+  as the caller must go through a SECURITY DEFINER helper (`own_registration_unpaid`, `get_session_finance`).
+- Mechanism **A**: column-level SELECT grants for `anonymous`/`authenticated` on `profiles` and `session_registrations`, plus
+  SECURITY DEFINER functions with a role check for admin reads and own-row reads. Rejected: B separate private tables
+  (every write, trigger, receipt rule and finance report changes); C staff DB role via a Supabase sign-in hook (Supabase's role
+  copy is frozen; 1 h lag; thrown away by an AWS move).
+
+## AWS migration — decided: option C, serverless rewrite (owner, 2026-12-11)
+
+- **Parked 2026-12-11 (owner)** in favour of fixing access-rule holes first (`tasks/security-fixes-plan.md`). Plan v3 +
+  review stay in `tasks/`.
+- Why C: owner wants the whole app on one platform (AWS) at ~$0; rejected A (RDS ~$36/mo), B (Aurora SLv2 ~$25–30/mo, 15 s
+  wake), D (front door only, keeps Neon). Decision visual: `docs/visual/decisions/decision-aws-architecture.html`.
+- Owner constraints: test on the CloudFront address while the current app stays live; Google sign-in must keep working
+  (Cognito + Google federation); DNS stays on Spaceship (`launch1/2.spaceship.net`), CNAME switched only at cut-over.
+- New personal AWS account on a new email (the old email holds `epiuseph-internal`). Paid plan; assume no sign-up credits.
 - Plan and every figure: `tasks/aws-migration-plan.md`. Prices from the official Price List CSVs (Singapore), never memory.
 - As-is (PostgREST needs a server): RDS + Fargate ~$36/month; Aurora Serverless v2 + Fargate ~$25–30 (Aurora $0.20/ACU-h,
   resume up to 15 s, PostgREST's LISTEN connection blocks pausing). Rejected on cost vs today's $0.
 - Only cheap shape: Lambda + Aurora DSQL + Cognito + AppSync Events ≈ $0–1/month (DSQL est. 3,000–6,000 DPU/month vs 100k
-  free, from measured Nov 15 traffic). Needs a backend rewrite: DSQL has no triggers/PL/pgSQL, RLS appears unsupported.
-- If ever done: personal AWS account on the Paid plan, never inside the `epiuseph-internal` org (free allowances are per org).
+  free, from measured Nov 15 traffic). Needs a backend rewrite: DSQL has no triggers, enums, stored arrays, TRUNCATE or RLS (AWS docs, 2026-12-11) but
+  **does** run PL/pgSQL functions; access rules move to Lambda code. Max 3,000 changed rows per transaction (cascades count).
+- Never inside the `epiuseph-internal` org (free allowances are per org; joining an org ends Free Tier credits).
 - Shuttle inventory (`shuttle_batches`) starts 2026-05-08; nothing from 2025 was ever entered.
 
 ## Branching and commits
