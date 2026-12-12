@@ -1778,6 +1778,43 @@
     </p>
   </div>
 
+  <div class="qa">
+    <p class="q">Decision 2 (finishing a game in one step) &mdash; explain it, I don&rsquo;t understand, and what is the game impact?</p>
+    <p class="a">
+      Tapping a winner is three separate requests from the moderator&rsquo;s phone: mark the game finished and save
+      the winner (sent together), then put the next game on the court (<code>CourtCard.tsx</code>
+      <code>handleFinish</code>; the Live tab&rsquo;s <code>useAdminActions.markDone</code> does the same one after
+      another). Each can succeed or fail alone. In game terms: a dropped signal between them leaves the court empty
+      with nobody called on; two moderators tapping the same game can save a winner on a game the other finished
+      &ldquo;no winner&rdquo;; the Live tab ignores a failed winner save, so the game finishes with no winner and no
+      error; start times come from the moderator&rsquo;s phone clock, so a wrong clock shifts every phone&rsquo;s court timer.
+    </p>
+    <p class="a">
+      Production, read-only, 2026-12-12: <strong>0</strong> half-recorded finishes in ~560 games; 5 finished games with
+      no winner (3 sessions, can&rsquo;t tell if on purpose); <strong>4 games still &ldquo;playing&rdquo;</strong> inside
+      finished sessions (Long Weekend Palo, Xmas Party), because Finish Session doesn&rsquo;t close games on court. The
+      options (keep / database guard rails / one all-or-nothing <code>finish_match</code> function) are compared in
+      <code>docs/visual/decisions/decision-atomic-game-finish.html</code>. Owner chose the one-step version (C), plus
+      Finish Session sending games on court back to the queue (migrations 103 and 104, on production 2026-12-12).
+    </p>
+    <p class="a">
+      Code note: the win/loss logic quoted above as <code>usePlayerSchedule.ts:263</code> moved to
+      <code>buildPlayerSchedule()</code> in <code>src/lib/playerSchedule.ts</code> on 2026-12-12 (same rules, now tested).
+    </p>
+  </div>
+
+  <div class="correction">
+    <p class="q">Correction (2026-12-12): &ldquo;one-step finish means each phone reloads once instead of 2&ndash;3 times&rdquo;</p>
+    <p class="a">
+      I said this when explaining option C; the load test did not show it. 20 phones, 17 finished games: 224.7 phone
+      requests per finished game with <code>finish_match</code> vs 226.3 with the old three writes, and the same 860 live
+      messages delivered. The test admin ran from a PC (~45 ms per request), so the old writes already landed inside the
+      phones&rsquo; 0.3&ndash;1 s coalescing window and caused one reload anyway. A moderator on slow mobile data might still
+      cause extra reloads with the old path &mdash; unverified. What option C does deliver: one request for the moderator
+      (45 ms p50) instead of three, all-or-nothing, and server-clock times.
+    </p>
+  </div>
+
   <h2 class="topic" id="live-board">Live board &amp; performance</h2>
 
   <div class="qa">

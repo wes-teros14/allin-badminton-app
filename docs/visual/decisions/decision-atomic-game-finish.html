@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finishing a game: one step or three</title>
+<style>
+  :root {
+    --bg: #faf9f7; --fg: #1d1b19; --muted: #6b655e; --line: #e3ded7; --card: #ffffff;
+    --rec: #1f6f43; --rec-bg: #e9f5ee; --warn: #8a5a00; --warn-bg: #fff6e0; --bad: #9b2c2c;
+    --code-bg: #f1eee9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161514; --fg: #ece8e3; --muted: #a39d95; --line: #34302c; --card: #1f1d1b;
+      --rec: #7fd3a3; --rec-bg: #17291f; --warn: #f0c060; --warn-bg: #2b2416; --bad: #f08a8a;
+      --code-bg: #2a2724;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 26px; line-height: 1.25; margin: 0 0 8px; }
+  h2 { font-size: 18px; margin: 36px 0 12px; }
+  h3 { font-size: 16px; margin: 0 0 4px; }
+  p { margin: 0 0 10px; }
+  code { font: 13px/1.4 ui-monospace, Consolas, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  .lede { color: var(--muted); max-width: 75ch; }
+  .callout { border: 1px solid var(--warn); background: var(--warn-bg); padding: 12px 16px; border-radius: 6px; margin: 16px 0; max-width: 85ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .opt { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .opt.rec { border: 2px solid var(--rec); }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--rec); background: var(--rec-bg);
+    padding: 2px 8px; border-radius: 4px; margin-bottom: 8px; }
+  .opt ul { margin: 6px 0 10px; padding-left: 18px; }
+  .opt li { margin: 3px 0; }
+  .lbl { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-top: 10px; }
+  .flow { font: 12.5px/1.5 ui-monospace, Consolas, monospace; background: var(--code-bg); padding: 10px; border-radius: 6px;
+    white-space: pre; overflow-x: auto; margin: 6px 0 4px; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); border: 1px solid var(--line); font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  .wrap { overflow-x: auto; }
+  .no { color: var(--bad); font-weight: 600; }
+  .yes { color: var(--rec); font-weight: 600; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 10px 0; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .step b { display: block; }
+  .step .n { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <div class="callout" style="border-color: var(--rec); background: var(--rec-bg)">
+    <strong>Decided 2026-12-12: option C.</strong> One <code>finish_match</code> database function (migration 103) plus server-clock
+    game times. Live on Neon dev and production 2026-12-12 (owner's go-ahead); the app change that calls it is not deployed yet. Finish Session question: decided 2026-12-12 — games still on court go back to the queue (migration 104, dev + production).</div>
+  <h1>When a moderator taps the winner: send one step to the database, or three?</h1>
+  <p class="lede">Finishing a game is really three changes: mark the game finished, save who won, and put the next game on
+  the court. Today the moderator's phone sends them as separate requests. Each one can succeed or fail on its own, and two phones
+  can step on each other. The question is whether to keep that, add guard rails, or make it one all-or-nothing step
+  done by the database.</p>
+
+  <h2>What happens today when Aian taps "Team 1 won" on Court 1</h2>
+  <div class="steps">
+    <div class="step"><span class="n">Request 1 (sent at the same time as 2)</span><b>Game 7 → finished</b>
+      Only if it is still playing. Duration worked out from Aian's phone clock.</div>
+    <div class="step"><span class="n">Request 2</span><b>Save "Team 1 won game 7"</b>
+      The database checks Aian is staff. It does <em>not</em> check the game is on court.</div>
+    <div class="step"><span class="n">Request 3 (after 1 and 2 return)</span><b>Game 9 → Court 1, playing</b>
+      Start time = Aian's phone clock.</div>
+  </div>
+  <p>Every phone in the hall gets a "something changed" message after each request, so one finish makes every phone reload
+  up to two or three times.</p>
+
+  <h2>What can go wrong, in game terms</h2>
+  <div class="wrap"><table>
+    <tr><th>Situation</th><th>What players see</th><th>Seen on production?</th></tr>
+    <tr><td><b>Signal drops between request 1/2 and 3</b> (phone in a hall on mobile data)</td>
+      <td>Game 7 finished, but Court 1 stays empty. Nobody is called on until someone notices and starts game 9 by hand.</td>
+      <td>Can't tell from the data (an empty court leaves no trace).</td></tr>
+    <tr><td><b>"Finished" fails, winner saved</b></td>
+      <td>Game 7 still shows as playing everywhere, but the leaderboard already counts Team 1's win. If Aian taps again and picks
+      a different winner, the first winner stays and he gets a confusing "result not saved" message.</td>
+      <td class="yes">0 of ~560 games</td></tr>
+    <tr><td><b>Two moderators tap the same game</b> (Sim taps "finish, no winner", Aian taps "Team 2" a second later)</td>
+      <td>Sim's finish wins, but Aian's winner is still saved. Team 2 gets a win nobody agreed on.</td>
+      <td>Can't tell apart from a normal win</td></tr>
+    <tr><td><b>Live tab (admin screen) finish: winner save fails</b></td>
+      <td>Game finishes with <em>no winner and no error message</em>. The code ignores that failure on the Live tab
+      (<code>useAdminActions.ts:114</code>); the court screen does show an error.</td>
+      <td>5 finished games with no winner in 3 sessions. Could be on purpose, can't tell.</td></tr>
+    <tr><td><b>Moderator's phone clock is off</b> (say 2 minutes fast)</td>
+      <td>Every phone's court timer for that game is 2 minutes off, and the saved game length is wrong.</td>
+      <td>14 games under 1 min, 7 over 1 h (some are mistaken taps, not clocks)</td></tr>
+    <tr><td><b>Finish Session while a game is on court</b></td>
+      <td>The game stays "playing" forever inside a finished session.</td>
+      <td class="no">4 games: Long Weekend Palo (Jun 14), Xmas Party (Nov 22)</td></tr>
+  </table></div>
+  <p class="lede">Measured with a read-only query on production, 2026-12-12. The honest summary: in ~560 games the bad cases
+  have <b>rarely or never</b> happened. This decision is about closing gaps before a busy session finds them, plus making each
+  finish faster and lighter for every phone.</p>
+
+  <h2>Options</h2>
+  <div class="grid">
+    <div class="opt">
+      <h3>A. Keep as is</h3>
+      <div class="flow">phone → finish   ┐
+phone → winner   ┘ then
+phone → next game</div>
+      <div class="lbl">Pros</div>
+      <ul><li>No work, no database change.</li></ul>
+      <div class="lbl">Cons</div>
+      <ul><li>Every gap in the table above stays open.</li>
+        <li>Live tab still loses a winner silently on a failed save.</li>
+        <li>2–3 reloads per phone per finished game.</li></ul>
+      <div class="lbl">Reversibility</div><p>n/a</p>
+    </div>
+    <div class="opt">
+      <h3>B. Guard rails only</h3>
+      <div class="flow">phone → finish   ┐  database refuses a winner
+phone → winner   ┘  unless the game is on court
+phone → next game   database stamps start time</div>
+      <div class="lbl">Pros</div>
+      <ul><li>Small migration; screens barely change.</li>
+        <li>Stops "winner on a game that isn't on court" and fixes timers (server clock).</li></ul>
+      <div class="lbl">Cons</div>
+      <ul><li>Still three requests: a dropped signal can still leave Court 1 empty.</li>
+        <li>Still 2–3 reloads per phone per finish.</li>
+        <li>The two finish screens keep separate code that already behaves differently.</li></ul>
+      <div class="lbl">Reversibility</div><p>Easy: drop the rule and the trigger.</p>
+    </div>
+    <div class="opt rec">
+      <span class="tag">Recommended</span>
+      <h3>C. One "finish game" step in the database</h3>
+      <div class="flow">phone → finish_match(game 7, "Team 1", Court 1)
+          database, all or nothing:
+            finish 7 + save winner + start 9
+            (server clock)</div>
+      <div class="lbl">Pros</div>
+      <ul><li>Either all three happen or none do: no empty court, no win on an unfinished game.</li>
+        <li>Safe to tap twice: the second tap is told "already finished, Team 1 won" instead of saving a second opinion.</li>
+        <li>One request instead of 2–3 on mobile data, so the moderator's tap feels quicker.</li>
+        <li><s>One "changed" message → each phone reloads once instead of 2–3 times.</s> <b>Correction (load test 2026-12-12):</b> not seen — requests per finished game were the same (225 vs 226), because the test admin's three writes already landed inside the phones' 0.3–1 s coalescing window. With a slow mobile admin phone the gain may exist; unverified.</li>
+        <li>Court screen and Live tab share one path, so they stop behaving differently.</li></ul>
+      <div class="lbl">Cons</div>
+      <ul><li>New database function (migration 103) on dev, then production (you run or approve it).</li>
+        <li>Phones still running the old app keep using the old 3-request path until they reload. Both work at once, so this is safe.</li></ul>
+      <div class="lbl">Reversibility</div><p>Easy: screens go back to the old requests (kept working); the function can stay or be dropped.</p>
+    </div>
+  </div>
+
+  <h2>What each option touches</h2>
+  <div class="wrap"><table>
+    <tr><th></th><th>A</th><th>B</th><th>C</th></tr>
+    <tr><td>Database</td><td>nothing</td><td>insert rule on <code>match_results</code>; trigger sets <code>started_at</code></td>
+      <td>new function <code>finish_match</code> (+ same start-time trigger); Data API schema refresh</td></tr>
+    <tr><td>App files</td><td>none</td><td><code>CourtCard.tsx</code>, <code>useAdminActions.ts</code> (error handling)</td>
+      <td><code>CourtCard.tsx</code>, <code>useAdminActions.ts</code>, <code>matchResults.ts</code> (both screens call the function)</td></tr>
+    <tr><td>Leaderboards, stats, cheers</td><td colspan="3">unchanged: same rows in <code>matches</code> and <code>match_results</code>, same triggers</td></tr>
+    <tr><td>Live board / players</td><td>2–3 reloads per finish</td><td>2–3 reloads per finish</td><td>1 reload per finish</td></tr>
+    <tr><td>Tests</td><td>none</td><td>rule + trigger SQL tests on dev</td><td>function SQL tests on dev (double tap, two moderators, empty queue, split score) + screen tests</td></tr>
+  </table></div>
+
+  <div class="callout"><strong>Separate, smaller question:</strong> should Finish Session also close games still on court (mark them
+  finished with no winner)? That would have prevented the 4 stuck games. It fits with option B or C.</div>
+</main>
+</body>
+</html>

@@ -332,7 +332,7 @@ function ScheduleTab({
   registrationOpensAt: string | null
   onRegister: () => void
 }) {
-  const { matches, playerDisplayName, playerAvatarUrl, sessionMatchTotal, sessionMatchPlayed, sessionName, sessionDate, sessionVenue, sessionTime, sessionDuration, sessionId: resolvedId, isLoading, refresh } = usePlayerSchedule(nameSlug, sessionId)
+  const { matches, playerDisplayName, playerAvatarUrl, sessionMatchTotal, sessionMatchPlayed, sessionName, sessionDate, sessionVenue, sessionTime, sessionDuration, sessionId: resolvedId, isLoading, loadFailed, refresh } = usePlayerSchedule(nameSlug, sessionId)
   const { courts, isLoading: courtsLoading, isClosed: courtsClosed, refresh: refreshCourts } = useCourtState(resolvedId || undefined)
   // Courts and the personal schedule are two reads; a realtime ping has to
   // refresh both or the strip goes stale while your own card updates.
@@ -607,6 +607,12 @@ function ScheduleTab({
           ? Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="h-[86px] rounded-xl bg-muted animate-pulse" />
             ))
+          : loadFailed && matches.length === 0
+          ? (
+              <p role="alert" className="py-6 text-center text-sm text-muted-foreground">
+                Couldn&apos;t load your games. Retrying…
+              </p>
+            )
           : matches.length === 0
           ? (
               <NoScheduleYet

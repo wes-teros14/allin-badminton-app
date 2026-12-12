@@ -9,8 +9,31 @@ export type ConnectionStatus = 'connected' | 'reconnecting' | 'disconnected'
 export const POLL_CONNECTED_MS = 30_000
 export const POLL_FALLBACK_MS = 5_000
 
+/** The base safety-poll interval: the first poll after the channel drops comes after POLL_FALLBACK_MS. */
 export function pollIntervalFor(status: ConnectionStatus): number {
   return status === 'connected' ? POLL_CONNECTED_MS : POLL_FALLBACK_MS
+}
+
+/**
+ * ±20% on every safety poll, so phones that lost the channel at the same moment do not poll in step.
+ */
+export const POLL_JITTER = 0.2
+
+/**
+ * Delay before the next safety poll. While the channel is down the polls back off 5/10/20/30 s
+ * (`pollsWhileDown` = polls already made since it was last connected): a Realtime outage must not turn
+ * every phone in the hall into a fixed 5 s poller, which is the Oct 4 2026 load pattern.
+ */
+export function pollDelayFor(
+  status: ConnectionStatus,
+  pollsWhileDown = 0,
+  random: () => number = Math.random,
+): number {
+  const n = Math.max(0, Math.trunc(pollsWhileDown) || 0)
+  const base = status === 'connected'
+    ? pollIntervalFor(status)
+    : Math.min(pollIntervalFor(status) * 2 ** n, POLL_CONNECTED_MS)
+  return Math.round(base * (1 - POLL_JITTER + 2 * POLL_JITTER * random()))
 }
 
 /**

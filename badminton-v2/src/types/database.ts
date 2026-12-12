@@ -881,6 +881,8 @@ export type Database = {
       reverse_session_stats: { Args: { p_session_id: string }; Returns: string }
       unfinish_match: { Args: { p_match_id: string }; Returns: string }
       admin_set_match_result: { Args: { p_match_id: string; p_outcome: string }; Returns: undefined }
+      // Migration 103: finish a game, record its result and start the next one, in one transaction.
+      finish_match: { Args: { p_match_id: string; p_outcome: string; p_promote?: boolean }; Returns: Json }
       // Migration 101: levels, emails and paid status are not readable as columns by the app roles.
       admin_profiles: { Args: Record<string, never>; Returns: Database["public"]["Tables"]["profiles"]["Row"][] }
       admin_session_levels: {

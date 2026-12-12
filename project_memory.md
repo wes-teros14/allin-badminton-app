@@ -1,6 +1,6 @@
 # Project Memory — All-In Badminton
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
 
 Durable knowledge only. Transient status lives in `handoff.md`.
 
@@ -159,11 +159,20 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   - The tables are still in the `supabase_realtime` publication. Removing them is an optional later
     step.
 - **Polling policy (since 2026-10-04):** a poll beside a live channel is only a safety net.
-  `useRealtime({ onPoll })` polls every 30 s while connected and every 5 s while not
-  (`lib/realtimePolicy.ts`). Changes are coalesced (300 ms + ≤700 ms jitter). Failed reloads retry at
-  5/10/20/30 s. Don't add a fixed short interval anywhere.
-- **Load test:** `scripts/loadtest/session-sim.mjs` runs N phones on DEV in `--mode changes|broadcast`.
-  It refuses to run against anything but DEV, and it restores the session afterwards.
+  `useRealtime({ onPoll })` polls every 30 s while connected; while not, 5/10/20/30 s back-off (count survives
+  the disconnected↔reconnecting flips), all ±20% jitter (`pollDelayFor`, since 2026-12-12; was a flat 5 s).
+  Changes are coalesced (300 ms + ≤700 ms jitter). Failed reloads retry at 5/10/20/30 s; Neon reconnects back off
+  5/10/20/30 s ±20%. Every live listener goes through `createCoalescedRunner` (cheers, roster too). A failed reload
+  keeps the last good data; a failed first load shows an error, never the empty state. Don't add a fixed short
+  interval anywhere.
+- **Load test (Neon):** `scripts/loadtest/session-sim-neon.mjs` on a throwaway branch of `dev` (recipe 2026-12-12:
+  `neon branches create --parent dev --expires-at …`; ES256 test key in a `public_read` bucket on that branch as its
+  JWKS; `neon data-api create … --skip-auth-schema`; `neon realtime enable`; `neon env pull --service realtime
+  --service postgres --file <scratch>` for the secret; delete the branch after). Phones follow the real screens;
+  `--client current|fixed`, `--admin legacy|finish_match`. Results (git-ignored) in `scripts/loadtest/results/`.
+  2026-12-12 baseline → after (20 phones, 15 min): 289 → 225 phone requests per finished game, 9.6 → 6.8 MB, 0 errors,
+  340/340 updates. Don't run Neon admin ops (schema refresh, Data API changes) during a run: a 1-min stall at 10:27
+  coincided with one. The older `session-sim.mjs` is the Supabase-era version.
 - **Monitoring:** Supabase Observability → Custom reports → "Session health". It has the memory, CPU,
   Realtime-connection and request charts, plus the SQL snippet "Session health score". The snippet
   must use `extensions.pg_stat_statements`, schema-qualified, or it fails inside a report.
@@ -1040,6 +1049,23 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 
 ## Decisions made, and alternatives rejected
 
+- **Finishing a game is one database call (owner, 2026-12-12, option C).** `finish_match(match, outcome, promote)`
+  (migration 103) marks the game complete, records the result and starts the queue head on the freed court in one
+  transaction, admin/moderator only; a second tap returns `finished: false` with what is recorded. Trigger
+  `matches_server_times` stamps `started_at` / `duration_seconds` with the server clock for every writer (old app too).
+  Why: separate client writes could leave a court empty on a dropped signal, save a winner on a game another device
+  finished, and the Live tab ignored a failed winner save; one transaction also means one live-message burst (one
+  refetch per phone). Rejected: keep as is; guard rails only (still 3 requests). Visual:
+  `docs/visual/decisions/decision-atomic-game-finish.html`. Migration 103 on dev + production 2026-12-12.
+- **Finish Session sends games still on court back to the queue (owner, 2026-12-12, option B).** Trigger
+  `sessions_clear_courts_on_complete` (migration 104, dev + production): no result, no stats, no cheers owed. Rejected:
+  finishing them with no winner, because a finished game makes its 4 players owe cheers for a game that usually never
+  happened.
+- **The second load when a session page opens stays (owner, 2026-12-12, option A).** `useRealtime` reloads on the first
+  connect because the Neon live query's first result is a baseline that swallows writes made while subscribing; it costs
+  ~5 requests per page open (≤ ~5% of session traffic). Rejected: load only after connecting (slower first screen,
+  0.7–5 s); time-stamped live messages (seal Function + client change for ~5%). Visual:
+  `docs/visual/decisions/decision-first-connect-catch-up.html`.
 - **Award notifications come from a server function (owner, 2026-12-05).** "New award: <badge>!" fires when a
   player newly holds a profile badge (`badgesFor`, all 11: 4 award + 7 cheer), once per season per badge.
   Neon Function `awards`, woken by Finish Session (best-effort ping) and a daily 03:00 Manila trigger (Neon

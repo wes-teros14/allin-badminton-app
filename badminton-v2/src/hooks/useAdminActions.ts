@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
-import { completedMatchUpdate, playingMatchUpdate, queuedMatchUpdate } from '@/utils/matchTiming'
+import { playingMatchUpdate, queuedMatchUpdate } from '@/utils/matchTiming'
 import type { AdminMatchDisplay } from './useAdminSession'
-import { submitSplitResult, type SplitOutcome } from '@/lib/matchResults'
+import { finishMatch, finishOutcomeFor, type SplitOutcome } from '@/lib/matchResults'
 import { validateMatchPlayers } from '@/lib/matchPlayers'
 import { courtWriteMessage } from '@/lib/courtGuard'
 
@@ -87,58 +87,17 @@ export function useAdminActions(onDone: () => void) {
     }
   }
 
-  async function markDone(
-    matchId: string,
-    courtNumber: number,
-    sessionId: string,
-    winningPairIndex?: 1 | 2,
-    startedAt?: string | null,
-    splitOutcome?: SplitOutcome,
-  ) {
+  /**
+   * Finish a game, record its result and start the queue head on the freed court — one database call
+   * (finish_match, migration 103). This used to be up to four requests and ignored a failed winner save,
+   * leaving the game finished with no winner and no error.
+   */
+  async function markDone(matchId: string, winningPairIndex?: 1 | 2, splitOutcome?: SplitOutcome) {
     setIsSaving(true)
     try {
-      const { data: completed, error: e1 } = await supabase
-        .from('matches')
-        .update(completedMatchUpdate(startedAt ?? null) as never)
-        .eq('id', matchId)
-        .eq('status', 'playing')
-        .select('id')
-
-      if (e1) { toast.error(e1.message); return }
-      if (!completed || completed.length === 0) return
-
-      if (splitOutcome) {
-        const { error: eResult } = await submitSplitResult(matchId, splitOutcome)
-        if (eResult) { toast.error(String(eResult)); return }
-      } else if (winningPairIndex) {
-        await supabase.from('match_results').insert({
-          match_id: matchId,
-          winning_pair_index: winningPairIndex,
-          game_number: 1,
-        })
-      }
-
-      const { data: nextMatch, error: e2 } = await supabase
-        .from('matches')
-        .select('id')
-        .eq('session_id', sessionId)
-        .eq('status', 'queued')
-        .order('queue_position')
-        .limit(1)
-        .maybeSingle()
-
-      if (e2) { toast.error(e2.message); return }
-
-      if (nextMatch) {
-        // Guarded like the court screen's promote: only a game still queued moves, and the database
-        // refuses a court that another device filled first (migration 098).
-        const { error: e3 } = await supabase
-          .from('matches')
-          .update(playingMatchUpdate(courtNumber))
-          .eq('id', (nextMatch as { id: string }).id)
-          .eq('status', 'queued')
-        if (e3) { toast.error(courtWriteMessage(e3, courtNumber)); onDone(); return }
-      }
+      const { data: result, error } = await finishMatch(matchId, finishOutcomeFor(winningPairIndex, splitOutcome))
+      if (error || !result) { toast.error(error?.message ?? 'Could not finish the game'); return }
+      if (!result.finished) toast.info('That game was already finished')
       onDone()
     } finally {
       setIsSaving(false)

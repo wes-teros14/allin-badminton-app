@@ -2,7 +2,7 @@ import { useEffect, useRef, useCallback } from 'react'
 import {
   coalesceDelay,
   createCoalescedRunner,
-  pollIntervalFor,
+  pollDelayFor,
   type ConnectionStatus,
 } from '@/lib/realtimePolicy'
 import { sessionTopic } from '@/lib/liveChannel'
@@ -15,8 +15,8 @@ interface UseRealtimeResult {
 
 interface UseRealtimeOptions {
   /**
-   * Safety-net poll (see pollIntervalFor): every 30 s while the channel is
-   * subscribed, every 5 s while it is not. Also fires when the tab becomes
+   * Safety-net poll (see pollDelayFor): every 30 s while the channel is
+   * subscribed; while it is not, 5/10/20/30 s back-off. All ±20% jitter. Also fires when the tab becomes
    * visible again, so a phone waking from sleep catches up at once. Omit to
    * disable polling.
    */
@@ -73,17 +73,32 @@ export function useRealtime(
     previousStatusRef.current = status
   }, [sessionId, status])
 
+  // Polls made since the channel was last connected. A ref, not effect state: while Realtime is down the
+  // status flips between 'disconnected' and 'reconnecting' on every retry, and the back-off must survive that.
+  const pollsWhileDownRef = useRef(0)
+  useEffect(() => {
+    if (status === 'connected') pollsWhileDownRef.current = 0
+  }, [status])
+
   useEffect(() => {
     if (!sessionId || !hasPoll) return
 
     const poll = () => {
       if (document.visibilityState === 'visible') onPollRef.current?.()
     }
-    const intervalId = window.setInterval(poll, pollIntervalFor(status))
+    let timerId: number | undefined
+    const scheduleNext = () => {
+      timerId = window.setTimeout(() => {
+        poll()
+        if (status !== 'connected') pollsWhileDownRef.current += 1
+        scheduleNext()
+      }, pollDelayFor(status, pollsWhileDownRef.current))
+    }
+    scheduleNext()
     document.addEventListener('visibilitychange', poll)
 
     return () => {
-      window.clearInterval(intervalId)
+      window.clearTimeout(timerId)
       document.removeEventListener('visibilitychange', poll)
     }
   }, [sessionId, hasPoll, status])

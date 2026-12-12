@@ -120,3 +120,36 @@ export async function submitSplitResult(
   const { error } = await supabase.from('match_results').insert(rows)
   return { error }
 }
+
+/** What a court screen records when it finishes a game (migration 103, finish_match). */
+export type FinishOutcome = 'none' | 'team1' | 'team2' | SplitOutcome
+
+export function finishOutcomeFor(winningPairIndex?: 1 | 2 | null, splitOutcome?: SplitOutcome): FinishOutcome {
+  if (splitOutcome) return splitOutcome
+  if (winningPairIndex === 1) return 'team1'
+  if (winningPairIndex === 2) return 'team2'
+  return 'none'
+}
+
+export interface FinishMatchResult {
+  /** False when the game was no longer playing (another device finished it first); nothing changed. */
+  finished: boolean
+  status: string
+  /** What is recorded for the game now, whoever recorded it. */
+  results: { winning_pair_index: number; game_number: number }[]
+  /** The queued game started on the freed court, if any. */
+  promoted_match_id: string | null
+}
+
+/**
+ * Finish a game in one database transaction: mark it complete, record the result and start the queue head
+ * on the freed court (migration 103). All or nothing, timed by the server clock, and safe to call twice.
+ */
+export async function finishMatch(
+  matchId: string,
+  outcome: FinishOutcome,
+  promote = true,
+): Promise<{ data: FinishMatchResult | null; error: { message: string } | null }> {
+  const { data, error } = await supabase.rpc('finish_match', { p_match_id: matchId, p_outcome: outcome, p_promote: promote })
+  return { data: (data as FinishMatchResult | null) ?? null, error }
+}

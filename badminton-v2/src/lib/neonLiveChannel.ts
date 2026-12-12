@@ -17,8 +17,9 @@ import type { LiveListener, LiveMessage, LiveStatusListener } from '@/lib/liveCh
  *    compared with the baseline, so rows that landed meanwhile are still
  *    delivered — within the 10-minute purge window.
  *  - Each pass is renewed RENEW_LEAD_MS before it expires. Failures back off
- *    5/10/20/30 s: every phone in the hall runs this, so a flat short retry
- *    would be the Oct 4 2026 load pattern.
+ *    5/10/20/30 s ±20%: every phone in the hall runs this, so a flat short retry
+ *    would be the Oct 4 2026 load pattern, and without the jitter phones that
+ *    dropped together (a Realtime blip) would all retry in the same second.
  *  - A tab hidden for HIDDEN_GRACE_MS closes its subscriptions, so the database
  *    can sleep (subscribing wakes it). Coming back reopens them and reports
  *    reconnecting → connected, which triggers the screens' catch-up refetch.
@@ -27,6 +28,7 @@ import type { LiveListener, LiveMessage, LiveStatusListener } from '@/lib/liveCh
 export const RENEW_LEAD_MS = 15_000
 export const HIDDEN_GRACE_MS = 60_000
 const BACKOFF_MS = [5_000, 10_000, 20_000, 30_000] as const
+export const BACKOFF_JITTER = 0.2
 
 /** What the seal Function returns: an opaque, 60-second subscription capability. */
 export interface SealedPass {
@@ -57,6 +59,8 @@ export interface NeonLiveDeps {
   /** Fetches a pass for `topic` from the seal Function; throws when refused or unreachable. */
   seal: (topic: string) => Promise<SealedPass>
   now?: () => number
+  /** 0..1, for the back-off jitter. */
+  random?: () => number
   visibility?: { isVisible(): boolean; onChange(listener: () => void): () => void }
 }
 
@@ -76,6 +80,7 @@ interface Entry {
 
 export function createNeonLiveRegistry(deps: NeonLiveDeps) {
   const now = deps.now ?? Date.now
+  const random = deps.random ?? Math.random
   const visibility = deps.visibility ?? browserVisibility()
   const entries = new Map<string, Entry>()
   let clientPromise: Promise<NeonRealtimeClientLike> | null = null
@@ -129,9 +134,9 @@ export function createNeonLiveRegistry(deps: NeonLiveDeps) {
   }
 
   function backoff(entry: Entry): number {
-    const delay = BACKOFF_MS[Math.min(entry.failures, BACKOFF_MS.length - 1)]
+    const base = BACKOFF_MS[Math.min(entry.failures, BACKOFF_MS.length - 1)]
     entry.failures++
-    return delay
+    return Math.round(base * (1 - BACKOFF_JITTER + 2 * BACKOFF_JITTER * random()))
   }
 
   function fail(entry: Entry) {
