@@ -44,9 +44,8 @@ interface UseCourtStateResult {
   splitMatchScoring: boolean
   /**
    * True while a reload is in flight, i.e. the queue on screen may already be
-   * out of date. `CourtCard` uses this to decide whether it may trust
-   * `data.next` or must re-read the queue head from the server before
-   * promoting. See the comment on that fallback in `CourtCard.handleFinish`.
+   * out of date. (CourtCard used it to pick which game to promote; since
+   * migration 103 the database picks the queue head itself.)
    */
   isReloading: boolean
   /**

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router'
 import { ChevronLeft } from 'lucide-react'
 import { TurnBanner } from '@/components/TurnBanner'
@@ -17,6 +17,7 @@ import { formatElapsed } from '@/utils/matchTiming'
 import { useSessionReceipts } from '@/hooks/useSessionReceipts'
 import { derivePaymentState } from '@/lib/paymentState'
 import { getMatchOutcome, type MatchOutcome } from '@/lib/matchResults'
+import { retryDelayAfterFailures } from '@/lib/realtimePolicy'
 import {
   BoardHeader,
   MatchBoard,
@@ -211,6 +212,9 @@ export function AllMatchesView({ sessionId, embedded = false }: { sessionId: str
   const [registration, setRegistration] = useState<{ paid: boolean | null; exempt: boolean | null; playerId: string } | null>(null)
   const [yourGameCount, setYourGameCount] = useState<number | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
+  /** The session whose games are on screen (null until one loads). */
+  const [boardSession, setBoardSession] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
   const [now, setNow] = useState(() => Date.now())
 
@@ -230,35 +234,42 @@ export function AllMatchesView({ sessionId, embedded = false }: { sessionId: str
     return () => clearInterval(id)
   }, [matches])
 
+  // Which session the board on screen belongs to. A live update reloads in the background: the skeleton is
+  // for the first load of a session only, or every recorded game flashed the whole list to grey.
+  const loadedSessionRef = useRef<string | null>(null)
+  const failuresRef = useRef(0)
+
   useEffect(() => {
     let cancelled = false
-    setIsLoading(true)
+    let retryTimer: ReturnType<typeof setTimeout> | undefined
+    const firstLoad = loadedSessionRef.current !== sessionId
+    if (firstLoad) setIsLoading(true)
+
     async function load() {
-      const { data: sess } = await supabase
+      const { data: sess, error: sessError } = await supabase
         .from('sessions').select('name, date, status, venue, price, court_count').eq('id', sessionId).maybeSingle()
+      if (sessError) throw sessError
       if (cancelled) return
-      if (sess) setSession(sess as SessionMeta)
 
       // The signed-in player's own registration drives the payment banner. An
       // admin who is not registered simply gets no banner.
+      let regRow: { paid: boolean | null; payment_exempt: boolean | null } | null = null
       if (user) {
         // Own paid/exempt status via my_registrations (not readable as columns since migration 101).
-        const { data: regs } = await supabase.rpc('my_registrations', { p_session_id: sessionId })
-        if (cancelled) return
-        const regRow = regs?.[0] ?? null
-        setRegistration(regRow ? { paid: regRow.paid, exempt: regRow.payment_exempt, playerId: user.id } : null)
-      } else {
-        setRegistration(null)
+        const { data: regs, error: regError } = await supabase.rpc('my_registrations', { p_session_id: sessionId })
+        if (regError) throw regError
+        regRow = regs?.[0] ?? null
       }
+      if (cancelled) return
 
-      const { data: rows } = await supabase
+      const { data: rows, error: matchesError } = await supabase
         .from('matches')
         .select('id, queue_position, status, court_number, started_at, team1_player1_id, team1_player2_id, team2_player1_id, team2_player2_id')
         .eq('session_id', sessionId)
         .order('queue_position')
-      if (cancelled || !rows) { setMatches([]); setIsLoading(false); return }
-
-      const matchRows = rows as Array<{
+      if (matchesError) throw matchesError
+      if (cancelled) return
+      const matchRows = (rows ?? []) as Array<{
         id: string; queue_position: number; status: string
         court_number: number | null; started_at: string | null
         team1_player1_id: string; team1_player2_id: string
@@ -268,37 +279,42 @@ export function AllMatchesView({ sessionId, embedded = false }: { sessionId: str
       // How each finished game ended, counting every row: one game each is a
       // draw, not a win for whoever took game 1.
       const outcomeByMatch = new Map<string, MatchOutcome>()
-      if (matchRows.length > 0) {
-        const { data: results } = await supabase
-          .from('match_results').select('match_id, winning_pair_index, game_number')
-          .in('match_id', matchRows.map((m) => m.id))
-        if (cancelled) return
-        const grouped = new Map<string, Array<{ winning_pair_index: number; game_number: number | null }>>()
-        for (const r of (results ?? []) as Array<{ match_id: string; winning_pair_index: number; game_number: number | null }>) {
-          const list = grouped.get(r.match_id) ?? []
-          list.push({ winning_pair_index: r.winning_pair_index, game_number: r.game_number })
-          grouped.set(r.match_id, list)
-        }
-        for (const [matchId, list] of grouped) {
-          const outcome = getMatchOutcome(list)
-          if (outcome) outcomeByMatch.set(matchId, outcome)
-        }
+      const allIds = [...new Set(matchRows.flatMap((m) => [m.team1_player1_id, m.team1_player2_id, m.team2_player1_id, m.team2_player2_id]))]
+      const [resultsRes, profilesRes] = await Promise.all([
+        matchRows.length > 0
+          ? supabase.from('match_results').select('match_id, winning_pair_index, game_number').in('match_id', matchRows.map((m) => m.id))
+          : Promise.resolve({ data: [], error: null }),
+        allIds.length > 0
+          ? supabase.from('profiles').select('id, name_slug, nickname, avatar_url').in('id', allIds)
+          : Promise.resolve({ data: [], error: null }),
+      ])
+      if (resultsRes.error) throw resultsRes.error
+      if (profilesRes.error) throw profilesRes.error
+      if (cancelled) return
+
+      const grouped = new Map<string, Array<{ winning_pair_index: number; game_number: number | null }>>()
+      for (const r of (resultsRes.data ?? []) as Array<{ match_id: string; winning_pair_index: number; game_number: number | null }>) {
+        const list = grouped.get(r.match_id) ?? []
+        list.push({ winning_pair_index: r.winning_pair_index, game_number: r.game_number })
+        grouped.set(r.match_id, list)
+      }
+      for (const [matchId, list] of grouped) {
+        const outcome = getMatchOutcome(list)
+        if (outcome) outcomeByMatch.set(matchId, outcome)
       }
 
-      const allIds = [...new Set(matchRows.flatMap((m) => [m.team1_player1_id, m.team1_player2_id, m.team2_player1_id, m.team2_player2_id]))]
-      const { data: profiles } = await supabase.from('profiles').select('id, name_slug, nickname, avatar_url').in('id', allIds)
-      if (cancelled) return
       type ProfileRow = { id: string; name_slug: string; nickname: string | null; avatar_url: string | null }
-      const profileRows = (profiles ?? []) as ProfileRow[]
+      const profileRows = (profilesRes.data ?? []) as ProfileRow[]
       const nameMap = new Map(profileRows.map((p) => [p.id, formatDisplayName(p.nickname, p.name_slug)]))
       const avatarMap = new Map(profileRows.map((p) => [p.id, p.avatar_url]))
       const player = (id: string): BoardPlayer => ({ name: nameMap.get(id) ?? '?', avatarUrl: avatarMap.get(id) ?? null })
 
+      if (sess) setSession(sess as SessionMeta)
+      setRegistration(user && regRow ? { paid: regRow.paid, exempt: regRow.payment_exempt, playerId: user.id } : null)
       setPlayerNames([...nameMap.values()].sort((a, b) => a.localeCompare(b)))
       setYourGameCount(
         user ? matchRows.filter((m) => [m.team1_player1_id, m.team1_player2_id, m.team2_player1_id, m.team2_player2_id].includes(user.id)).length : null,
       )
-
       setMatches(matchRows.map((m) => ({
         id: m.id,
         gameNumber: m.queue_position,
@@ -309,11 +325,31 @@ export function AllMatchesView({ sessionId, embedded = false }: { sessionId: str
         team1: [player(m.team1_player1_id), player(m.team1_player2_id)],
         team2: [player(m.team2_player1_id), player(m.team2_player2_id)],
       })))
-      setIsLoading(false)
     }
+
+    // A failed reload keeps the last good board (an error is not "no games") and retries with back-off.
     load()
-    return () => { cancelled = true }
-  }, [sessionId, tick, user])
+      .then(() => {
+        if (cancelled) return
+        loadedSessionRef.current = sessionId
+        setBoardSession(sessionId)
+        failuresRef.current = 0
+        setLoadFailed(false)
+        setIsLoading(false)
+      })
+      .catch((error) => {
+        console.error('Failed to load the session board', error)
+        if (cancelled) return
+        failuresRef.current += 1
+        setLoadFailed(true)
+        if (loadedSessionRef.current !== sessionId) setIsLoading(false)
+        retryTimer = setTimeout(refresh, retryDelayAfterFailures(failuresRef.current))
+      })
+    return () => {
+      cancelled = true
+      clearTimeout(retryTimer)
+    }
+  }, [sessionId, tick, user, refresh])
 
   const visible = selectedPlayer
     ? matches.filter((m) => [...m.team1, ...m.team2].some((p) => p.name === selectedPlayer))
@@ -389,6 +425,10 @@ export function AllMatchesView({ sessionId, embedded = false }: { sessionId: str
               <div key={i} className="h-16 bg-muted rounded-xl animate-pulse" />
             ))}
           </div>
+        ) : loadFailed && boardSession !== sessionId ? (
+          <p role="alert" className="mt-8 text-center text-sm text-muted-foreground">
+            Couldn&apos;t load the games. Retrying…
+          </p>
         ) : matches.length === 0 ? (
           <NoScheduleYet
             paymentState={paymentState}
@@ -404,7 +444,7 @@ export function AllMatchesView({ sessionId, embedded = false }: { sessionId: str
 }
 
 function ScheduleView({ nameSlug, sessionId: sessionIdParam }: { nameSlug: string; sessionId?: string }) {
-  const { matches, playerDisplayName, playerAvatarUrl, sessionMatchTotal, sessionMatchPlayed, sessionName, sessionDate, sessionVenue, sessionTime, sessionDuration, sessionId, sessionStatus, isLoading, notFound, refresh } = usePlayerSchedule(nameSlug, sessionIdParam)
+  const { matches, playerDisplayName, playerAvatarUrl, sessionMatchTotal, sessionMatchPlayed, sessionName, sessionDate, sessionVenue, sessionTime, sessionDuration, sessionId, sessionStatus, isLoading, notFound, loadFailed, refresh } = usePlayerSchedule(nameSlug, sessionIdParam)
   const {
     courts,
     isLoading: courtsLoading,
@@ -487,6 +527,12 @@ function ScheduleView({ nameSlug, sessionId: sessionIdParam }: { nameSlug: strin
           ? Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="h-[86px] rounded-xl bg-muted animate-pulse" />
             ))
+          : loadFailed && matches.length === 0
+          ? (
+              <p role="alert" className="py-6 text-center text-sm text-muted-foreground">
+                Couldn&apos;t load your games. Retrying…
+              </p>
+            )
           : matches.map((m, i) => (
               // Your live game is already a full card in the court strip above,
               // so rendering it again here just duplicates a court.

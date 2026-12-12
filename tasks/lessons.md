@@ -911,3 +911,47 @@ guards, and `replace` navigations. "The URL lacks a param" is evidence, not a co
 - **Symptom:** Nov 22 Xmas Party was under Past Sessions on the Admin page (36) but missing from the owner's Sessions page (33).
 - **Root cause:** `usePlayerSessions` loads only sessions the viewer registered for, plus open/closed-for-registration ones. Staff who run a night without playing never see it there. I first misdiagnosed it as an unclosed session (`closed_at` null).
 - **Fix:** `usePlayerSessions(playerId, { allSessions })`; `MySessionsView` passes `allSessions: isAdmin` (admin + moderator, same as AdminRoute). Loads every session except `setup` drafts, which this page would otherwise file under Past.
+
+## 2026-12-12 — Live-session audit: All Games tab flashed grey on every update
+- **Symptom:** the All Games list (`AllMatchesView`, also the session page's All games tab) turned into grey skeleton rows on every live message, i.e. after every recorded game.
+- **Root cause:** the load effect called `setIsLoading(true)` on every `tick`, not only on the first load of a session.
+- **Fix:** skeleton only until a session's first load succeeds (`loadedSessionRef`); later reloads run in the background. Verified on dev: a live update reloads with 0 skeleton frames.
+
+## 2026-12-12 — Live-session audit: a failed refetch emptied the player's games
+- **Symptom:** (from code) one timed-out request during a session made "Your games" / All Games show no games or "no schedule yet".
+- **Root cause:** `usePlayerSchedule` and `AllMatchesView` read `data ?? []` without checking `error`, so a failed read replaced the list with an empty one — the bug class `useCourtState` already fixed.
+- **Fix:** every read checks `error` and throws; a failed reload keeps the last good data and retries with `retryDelayAfterFailures` (5/10/20/30 s). A failed *first* load shows "Couldn't load your games. Retrying…" instead of the empty state.
+
+## 2026-12-12 — Live-session audit: safety poll was a flat 5 s while Realtime was down
+- **Symptom:** (from code) with the live channel down, every phone on the live board / schedule polled every 5 s with no jitter — the Oct 4 2026 outage pattern.
+- **Root cause:** `pollIntervalFor` returned a fixed 5 s for any non-connected state, and `useRealtime` ran it on `setInterval`.
+- **Fix:** `pollDelayFor` backs off 5/10/20/30 s while down (count kept in a ref, so the disconnected↔reconnecting flips on each retry don't reset it) with ±20% jitter; `useRealtime` uses a `setTimeout` chain.
+
+## 2026-12-12 — Live-session audit: each finished game made every phone re-read its whole cheer history at once
+- **Symptom:** (from code) on every "game complete" message, every signed-in phone immediately re-read the completed games of every session it ever attended plus every cheer the player ever gave, with no coalescing or jitter.
+- **Root cause:** `useMatchCheers` called its full `load()` from the live listener.
+- **Fix:** the live listener is coalesced + jittered and reloads only the live session (its finished games, cheers for the player's own), merged with `mergeSessionRows`; loads are serialized so an older full load cannot overwrite a newer live one. Row building moved to `lib/pendingCheers.ts` (tested).
+
+## 2026-12-12 — Live-session audit: schedule tab sent 7 requests in 5 round trips per update
+- **Symptom:** every live update on a player's Schedule tab cost 7 schedule requests (+2–3 for the courts) one after another; on mobile data that is the slowest screen to catch up.
+- **Root cause:** `usePlayerSchedule` re-resolved the slug, read two head counts and the player's games separately, and re-read names every time.
+- **Fix:** slug resolved once; session + all of the session's games in parallel (counts and own games from the same rows); names via the 60 s `profileCache`; own results in parallel with names. Measured on dev: 5 requests in 2 round trips per update (schedule + courts). Logic in `lib/playerSchedule.ts` (tested).
+
+## 2026-12-12 — Live-session audit: roster reloads were not coalesced
+- **Symptom:** (from code) the admin roster and the generator's player list reloaded once per registration/receipt message, so registration opening or a run of payment confirmations caused a reload per row.
+- **Fix:** both listeners go through `createCoalescedRunner` + `coalesceDelay`.
+
+## 2026-12-12 — Live-session audit: the load-test sim modelled 2 requests per phone update
+- **Symptom:** `session-sim-neon.mjs` reported ~150 req/min for 20 phones; the real player screen sends ~4–5× that per update.
+- **Root cause:** the sim modelled only the court board's refetch (sessions + matches), not the schedule, cheers or the first-connect catch-up; its reset/recycle used an API role that cannot delete `match_results`.
+- **Fix:** phones now follow the real screens (`--client current|fixed`), admin finishes like `CourtCard`, reset/recycle run as the DB owner on the disposable branch.
+
+## 2026-12-12 — Finishing a game was 2–4 separate writes (option C, migration 103)
+- **Symptom:** (from code + prod data) a dropped signal mid-finish could leave a court empty; a winner could be saved on a game another device had finished "no winner"; the Live tab (`useAdminActions.markDone`) ignored a failed winner save, finishing the game with no winner and no error; court timers used the moderator's phone clock. Prod: 0 half-recorded finishes in ~560 games, 4 games left "playing" inside finished sessions.
+- **Root cause:** finish = `matches` update + `match_results` insert (in parallel) + a separate promote, each its own request and transaction; `started_at`/`duration_seconds` came from the client.
+- **Fix:** `finish_match` (one transaction, row lock, idempotent, SKIP LOCKED promote, keeps a result an old-app phone saved first) + `matches_server_times` trigger. CourtCard and the Live tab call it. Dev test `scripts/neon/tests/finish-match.sql` 12/12 PASS (rolled back); browser on dev: one RPC (80 ms), next game on court at 00:00, the three live messages in one transaction. Migration 103 applied to production 2026-12-12 (owner OK; same function bodies as dev by md5; signed-out call refused 403, so the Data API sees it). The trigger already applies to the live (old) app's writes.
+
+## 2026-12-12 — Finish Session left games "playing" for good (migration 104)
+- **Symptom:** production had 4 games still `playing` inside finished sessions (Long Weekend Palo Jun 14, Xmas Party Nov 22).
+- **Root cause:** Finish Session only updates `sessions.status`; nothing touched games on court.
+- **Fix:** trigger `sessions_clear_courts_on_complete` sends them back to the queue when a session becomes complete (owner chose queue over "finished, no winner", which would make players owe cheers). Dev test `scripts/neon/tests/finish-session-courts.sql` 5/5 PASS (rolled back); applied to production 2026-12-12 (same body md5 as dev). The 4 existing rows were sent back to the queue by hand the same day (owner chose that over deleting them); 0 games now `playing` in finished sessions.

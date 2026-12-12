@@ -7,6 +7,8 @@ import {
   PROFILE_COALESCE_MS,
   coalesceDelay,
   createCoalescedRunner,
+  POLL_JITTER,
+  pollDelayFor,
   pollIntervalFor,
   profileRefreshDelay,
   retryDelayAfterFailures,
@@ -18,6 +20,32 @@ describe('pollIntervalFor', () => {
     expect(pollIntervalFor('reconnecting')).toBe(POLL_FALLBACK_MS)
     expect(pollIntervalFor('disconnected')).toBe(POLL_FALLBACK_MS)
     expect(POLL_CONNECTED_MS).toBeGreaterThan(POLL_FALLBACK_MS)
+  })
+})
+
+describe('pollDelayFor', () => {
+  const mid = () => 0.5 // no jitter
+
+  it('polls every 30 s while connected, however many polls ran before', () => {
+    expect(pollDelayFor('connected', 0, mid)).toBe(POLL_CONNECTED_MS)
+    expect(pollDelayFor('connected', 7, mid)).toBe(POLL_CONNECTED_MS)
+  })
+
+  it('backs off 5/10/20/30 s while the channel is down, never past the connected interval', () => {
+    expect([0, 1, 2, 3, 4, 20].map((n) => pollDelayFor('disconnected', n, mid)))
+      .toEqual([5_000, 10_000, 20_000, 30_000, 30_000, 30_000])
+    expect(pollDelayFor('reconnecting', 1, mid)).toBe(10_000)
+  })
+
+  it('spreads phones by ±20%', () => {
+    expect(pollDelayFor('disconnected', 0, () => 0)).toBe(5_000 * (1 - POLL_JITTER))
+    expect(pollDelayFor('disconnected', 0, () => 1)).toBe(5_000 * (1 + POLL_JITTER))
+    expect(pollDelayFor('connected', 0, () => 0)).toBe(POLL_CONNECTED_MS * (1 - POLL_JITTER))
+  })
+
+  it('treats a bad count as the first poll', () => {
+    expect(pollDelayFor('disconnected', -3, mid)).toBe(5_000)
+    expect(pollDelayFor('disconnected', Number.NaN, mid)).toBe(5_000)
   })
 })
 

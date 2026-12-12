@@ -8,7 +8,7 @@ import { useAnnouncer } from '@/hooks/useAnnouncer'
 
 export function LiveBoardView() {
   const { sessionId: sessionIdParam } = useParams<{ sessionId?: string }>()
-  const { courts, sessionId, isLoading, hasSession, isClosed, splitMatchScoring, isReloading, loadFailed, refresh } = useCourtState(sessionIdParam)
+  const { courts, sessionId, isLoading, hasSession, isClosed, splitMatchScoring, loadFailed, refresh } = useCourtState(sessionIdParam)
   const { status } = useRealtime(sessionId, refresh, { onPoll: isClosed ? undefined : refresh })
   // The board keeps its last good data when a reload fails, so it can be out of
   // date without looking it — say so. Realtime's own 'reconnecting' is skipped:
@@ -73,12 +73,10 @@ export function LiveBoardView() {
           {courts.map((court) => (
             <CourtCard
               key={court.courtNumber}
-              courtNumber={court.courtNumber}
               label={court.label}
               data={{ current: court.current, next: court.next }}
               sessionId={sessionId}
               isLoading={isLoading}
-              isReloading={isReloading}
               refresh={refresh}
               splitScoring={splitMatchScoring}
             />

@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { sessionTopic } from '@/lib/liveChannel'
 import { listenLive } from '@/hooks/useLiveChannel'
+import { coalesceDelay, createCoalescedRunner } from '@/lib/realtimePolicy'
 import type { PlayerInput } from '@/lib/matchGenerator'
 import { buildRegisteredPlayers, type ProfileRow, type RegistrationRow } from '@/lib/registeredPlayers'
 
@@ -85,12 +86,15 @@ export function useRegisteredPlayers(sessionId: string | undefined, refreshKey?:
       }
     }
 
+    // Once per burst of registration changes, with jitter across devices.
+    const reload = createCoalescedRunner(() => { void fetchPlayers() }, () => coalesceDelay())
     const stopListening = listenLive(sessionTopic(sessionId), (message) => {
-      if (message.table === 'session_registrations') void fetchPlayers()
+      if (message.table === 'session_registrations') reload.schedule()
     })
 
     return () => {
       isActive = false
+      reload.cancel()
       stopListening()
     }
   }, [sessionId, refreshKey])

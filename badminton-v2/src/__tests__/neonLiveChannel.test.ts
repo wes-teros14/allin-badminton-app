@@ -49,7 +49,7 @@ let sealImpl: (topic: string) => Promise<SealedPass>
 let visible: boolean
 let visibilityListeners: Set<() => void>
 
-function makeRegistry() {
+function makeRegistry(random: () => number = () => 0.5) {
   return createNeonLiveRegistry({
     createClient: async () => {
       const c = { subs: [] as FakeSub[], closed: false }
@@ -62,6 +62,7 @@ function makeRegistry() {
     },
     seal: (topic) => { sealCalls.push(topic); return sealImpl(topic) },
     now: () => now,
+    random, // 0.5 = no jitter: the back-off tests check the base 5/10/20/30 s
     visibility: {
       isVisible: () => visible,
       onChange: (cb) => { visibilityListeners.add(cb); return () => visibilityListeners.delete(cb) },
@@ -255,6 +256,28 @@ describe('neon live registry — failures', () => {
     subs[1].state('error', { retryable: true })
     await vi.advanceTimersByTimeAsync(5_000)
     expect(subs).toHaveLength(3)
+  })
+})
+
+describe('neon live registry — back-off jitter', () => {
+  it('spreads retries ±20% so phones that dropped together do not retry in the same second', async () => {
+    sealImpl = async () => { throw new Error('seal 503') }
+    makeRegistry(() => 0).listen(T, () => {})
+    await flush()
+    expect(sealCalls).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(3_999)
+    expect(sealCalls).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(1)        // 5 s × 0.8
+    expect(sealCalls).toHaveLength(2)
+
+    sealCalls = []
+    subs = []
+    makeRegistry(() => 1).listen('session:late', () => {})
+    await flush()
+    await vi.advanceTimersByTimeAsync(5_999)
+    expect(sealCalls).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(1)        // 5 s × 1.2
+    expect(sealCalls).toHaveLength(2)
   })
 })
 

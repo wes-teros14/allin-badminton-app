@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { sessionTopic } from '@/lib/liveChannel'
 import { listenLive } from '@/hooks/useLiveChannel'
+import { coalesceDelay, createCoalescedRunner } from '@/lib/realtimePolicy'
 import { RECEIPTS_BUCKET } from '@/lib/receipts'
 import { playersWithStaleLevel } from '@/lib/rosterLevels'
 import type { SessionReceipt } from '@/hooks/useSessionReceipts'
@@ -199,9 +200,12 @@ export function useRoster(sessionId: string | undefined, onChange?: () => void):
     if (!sessionId) return
     // Receipts too, so the payment panel reflects a player's upload without a
     // manual refresh.
-    return listenLive(sessionTopic(sessionId), (message) => {
-      if (message.table === 'session_registrations' || message.table === 'session_receipts') fetchRoster()
+    // Once per burst (registration opening, a batch of payment confirmations), with jitter across devices.
+    const reload = createCoalescedRunner(() => { void fetchRoster() }, () => coalesceDelay())
+    const stop = listenLive(sessionTopic(sessionId), (message) => {
+      if (message.table === 'session_registrations' || message.table === 'session_receipts') reload.schedule()
     })
+    return () => { reload.cancel(); stop() }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId])
 

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The second load when a session page opens</title>
+<style>
+  :root {
+    --bg: #faf9f7; --fg: #1d1b19; --muted: #6b655e; --line: #e3ded7; --card: #ffffff;
+    --rec: #1f6f43; --rec-bg: #e9f5ee; --warn: #8a5a00; --warn-bg: #fff6e0; --bad: #9b2c2c;
+    --code-bg: #f1eee9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161514; --fg: #ece8e3; --muted: #a39d95; --line: #34302c; --card: #1f1d1b;
+      --rec: #7fd3a3; --rec-bg: #17291f; --warn: #f0c060; --warn-bg: #2b2416; --bad: #f08a8a;
+      --code-bg: #2a2724;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 26px; line-height: 1.25; margin: 0 0 8px; }
+  h2 { font-size: 18px; margin: 36px 0 12px; }
+  h3 { font-size: 16px; margin: 0 0 4px; }
+  p { margin: 0 0 10px; }
+  code { font: 13px/1.4 ui-monospace, Consolas, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  .lede { color: var(--muted); max-width: 75ch; }
+  .callout { border: 1px solid var(--warn); background: var(--warn-bg); padding: 12px 16px; border-radius: 6px; margin: 16px 0; max-width: 85ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .opt { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .opt.rec { border: 2px solid var(--rec); }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--rec); background: var(--rec-bg);
+    padding: 2px 8px; border-radius: 4px; margin-bottom: 8px; }
+  .opt ul { margin: 6px 0 10px; padding-left: 18px; }
+  .opt li { margin: 3px 0; }
+  .lbl { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-top: 10px; }
+  .flow { font: 12.5px/1.5 ui-monospace, Consolas, monospace; background: var(--code-bg); padding: 10px; border-radius: 6px;
+    white-space: pre; overflow-x: auto; margin: 6px 0 4px; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); border: 1px solid var(--line); font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  .wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+  <div class="callout" style="border-color: var(--rec); background: var(--rec-bg)">
+    <strong>Decided 2026-12-12: option A, keep both loads.</strong> No change.</div>
+  <h1>When a player opens a session page, the app loads it twice. Keep that, delay the first load, or change the live messages?</h1>
+  <p class="lede">The page loads its data straight away, then connects to live updates. When the connection is up, it loads
+  everything again (<code>useRealtime</code>'s "catch-up"). That second load looks wasteful, but it is the only thing
+  that catches a game finished in the second or so between the two: the live connection treats everything it finds when it
+  connects as old news (<code>neonLiveChannel.ts</code>, the "baseline"). Deciding now because the audit found it and the
+  fix options touch the live-message format.</p>
+
+  <h2>What it costs, measured</h2>
+  <div class="wrap"><table>
+    <tr><th></th><th>Number</th><th>Source</th></tr>
+    <tr><td>Requests when a player opens the session page</td><td>17 (about 5 of them are the second load)</td><td>load test, 2026-12-12, fixed client</td></tr>
+    <tr><td>All phone requests in a 15-minute stretch, 20 phones</td><td>3,847</td><td>same run</td></tr>
+    <tr><td>If every phone opens the page 2 more times in that stretch</td><td>~200 extra, about 5%</td><td>inference</td></tr>
+    <tr><td>Coming back to the app after more than 60 s away</td><td>also reloads, and <em>must</em>: the connection was closed while away</td><td><code>neonLiveChannel.ts</code> (HIDDEN_GRACE_MS)</td></tr>
+  </table></div>
+  <p class="lede">So the saving is only the fresh-page-open case, and it is small next to what the audit fixes already removed
+  (−22% of all phone requests).</p>
+
+  <h2>Options</h2>
+  <div class="grid">
+    <div class="opt rec">
+      <span class="tag">Recommended</span>
+      <h3>A. Keep both loads</h3>
+      <div class="flow">open page → load (shows at once)
+connect   → load again (catch-up)</div>
+      <div class="lbl">Pros</div>
+      <ul><li>Fast first screen; nothing missed.</li><li>No change, no risk.</li></ul>
+      <div class="lbl">Cons</div>
+      <ul><li>~5 extra requests per page open (~5% of session traffic at most).</li></ul>
+      <div class="lbl">Reversibility</div><p>n/a</p>
+    </div>
+    <div class="opt">
+      <h3>B. Load only after connecting</h3>
+      <div class="flow">open page → connect (0.5–1.5 s)
+connected → load once</div>
+      <div class="lbl">Pros</div>
+      <ul><li>One load, nothing missed. App-only change.</li></ul>
+      <div class="lbl">Cons</div>
+      <ul><li>Every page opens slower by the connect time: ~0.7 s warm, ~1.5–5 s when the database is asleep (seen on dev today: 5 s).</li>
+        <li>If live updates are down, the page waits for a fallback before showing anything.</li></ul>
+      <div class="lbl">Reversibility</div><p>Easy (app code).</p>
+    </div>
+    <div class="opt">
+      <h3>C. Give live messages a time stamp</h3>
+      <div class="flow">open page → load (note server time T)
+connect   → messages newer than T
+            count as news; no reload</div>
+      <div class="lbl">Pros</div>
+      <ul><li>Fast first screen and one load.</li></ul>
+      <div class="lbl">Cons</div>
+      <ul><li>Changes the live-message query: the <code>seal</code> Function on dev and production must be redeployed with the app. Phones on the old app should keep working (they ignore the extra column), but that is unverified.</li>
+        <li>Server time comes from a response header (to the second), so messages in that second still need a reload anyway.</li>
+        <li>Most work and risk for ~5%.</li></ul>
+      <div class="lbl">Reversibility</div><p>Medium: Function + app must roll back together.</p>
+    </div>
+  </div>
+
+  <h2>What each option touches</h2>
+  <div class="wrap"><table>
+    <tr><th></th><th>A</th><th>B</th><th>C</th></tr>
+    <tr><td>Files</td><td>none</td><td><code>useRealtime.ts</code> and the hooks that load on mount (<code>useCourtState</code>, <code>usePlayerSchedule</code>, board views)</td>
+      <td><code>functions/seal</code>, <code>neonLiveChannel.ts</code>, <code>useRealtime.ts</code>, load-test sim</td></tr>
+    <tr><td>Database / Functions</td><td>none</td><td>none</td><td>seal Function redeploy on dev + production</td></tr>
+    <tr><td>Players notice</td><td>nothing</td><td>slower page opens</td><td>nothing (if both deploy together)</td></tr>
+  </table></div>
+</main>
+</body>
+</html>

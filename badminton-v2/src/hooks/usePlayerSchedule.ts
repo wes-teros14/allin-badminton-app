@@ -1,23 +1,18 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { getMatchOutcome } from '@/lib/matchResults'
 import { supabase } from '@/lib/supabase'
 import { formatDisplayName } from '@/lib/formatDisplayName'
+import { commitProfileFetch, createProfileCache, planProfileFetch, type CachedProfile } from '@/lib/profileCache'
+import { retryDelayAfterFailures } from '@/lib/realtimePolicy'
+import {
+  buildPlayerSchedule,
+  ownGames,
+  playersOf,
+  type PlayerMatch,
+  type ScheduleMatchRow,
+  type ScheduleResult,
+} from '@/lib/playerSchedule'
 
-export interface PlayerMatch {
-  id: string
-  gameNumber: number
-  status: 'queued' | 'playing' | 'complete'
-  /** Only set once the game is sent on; queued games have no court yet. */
-  courtNumber: number | null
-  partnerNameSlug: string
-  opp1NameSlug: string
-  opp2NameSlug: string
-  partnerAvatarUrl: string | null
-  opp1AvatarUrl: string | null
-  opp2AvatarUrl: string | null
-  outcome: 'won' | 'lost' | 'draw' | null
-  won: boolean | null
-}
+export type { PlayerMatch } from '@/lib/playerSchedule'
 
 interface UsePlayerScheduleResult {
   matches: PlayerMatch[]
@@ -35,18 +30,20 @@ interface UsePlayerScheduleResult {
   sessionStatus: string | null
   isLoading: boolean
   notFound: boolean
+  /**
+   * The latest reload failed. What is on screen is the last good schedule (or nothing, if no load has
+   * succeeded yet), not "no games"; a retry is already scheduled.
+   */
+  loadFailed: boolean
   refresh: () => void
 }
 
-type MatchRow = {
-  id: string
-  queue_position: number
-  status: 'queued' | 'playing' | 'complete'
-  court_number: number | null
-  team1_player1_id: string
-  team1_player2_id: string
-  team2_player1_id: string
-  team2_player2_id: string
+const SESSION_COLUMNS = 'id, name, date, venue, time, duration, status, court_count'
+const MATCH_COLUMNS = 'id, queue_position, status, court_number, team1_player1_id, team1_player2_id, team2_player1_id, team2_player2_id'
+
+type SessionRow = {
+  id: string; name: string; date: string; venue: string | null; time: string | null
+  duration: string | null; status: string; court_count?: number | null
 }
 
 export function usePlayerSchedule(nameSlug: string, sessionIdOverride?: string | null): UsePlayerScheduleResult {
@@ -64,230 +61,160 @@ export function usePlayerSchedule(nameSlug: string, sessionIdOverride?: string |
   const [sessionStatus, setSessionStatus] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
   const isFirstLoad = useRef(true)
+  const failureCount = useRef(0)
+  /** nameSlug → player id. A player's slug does not change mid-session, so it is looked up once. */
+  const playerIdBySlug = useRef(new Map<string, string>())
+  /** Names and avatars, re-read at most once a minute (see lib/profileCache.ts). */
+  const profileCache = useRef(createProfileCache())
 
   const refresh = useCallback(() => setRefreshKey((k) => k + 1), [])
 
   useEffect(() => {
     let cancelled = false
+    let retryTimer: ReturnType<typeof setTimeout> | undefined
 
-    async function load() {
-      if (isFirstLoad.current) setIsLoading(true)
-      setNotFound(false)
-
-      // 1. Resolve nameSlug to player id
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('id, name_slug, nickname, avatar_url')
-        .eq('name_slug', nameSlug)
-        .maybeSingle()
-
-      if (cancelled) return
-
-      if (!profile) {
-        setNotFound(true)
-        setIsLoading(false)
-        return
-      }
-
-      const p = profile as { id: string; name_slug: string; nickname: string | null; avatar_url: string | null }
-      const playerId = p.id
-      setPlayerDisplayName(formatDisplayName(p.nickname, p.name_slug))
-      setPlayerAvatarUrl(p.avatar_url)
-
-      // 2. Find active session (or use override)
-      let sid: string
-
-      if (sessionIdOverride) {
-        sid = sessionIdOverride
-        const { data: session } = await supabase
-          .from('sessions').select('id, name, date, venue, time, duration, status, court_count')
-          .eq('id', sessionIdOverride).maybeSingle()
-        if (cancelled || !session) { setIsLoading(false); return }
-        const s = session as { id: string; name: string; date: string; venue: string | null; time: string | null; duration: string | null; status: string; court_count?: number | null }
-        setSessionId(s.id)
-        setSessionName(s.name)
-        setSessionDate(s.date)
-        setSessionVenue(s.venue)
-        setSessionTime(s.time)
-        setSessionDuration(s.duration)
-        setSessionStatus(s.status)
-      } else {
-        const { data: session } = await supabase
-          .from('sessions')
-          .select('id, name, date, venue, time, duration, status, court_count')
-          .in('status', ['schedule_locked', 'in_progress'])
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle()
-
-        if (cancelled) return
-
-        if (!session) {
-          setMatches([])
-          setSessionId(null)
-          setIsLoading(false)
-          return
-        }
-
-        const s = session as { id: string; name: string; date: string; venue: string | null; time: string | null; duration: string | null; status: string; court_count?: number | null }
-        setSessionId(s.id)
-        setSessionName(s.name)
-        setSessionDate(s.date)
-        setSessionVenue(s.venue)
-        setSessionTime(s.time)
-        setSessionDuration(s.duration)
-        setSessionStatus(s.status)
-        sid = s.id
-      }
-
-      // Session-wide counts, for the progress meter. Head-only, so no rows are
-      // transferred and there is nothing to page.
-      const [{ count: totalCount }, { count: playedCount }] = await Promise.all([
-        supabase.from('matches').select('id', { count: 'exact', head: true }).eq('session_id', sid),
-        supabase.from('matches').select('id', { count: 'exact', head: true }).eq('session_id', sid).eq('status', 'complete'),
-      ])
-      if (cancelled) return
-      setSessionMatchTotal(totalCount ?? 0)
-      setSessionMatchPlayed(playedCount ?? 0)
-
-      // 3. Fetch this player's matches
-      const { data: rows } = await supabase
-        .from('matches')
-        .select('id, queue_position, status, court_number, team1_player1_id, team1_player2_id, team2_player1_id, team2_player2_id')
-        .eq('session_id', sid)
-        .or(`team1_player1_id.eq.${playerId},team1_player2_id.eq.${playerId},team2_player1_id.eq.${playerId},team2_player2_id.eq.${playerId}`)
-        .order('queue_position')
-
-      if (cancelled) return
-
-      const matchRows = (rows ?? []) as MatchRow[]
-
-      if (matchRows.length === 0) {
-        setMatches([])
-        isFirstLoad.current = false
-        setIsLoading(false)
-        return
-      }
-
-      // 4. Resolve all player IDs to display names
-      const allIds = [...new Set(matchRows.flatMap((m) => [
-        m.team1_player1_id, m.team1_player2_id,
-        m.team2_player1_id, m.team2_player2_id,
-      ]))]
-
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('id, name_slug, nickname, avatar_url')
-        .in('id', allIds)
-
-      if (cancelled) return
-
-      type ProfileRow = { id: string; name_slug: string; nickname: string | null; avatar_url: string | null }
-      const nameMap = new Map(
-        ((profiles ?? []) as ProfileRow[])
-          .map((profileRow) => [profileRow.id, formatDisplayName(profileRow.nickname, profileRow.name_slug)])
-      )
-      const avatarMap = new Map(
-        ((profiles ?? []) as ProfileRow[])
-          .map((profileRow) => [profileRow.id, profileRow.avatar_url])
-      )
-      const name = (id: string) => nameMap.get(id) ?? id
-      const avatar = (id: string) => avatarMap.get(id) ?? null
-
-      // 5. Build PlayerMatch array
-      const result: PlayerMatch[] = matchRows.map((match) => {
-        const onTeam1 = match.team1_player1_id === playerId || match.team1_player2_id === playerId
-
-        let partnerId: string
-        let opp1Id: string
-        let opp2Id: string
-
-        if (onTeam1) {
-          partnerId = match.team1_player1_id === playerId ? match.team1_player2_id : match.team1_player1_id
-          opp1Id = match.team2_player1_id
-          opp2Id = match.team2_player2_id
-        } else {
-          partnerId = match.team2_player1_id === playerId ? match.team2_player2_id : match.team2_player1_id
-          opp1Id = match.team1_player1_id
-          opp2Id = match.team1_player2_id
-        }
-
-        const partnerNameSlug = name(partnerId)
-        const opp1NameSlug = name(opp1Id)
-        const opp2NameSlug = name(opp2Id)
-
-        return {
-          id: match.id,
-          gameNumber: match.queue_position,
-          status: match.status,
-          courtNumber: match.court_number ?? null,
-          partnerNameSlug,
-          opp1NameSlug,
-          opp2NameSlug,
-          partnerAvatarUrl: avatar(partnerId),
-          opp1AvatarUrl: avatar(opp1Id),
-          opp2AvatarUrl: avatar(opp2Id),
-          outcome: null,
-          won: null,
-        }
-      })
-
-      // 6. Batch-fetch match results for completed matches
-      const completedIds = matchRows.filter((match) => match.status === 'complete').map((match) => match.id)
-      if (completedIds.length > 0) {
-        const { data: resultsData } = await supabase
-          .from('match_results')
-          .select('match_id, winning_pair_index, game_number')
-          .in('match_id', completedIds)
-
-        if (!cancelled && resultsData) {
-          const resultMap = new Map<string, Array<{ winning_pair_index: number; game_number: number | null }>>()
-
-          for (const resultRow of resultsData as Array<{ match_id: string; winning_pair_index: number; game_number: number | null }>) {
-            const matchResults = resultMap.get(resultRow.match_id) ?? []
-            matchResults.push({
-              winning_pair_index: resultRow.winning_pair_index,
-              game_number: resultRow.game_number,
-            })
-            resultMap.set(resultRow.match_id, matchResults)
-          }
-
-          for (const playerMatch of result) {
-            if (playerMatch.status !== 'complete') continue
-            const matchOutcome = getMatchOutcome(resultMap.get(playerMatch.id))
-            if (matchOutcome == null) continue
-
-            const row = matchRows.find((match) => match.id === playerMatch.id)
-            if (!row) continue
-
-            const onTeam1 = row.team1_player1_id === playerId || row.team1_player2_id === playerId
-            const yourSide = onTeam1 ? 'team1' : 'team2'
-
-            if (matchOutcome === 'draw') {
-              playerMatch.outcome = 'draw'
-              playerMatch.won = null
-            } else if (matchOutcome === yourSide) {
-              playerMatch.outcome = 'won'
-              playerMatch.won = true
-            } else {
-              playerMatch.outcome = 'lost'
-              playerMatch.won = false
-            }
-          }
-        }
-      }
-
-      setMatches(result)
-
-      isFirstLoad.current = false
-      setIsLoading(false)
+    function applySession(s: SessionRow) {
+      setSessionId(s.id)
+      setSessionName(s.name)
+      setSessionDate(s.date)
+      setSessionVenue(s.venue)
+      setSessionTime(s.time)
+      setSessionDuration(s.duration)
+      setSessionStatus(s.status)
     }
 
+    function showPlayer(profile: CachedProfile) {
+      setPlayerDisplayName(formatDisplayName(profile.nickname, profile.name_slug))
+      setPlayerAvatarUrl(profile.avatar_url)
+    }
+
+    /** One reload. Throws on any failed read, so the caller keeps the last good schedule. */
+    async function load(): Promise<void> {
+      if (isFirstLoad.current) setIsLoading(true)
+
+      // 1. Resolve nameSlug to a player id (once). The active session is found in parallel when no id is given.
+      let playerId = playerIdBySlug.current.get(nameSlug) ?? null
+      const sessionQuery = sessionIdOverride
+        ? supabase.from('sessions').select(SESSION_COLUMNS).eq('id', sessionIdOverride).maybeSingle()
+        : supabase
+            .from('sessions')
+            .select(SESSION_COLUMNS)
+            .in('status', ['schedule_locked', 'in_progress'])
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle()
+      const profileQuery = playerId
+        ? Promise.resolve({ data: null, error: null })
+        : supabase.from('profiles').select('id, name_slug, nickname, avatar_url').eq('name_slug', nameSlug).maybeSingle()
+      // With a known session id its games can be read at the same time too.
+      const matchesQuery = sessionIdOverride
+        ? supabase.from('matches').select(MATCH_COLUMNS).eq('session_id', sessionIdOverride).order('queue_position')
+        : null
+
+      const [profileRes, sessionRes, earlyMatchesRes] = await Promise.all([profileQuery, sessionQuery, matchesQuery])
+      if (profileRes.error) throw profileRes.error
+      if (sessionRes.error) throw sessionRes.error
+      if (earlyMatchesRes?.error) throw earlyMatchesRes.error
+      if (cancelled) return
+
+      if (!playerId) {
+        const profile = profileRes.data as CachedProfile | null
+        if (!profile) {
+          setNotFound(true)
+          return
+        }
+        playerId = profile.id
+        playerIdBySlug.current.set(nameSlug, playerId)
+        profileCache.current.entries.set(profile.id, profile)
+        showPlayer(profile)
+      }
+      setNotFound(false)
+
+      // 2. The session (the given one, or the active one).
+      const session = sessionRes.data as SessionRow | null
+      if (!session) {
+        if (!sessionIdOverride) {
+          setMatches([])
+          setSessionId(null)
+        }
+        return
+      }
+      applySession(session)
+
+      // 3. Every game of the session: the progress counts and the player's own games come from the same rows.
+      let rows = earlyMatchesRes?.data as ScheduleMatchRow[] | null | undefined
+      if (!rows) {
+        const res = await supabase.from('matches').select(MATCH_COLUMNS).eq('session_id', session.id).order('queue_position')
+        if (res.error) throw res.error
+        if (cancelled) return
+        rows = (res.data ?? []) as ScheduleMatchRow[]
+      }
+      const sessionRows = rows
+      const own = ownGames(sessionRows, playerId)
+
+      // 4. Names (cached) and the results of the player's finished games, in parallel.
+      const plan = planProfileFetch(profileCache.current, own.flatMap(playersOf), Date.now())
+      const doneIds = own.filter((m) => m.status === 'complete').map((m) => m.id)
+      const [profilesRes, resultsRes] = await Promise.all([
+        plan.ids.length > 0
+          ? supabase.from('profiles').select('id, name_slug, nickname, avatar_url').in('id', plan.ids)
+          : Promise.resolve({ data: [], error: null }),
+        doneIds.length > 0
+          ? supabase.from('match_results').select('match_id, winning_pair_index, game_number').in('match_id', doneIds)
+          : Promise.resolve({ data: [], error: null }),
+      ])
+      if (resultsRes.error) throw resultsRes.error
+      if (cancelled) return
+      if (!profilesRes.error) {
+        commitProfileFetch(profileCache.current, (profilesRes.data ?? []) as CachedProfile[], plan, Date.now())
+      } else if (plan.ids.some((id) => !profileCache.current.entries.has(id))) {
+        // An expired-but-cached name is fine; a player never loaded would show as a raw id.
+        throw profilesRes.error
+      }
+
+      const resultsByMatch = new Map<string, ScheduleResult[]>()
+      for (const r of (resultsRes.data ?? []) as Array<ScheduleResult & { match_id: string }>) {
+        const list = resultsByMatch.get(r.match_id) ?? []
+        list.push({ winning_pair_index: r.winning_pair_index, game_number: r.game_number })
+        resultsByMatch.set(r.match_id, list)
+      }
+
+      const me = profileCache.current.entries.get(playerId)
+      if (me) showPlayer(me)
+      const schedule = buildPlayerSchedule(sessionRows, playerId, profileCache.current.entries, resultsByMatch)
+      setSessionMatchTotal(schedule.total)
+      setSessionMatchPlayed(schedule.played)
+      setMatches(schedule.matches)
+    }
+
+    // A failed reload keeps the last good schedule and retries with back-off: an error is not "no games".
     load()
-    return () => { cancelled = true }
-  }, [nameSlug, sessionIdOverride, refreshKey])
+      .then(() => {
+        if (cancelled) return
+        failureCount.current = 0
+        setLoadFailed(false)
+      })
+      .catch((error) => {
+        console.error('Failed to load the player schedule', error)
+        if (cancelled) return
+        failureCount.current += 1
+        setLoadFailed(true)
+        retryTimer = setTimeout(refresh, retryDelayAfterFailures(failureCount.current))
+      })
+      .finally(() => {
+        if (cancelled) return
+        isFirstLoad.current = false
+        setIsLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+      clearTimeout(retryTimer)
+    }
+  }, [nameSlug, sessionIdOverride, refreshKey, refresh])
 
   return {
     matches,
@@ -304,6 +231,7 @@ export function usePlayerSchedule(nameSlug: string, sessionIdOverride?: string |
     sessionStatus,
     isLoading,
     notFound,
+    loadFailed,
     refresh,
   }
 }

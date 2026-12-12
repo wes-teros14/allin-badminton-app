@@ -4,19 +4,19 @@ import { sessionTopic } from '@/lib/liveChannel'
 import { listenLive } from '@/hooks/useLiveChannel'
 import { useAuth } from '@/hooks/useAuth'
 import { formatDisplayName } from '@/lib/formatDisplayName'
+import { coalesceDelay, createCoalescedRunner } from '@/lib/realtimePolicy'
+import {
+  buildPendingRows,
+  mergeSessionRows,
+  myFinishedGames,
+  otherPlayerIds,
+  type CheerMatchRow,
+  type PendingMatchCheer,
+  type PendingRow,
+} from '@/lib/pendingCheers'
 import type { CheerType } from '@/types/app'
 
-export interface MatchCheerPlayer {
-  playerId: string
-  displayName: string
-}
-
-export interface PendingMatchCheer {
-  matchId: string
-  gameNumber: number
-  players: MatchCheerPlayer[] // the 3 other players in the match
-  cheersGivenTo: string[]     // receiver IDs already cheered for this match
-}
+export type { MatchCheerPlayer, PendingMatchCheer } from '@/lib/pendingCheers'
 
 export interface UseMatchCheersResult {
   cheerTypes: CheerType[]
@@ -27,17 +27,16 @@ export interface UseMatchCheersResult {
   refresh: () => void
 }
 
-type MatchRow = {
-  id: string
-  session_id: string
-  queue_position: number
-  team1_player1_id: string
-  team1_player2_id: string
-  team2_player1_id: string
-  team2_player2_id: string
+/** Display names for player ids; a failed lookup leaves names out (they then show as ids, as before). */
+async function fetchNames(ids: string[]): Promise<Map<string, string>> {
+  const names = new Map<string, string>()
+  if (ids.length === 0) return names
+  const { data } = await supabase.from('profiles').select('id, nickname, name_slug').in('id', ids)
+  for (const p of (data ?? []) as Array<{ id: string; nickname: string | null; name_slug: string }>) {
+    names.set(p.id, formatDisplayName(p.nickname, p.name_slug))
+  }
+  return names
 }
-
-type PendingRow = PendingMatchCheer & { sessionId: string; queuePosition: number }
 
 /**
  * @param sessionIds  Sessions whose finished matches may still owe cheers, in
@@ -97,100 +96,77 @@ export function useMatchCheers(sessionIds: string[], liveSessionIds: string[] = 
         cheerTypesLoaded.current = true
       }
 
-      const allMatches = (matchesRes.data ?? []) as MatchRow[]
+      // A failed read keeps the rows already shown: an error is not "nothing owed".
+      if (matchesRes.error) throw matchesRes.error
+      if (cheersRes.error) throw cheersRes.error
+      const allMatches = (matchesRes.data ?? []) as CheerMatchRow[]
       const allCheers = (cheersRes.data ?? []) as Array<{ match_id: string; receiver_id: string }>
-
-      // Filter to matches where user is a player
-      const myMatches = allMatches.filter(m =>
-        m.team1_player1_id === userId || m.team1_player2_id === userId ||
-        m.team2_player1_id === userId || m.team2_player2_id === userId
-      )
-
-      // Build cheers-given map: matchId → Set of receiver IDs
-      const cheersMap = new Map<string, Set<string>>()
-      for (const c of allCheers) {
-        if (!cheersMap.has(c.match_id)) cheersMap.set(c.match_id, new Set())
-        cheersMap.get(c.match_id)!.add(c.receiver_id)
-      }
-
-      // Collect all player IDs we need names for
-      const playerIdSet = new Set<string>()
-      for (const m of myMatches) {
-        for (const id of [m.team1_player1_id, m.team1_player2_id, m.team2_player1_id, m.team2_player2_id]) {
-          if (id !== userId) playerIdSet.add(id)
-        }
-      }
-
-      // Fetch display names
-      const nameMap = new Map<string, string>()
-      if (playerIdSet.size > 0) {
-        const profilesRes = await supabase
-          .from('profiles')
-          .select('id, nickname, name_slug')
-          .in('id', Array.from(playerIdSet))
-        for (const p of (profilesRes.data ?? []) as Array<{ id: string; nickname: string | null; name_slug: string }>) {
-          nameMap.set(p.id, formatDisplayName(p.nickname, p.name_slug))
-        }
-      }
-
-      // Game number = position among your finished matches in that session, in
-      // queue order. Display priority across sessions is applied later.
-      const pending: PendingRow[] = []
-      const sortedMatches = [...myMatches].sort((a, b) =>
-        a.session_id.localeCompare(b.session_id) || a.queue_position - b.queue_position
-      )
-      const completedBySession = new Map<string, number>()
-      for (const m of sortedMatches) {
-        const gameNumber = (completedBySession.get(m.session_id) ?? 0) + 1
-        completedBySession.set(m.session_id, gameNumber)
-        const otherPlayerIds = [m.team1_player1_id, m.team1_player2_id, m.team2_player1_id, m.team2_player2_id]
-          .filter(id => id !== userId)
-        const givenTo = cheersMap.get(m.id) ?? new Set()
-
-        // Check if all 3 cheers given
-        if (otherPlayerIds.every(id => givenTo.has(id))) continue
-
-        pending.push({
-          matchId: m.id,
-          gameNumber,
-          players: otherPlayerIds.map(id => ({
-            playerId: id,
-            displayName: nameMap.get(id) ?? id,
-          })),
-          cheersGivenTo: Array.from(givenTo),
-          sessionId: m.session_id,
-          queuePosition: m.queue_position,
-        })
-      }
-
-      setPendingRows(pending)
+      const nameMap = await fetchNames(otherPlayerIds(allMatches, userId))
+      setPendingRows(buildPendingRows(allMatches, allCheers, nameMap, userId))
+    } catch (error) {
+      console.error('Failed to load pending cheers', error)
     } finally {
       setIsLoading(false)
       setLoadedKey(fetchKey)
     }
   }, [fetchKey, userId])
 
-  useEffect(() => { load() }, [load])
+  // Loads run one at a time, in the order asked for, so a slower full load can never land after (and undo) a
+  // live reload that started later.
+  const queueRef = useRef<Promise<void>>(Promise.resolve())
+  const enqueue = useCallback((task: () => Promise<void>) => {
+    const next = queueRef.current.then(task, task)
+    queueRef.current = next.catch(() => {})
+    return next
+  }, [])
 
-  // Held in a ref so the channel below does not resubscribe whenever `load`
-  // gets a new identity.
-  const loadRef = useRef(load)
-  loadRef.current = load
+  useEffect(() => { void enqueue(load) }, [load, enqueue])
 
-  // Real-time: a match finishing in a live session may open the cheers gate.
-  // Filtered server-side to those sessions; this used to receive every match
-  // update in the database, from every session, on every player's phone.
+  /**
+   * A game finished in a live session: re-read that session only (its finished games, and the cheers for
+   * the player's own) and merge, in the background. The full load re-reads every eligible session and every
+   * cheer the player ever gave, which every phone in the hall used to do at the same moment after each game.
+   */
+  const loadLive = useCallback(async (sessionId: string) => {
+    if (!userId || !fetchKey.split('|').includes(sessionId)) return
+    try {
+      const matchesRes = await supabase
+        .from('matches')
+        .select('id, session_id, queue_position, team1_player1_id, team1_player2_id, team2_player1_id, team2_player2_id')
+        .eq('session_id', sessionId)
+        .eq('status', 'complete')
+      if (matchesRes.error) throw matchesRes.error
+      const matches = (matchesRes.data ?? []) as CheerMatchRow[]
+      const mine = myFinishedGames(matches, userId)
+      const [cheersRes, nameMap] = await Promise.all([
+        mine.length > 0
+          ? supabase.from('cheers').select('match_id, receiver_id').eq('giver_id', userId).in('match_id', mine.map((m) => m.id))
+          : Promise.resolve({ data: [], error: null }),
+        fetchNames(otherPlayerIds(matches, userId)),
+      ])
+      if (cheersRes.error) throw cheersRes.error
+      const rows = buildPendingRows(matches, (cheersRes.data ?? []) as Array<{ match_id: string; receiver_id: string }>, nameMap, userId)
+      setPendingRows((previous) => mergeSessionRows(previous, sessionId, rows))
+    } catch (error) {
+      console.error('Failed to reload pending cheers', error)
+    }
+  }, [fetchKey, userId])
+  const loadLiveRef = useRef(loadLive)
+  loadLiveRef.current = loadLive
+
+  // Real-time: a match finishing in a live session may open the cheers gate. Filtered server-side to those
+  // sessions, coalesced per burst, with jitter so the phones in the hall do not all read at once.
   useEffect(() => {
     if (!liveKey) return
-    const stops = liveKey.split('|').map((sid) =>
-      listenLive(sessionTopic(sid), (message) => {
-        if (message.table === 'matches' && message.op === 'UPDATE' && message.status === 'complete') {
-          loadRef.current()
-        }
-      }),
-    )
+    const stops = liveKey.split('|').map((sid) => {
+      const reload = createCoalescedRunner(() => { void enqueue(() => loadLiveRef.current(sid)) }, () => coalesceDelay())
+      const stop = listenLive(sessionTopic(sid), (message) => {
+        if (message.table === 'matches' && message.op === 'UPDATE' && message.status === 'complete') reload.schedule()
+      })
+      return () => { reload.cancel(); stop() }
+    })
     return () => { for (const stop of stops) stop() }
-  }, [liveKey])
+  }, [liveKey, enqueue])
 
   const pendingMatches = useMemo<PendingMatchCheer[]>(() => {
     const priority = new Map(priorityKey.split('|').map((id, index) => [id, index]))
@@ -217,8 +193,8 @@ export function useMatchCheers(sessionIds: string[], liveSessionIds: string[] = 
       cheer_type_id: cheerTypeId,
     } as never)
     if (error) throw error
-    await load()
-  }, [userId, load])
+    await enqueue(load)
+  }, [userId, load, enqueue])
 
   return {
     cheerTypes,

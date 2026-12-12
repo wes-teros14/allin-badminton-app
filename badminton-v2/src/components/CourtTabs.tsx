@@ -55,7 +55,7 @@ function CourtCard({
   sessionId: string | null
   isSaving: boolean
   splitScoring: boolean
-  onMarkDone: (matchId: string, courtNumber: number, sessionId: string, winningPairIndex?: 1 | 2, startedAt?: string | null, splitOutcome?: SplitOutcome) => void
+  onMarkDone: (matchId: string, winningPairIndex?: 1 | 2, splitOutcome?: SplitOutcome) => void
   onEdit: (m: AdminMatchDisplay) => void
   onMoveUp: () => void
   onMoveDown: () => void
@@ -89,7 +89,7 @@ function CourtCard({
 
   function handleFinish(winningPairIndex?: 1 | 2, splitOutcome?: SplitOutcome) {
     if (!current || !sessionId) return
-    onMarkDone(current.id, court.courtNumber, sessionId, winningPairIndex, current.startedAt, splitOutcome)
+    onMarkDone(current.id, winningPairIndex, splitOutcome)
     setConfirmingFinish(false)
   }
 
@@ -172,7 +172,7 @@ function CourtCard({
                     {current.t2p1} &amp; {current.t2p2}
                   </button>
                   <button
-                    onClick={() => { if (current && sessionId) { onMarkDone(current.id, court.courtNumber, sessionId, undefined, current.startedAt); setConfirmingFinish(false) } }}
+                    onClick={() => { if (current && sessionId) { onMarkDone(current.id); setConfirmingFinish(false) } }}
                     disabled={isSaving}
                     className="w-full py-3 rounded-lg border border-border text-sm font-semibold text-muted-foreground hover:bg-muted/50 disabled:opacity-50 transition-colors"
                   >
