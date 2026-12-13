@@ -973,6 +973,20 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 - **Fallbacks (revised 2026-10-27):** any word with no clip (name or fixed word) → computer voice for just that word; the rest still plays from clips. Consecutive unrecorded words are joined into ONE utterance (each `speak()` pays the engine's start-up lag), with commas before team 1's first name and before "versus". Whether the default system voice needs internet depends on the tablet's voice (network voices do) — unverified. Earlier rule (whole call by computer voice) dropped at owner's request. Admin can delete a recording (Delete button on Settings words and Players names); no migration needed, 088 already allows it.
 - Rejected: "Next up" calls (owner: only the game starting now); per-player self-recording (admin records all); announcing from any admin phone (the tablet is the one device on the speaker).
 
+## Warmups (built 2026-12-13, migration 107 on Neon dev + production same day, owner OK; app not yet deployed)
+
+- **What:** My Profile → "Warmups" row (one line, same height as the compacted Appearance row) → `/profile/warmups`,
+  a numbered list; each row opens its video in a new tab. Every signed-in player reads it; **admins only** edit it on
+  Settings → Warmups (owner picked the Settings card over an Edit button on the page; POC
+  `temporary_files/warmups-page.html`). Moderators can't edit.
+- **Table `warmup_exercises`:** name, how_to (grey line under the name), video_url, sets, amount + unit
+  (`reps`/`s`/`min` — separate columns so every row prints "1 set × 10 reps · hold 3 s" the same way), hold_seconds,
+  per_side, position. Seeded with the owner's 15 exercises. Reorder only via `reorder_warmup_exercises(ids)` (one
+  statement; refuses a stale list). Formatting/validation in `src/lib/warmups.ts`; test `scripts/neon/tests/warmups-rls.sql`.
+- **Video links accept any http(s) site** (owner, 2026-12-13) — first build was YouTube-only and was corrected.
+- **Not shown to players** (owner): the "exact / not exact" notes on whether a video matches the exercise.
+- Number 106 stays reserved for the counter removal (step C), so warmups took 107.
+
 ## Gallery + bottom navigation (built 2026-11-21; live on production)
 
 - **Plan, every owner decision and rejected option:** `tasks/todo.md` "Photo Gallery". Mocks:

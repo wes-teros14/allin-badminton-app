@@ -512,6 +512,16 @@
     </p>
   </div>
 
+  <div class="qa">
+    <p class="q">The play button on the Warmups page is a URL to YouTube, right?</p>
+    <p class="a">
+      The whole row is the link, not just the play circle: an <code>&lt;a target="_blank"&gt;</code> to the
+      exercise's <code>video_url</code> (<code>src/views/WarmupsView.tsx</code>). The circle is only a cue. A row
+      with no link shows a dashed circle and can't be tapped. Links may be on any site, not only YouTube —
+      both the editor and the table's CHECK accept any <code>http(s)</code> address (migration 107).
+    </p>
+  </div>
+
   <h2 class="topic" id="session-cards">Session cards</h2>
 
   <div class="correction">
