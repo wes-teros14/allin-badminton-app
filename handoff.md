@@ -1,6 +1,6 @@
 # Handoff — current snapshot
 
-Updated: 2026-12-13 ~21:30 Manila. Overwrite this file on every update; it is never a running history.
+Updated: 2026-12-13 ~21:45 Manila. Overwrite this file on every update; it is never a running history.
 
 ## Done this session
 - Warmups feature, POC → build → production:
@@ -8,6 +8,7 @@ Updated: 2026-12-13 ~21:30 Manila. Overwrite this file on every update; it is ne
   - Migration 107 (`warmup_exercises`, admin-only writes, `reorder_warmup_exercises`, 15 owner exercises) on Neon dev **and production** (owner OK), schema cache refreshed on both.
   - App: `/profile/warmups`, My Profile compact Appearance + Warmups rows, Settings → Warmups card. Commit `5460f2d`, main `0b50e0f`, Vercel deploy success.
   - Owner change mid-build: video links accept any http(s) site, not only YouTube.
+  - After deploy: Shoulder/arm circles video → `watch?v=5thMnVl_bYw` by SQL on production + dev (owner request). Admins can now do this on Settings → Warmups.
 
 ## Current state
 - vitest 83 files / 820 pass; `tsc -b` clean; eslint clean on new files (ProfileView line 150 warning predates).

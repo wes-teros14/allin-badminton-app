@@ -984,6 +984,8 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   per_side, position. Seeded with the owner's 15 exercises. Reorder only via `reorder_warmup_exercises(ids)` (one
   statement; refuses a stale list). Formatting/validation in `src/lib/warmups.ts`; test `scripts/neon/tests/warmups-rls.sql`.
 - **Video links accept any http(s) site** (owner, 2026-12-13) — first build was YouTube-only and was corrected.
+- Live data has drifted from migration 107's seed by design (admins edit on Settings); the migration's list is the
+  starting point only, never a source of truth for current links.
 - **Not shown to players** (owner): the "exact / not exact" notes on whether a video matches the exercise.
 - Number 106 stays reserved for the counter removal (step C), so warmups took 107.
 
