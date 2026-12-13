@@ -973,7 +973,7 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 - **Fallbacks (revised 2026-10-27):** any word with no clip (name or fixed word) → computer voice for just that word; the rest still plays from clips. Consecutive unrecorded words are joined into ONE utterance (each `speak()` pays the engine's start-up lag), with commas before team 1's first name and before "versus". Whether the default system voice needs internet depends on the tablet's voice (network voices do) — unverified. Earlier rule (whole call by computer voice) dropped at owner's request. Admin can delete a recording (Delete button on Settings words and Players names); no migration needed, 088 already allows it.
 - Rejected: "Next up" calls (owner: only the game starting now); per-player self-recording (admin records all); announcing from any admin phone (the tablet is the one device on the speaker).
 
-## Warmups (built 2026-12-13, migration 107 on Neon dev + production same day, owner OK; app not yet deployed)
+## Warmups (2026-12-13, migration 107 on Neon dev + production, owner OK; deployed with main 0b50e0f)
 
 - **What:** My Profile → "Warmups" row (one line, same height as the compacted Appearance row) → `/profile/warmups`,
   a numbered list; each row opens its video in a new tab. Every signed-in player reads it; **admins only** edit it on

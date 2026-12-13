@@ -1,30 +1,26 @@
 # Handoff — current snapshot
 
-Updated: 2026-12-13 ~20:45 Manila. Overwrite this file on every update; it is never a running history.
+Updated: 2026-12-13 ~21:30 Manila. Overwrite this file on every update; it is never a running history.
 
 ## Done this session
-- Prod data: Dec 6 "Happy Holidays!" game 1 flipped to Cla & Caitlin (owner); counters adjusted by hand (unneeded — unread).
-- Owner's Data-page edit today: Dec 13 Shuttle Mayhem game 18 → Len & Saul; correct on every screen.
-- Counter removal: plan (`tasks/todo.md`), review session (`tasks/counter-removal-review.md`, "ready after fixes"), owner decisions.
-- Step A: migration 105 (`gallery_can_view` from registrations, `my_results` doorbell) on Neon dev **and production** (owner OK).
-- Step B (app): `galleryApi` → `rpc('gallery_can_view')`; ProfileView reloads on `my_results`/`player_stats`. Shipped with this end session.
-- Tests: new `counter-replacements.sql` 10/10; `gallery-rls.sql` updated to 093 + 105, 25/25; new `galleryAccess.test.ts`.
+- Warmups feature, POC → build → production:
+  - POC `badminton-v2/temporary_files/warmups-page.html` (owner picked: settings-style row, dose under the name, admin editor on Settings).
+  - Migration 107 (`warmup_exercises`, admin-only writes, `reorder_warmup_exercises`, 15 owner exercises) on Neon dev **and production** (owner OK), schema cache refreshed on both.
+  - App: `/profile/warmups`, My Profile compact Appearance + Warmups rows, Settings → Warmups card. Commit `5460f2d`, main `0b50e0f`, Vercel deploy success.
+  - Owner change mid-build: video links accept any http(s) site, not only YouTube.
 
 ## Current state
-- vitest 82 files / 795 pass; `tsc -b` clean; eslint clean on changed files (44 old errors in `functions/keepalive/jwks.test.ts`,
-  `scripts/neon/compare-boards.ts`, `scripts/xmas2026/dump-prod-boards.ts` — untouched, predate this session).
-- Browser on dev verified: gallery access/own-only view, profile live refresh via `my_results`.
-- Production build `01a6983` live (Vercel success); checked signed in as admin: Gallery shows all 3 albums, My Profile loads
-  (7W 9L, 2027), no console errors. NOT verified on prod: a non-admin player's gallery view (DB equivalence 0/106 covers it);
-  profile auto-refresh (first real test at the next session).
-- Dev data side effects: Jane and Raj gave all pending cheers (Good Sport) during browser checks.
-- Carried over, untouched: untracked skill folders, `.codex/`, `agent/`, `temp/`, `.impeccable/`, xmas reports, `temporary_files`
-  mocks, `new gc logo.png`. Neon CLI current branch is `production` — pass `--branch`.
+- vitest 83 files / 820 pass; `tsc -b` clean; eslint clean on new files (ProfileView line 150 warning predates).
+- `warmups-rls.sql` 18/18 on dev. Prod: catalog checks + rolled-back player simulation (reads 15, update touches 0).
+- Browser verified on dev (dark): profile row, page links, reorder, add, delete, link errors.
+- NOT verified: live production page (owner skipped), light theme, a real non-admin phone.
+- Carried over, untouched: untracked skill folders, `.codex/`, `agent/`, `temp/`, `.impeccable/` (+ `badminton-v2/.impeccable/`),
+  xmas reports, `temporary_files` mocks, `new gc logo.png`. Neon CLI current branch is `production` — pass `--branch`;
+  production connection string needs `--database-name neondb` (a `parking` db also exists).
 
 ## Next steps
 1. Next session: watch a player's My Profile refresh by itself when their game finishes (first real `my_results` on prod).
-2. Wait a few days after B is live (old tabs), then step C on dev: migration 106 per plan, B1 (phase15 re-base — run phase14/15
-   as-is first and record), B2 (security-rls H5 → "function gone"), rollback file + CSV export first. Then C on prod (owner OK), then D.
+2. Counter removal step C on dev (migration 106 per `tasks/todo.md`) after B has been live a few days; then prod (owner OK), then D.
 
 ## Open questions
 - Carried over: awards URL in live bundle; court-icon feedback; awards ping after Finish Session; Supabase 500/52x token-refresh retry;

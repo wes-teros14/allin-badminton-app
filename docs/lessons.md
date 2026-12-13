@@ -78,3 +78,4 @@
 - Before calling a stored counter wrong or a bug, grep which screens read it. I warned the Data-page edit "inflates stats"; no screen reads `player_stats` games/wins — boards recount from `match_results`, and migration 098 says so.
 - In a PL/pgSQL test, never alias a table with a name the DO block declares (`r`, `n`, `ok`): the variable wins and the statement fails ("record r is not assigned yet"). Use distinct aliases like `sr`/`ss`.
 - Never narrow an input to one provider the owner didn't name. I made the warmups video link YouTube-only (in the DB CHECK too) because the first examples were YouTube; the owner wanted any site. Validate the shape (http/https), not the host, unless told otherwise.
+- Read the whole memory line before saying a fact is missing. I grepped for `*.vercel.app`, found the superseded URL, and told the owner I didn't know the production address — line 59 named it (badmintontayo.mrkws.com).
