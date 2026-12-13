@@ -33,6 +33,7 @@ function AdminRoute() {
 const HomeView                 = lazy(() => import('@/views/HomeView'))
 const ProfileView              = lazy(() => import('@/views/ProfileView'))
 const YearInReviewView         = lazy(() => import('@/views/YearInReviewView'))
+const WarmupsView              = lazy(() => import('@/views/WarmupsView'))
 const LiveBoardView            = lazy(() => import('@/views/LiveBoardView'))
 const PlayerView               = lazy(() => import('@/views/PlayerView'))
 const TodayView                = lazy(() => import('@/views/TodayView'))
@@ -68,6 +69,7 @@ function App() {
         <Route element={<PlayerLayout />}>
           <Route path="/profile"                                             element={<ProfileView />} />
           <Route path="/profile/season/:seasonId"                            element={<YearInReviewView />} />
+          <Route path="/profile/warmups"                                     element={<WarmupsView />} />
           <Route path="/sessions"                                            element={<MySessionsView />} />
           <Route path="/sessions/:sessionId"                                 element={<SessionPlayerDetailView />} />
           <Route path="/leaderboard"                                         element={<LeaderboardView />} />

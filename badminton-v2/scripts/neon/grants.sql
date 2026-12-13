@@ -55,6 +55,7 @@ grant select                         on public.sessions               to anonymo
 grant select, insert, update, delete on public.sessions               to authenticated;
 grant select, insert, update, delete on public.shuttle_batches        to authenticated;
 grant select, insert, update, delete on public.shuttle_usage          to authenticated;
+grant select, insert, update, delete on public.warmup_exercises       to authenticated;
 -- public.live_messages: no grants. Only SECURITY DEFINER triggers write it; Neon Realtime reads it.
 
 -- ---------------------------------------------------------------------------

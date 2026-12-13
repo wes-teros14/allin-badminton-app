@@ -10,6 +10,7 @@ import { PaymentExemptCard } from '@/components/PaymentExemptCard'
 import { CheerLaterCard } from '@/components/CheerLaterCard'
 import { NoCheersCard } from '@/components/NoCheersCard'
 import { AnnouncerPhrasesCard } from '@/components/AnnouncerPhrasesCard'
+import { WarmupsCard } from '@/components/WarmupsCard'
 import { useAuth } from '@/hooks/useAuth'
 
 const MAX_QR_BYTES = 5 * 1024 * 1024
@@ -165,6 +166,9 @@ export function SettingsView() {
 
       <SectionHeading>Announcer</SectionHeading>
       <AnnouncerPhrasesCard />
+
+      <SectionHeading>Warmups</SectionHeading>
+      <WarmupsCard />
     </div>
   )
 }

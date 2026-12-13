@@ -849,6 +849,52 @@ export type Database = {
           },
         ]
       }
+      // Migration 107.
+      warmup_exercises: {
+        Row: {
+          amount: number
+          hold_seconds: number | null
+          how_to: string | null
+          id: string
+          name: string
+          per_side: string | null
+          position: number
+          sets: number
+          unit: string
+          updated_at: string
+          updated_by: string | null
+          video_url: string | null
+        }
+        Insert: {
+          amount: number
+          hold_seconds?: number | null
+          how_to?: string | null
+          id?: string
+          name: string
+          per_side?: string | null
+          position: number
+          sets: number
+          unit: string
+          updated_at?: string
+          updated_by?: string | null
+          video_url?: string | null
+        }
+        Update: {
+          amount?: number
+          hold_seconds?: number | null
+          how_to?: string | null
+          id?: string
+          name?: string
+          per_side?: string | null
+          position?: number
+          sets?: number
+          unit?: string
+          updated_at?: string
+          updated_by?: string | null
+          video_url?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -883,6 +929,8 @@ export type Database = {
       admin_set_match_result: { Args: { p_match_id: string; p_outcome: string }; Returns: undefined }
       // Migration 105: the gallery's view rule (admin, or a non-guest registered for a complete session).
       gallery_can_view: { Args: Record<string, never>; Returns: boolean }
+      // Migration 107: set every warmup's position at once, in the order given (admin only).
+      reorder_warmup_exercises: { Args: { p_ids: string[] }; Returns: undefined }
       // Migration 103: finish a game, record its result and start the next one, in one transaction.
       finish_match: { Args: { p_match_id: string; p_outcome: string; p_promote?: boolean }; Returns: Json }
       // Migration 101: levels, emails and paid status are not readable as columns by the app roles.
