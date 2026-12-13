@@ -129,11 +129,13 @@ export function ProfileView() {
 
   useEffect(() => {
     if (!user?.id) return
-    // A recorded result is the "something changed" signal for the stats and the season status (the "starts
-    // with" line). One game sends several messages, so they are coalesced into one re-read.
+    // A result of one of my games added/changed/removed, or a session of mine finishing, is the "something changed"
+    // signal for the stats and the season status (the "starts with" line). `my_results` comes from migration 105;
+    // `player_stats` is the old counter's message, kept until the counters are removed (migration 106).
+    // Several messages can arrive together, so they are coalesced into one re-read.
     const reload = createCoalescedRunner(() => { refreshStats(); retryStatus() }, () => profileRefreshDelay())
     const stopListening = listenLive(userTopic(user.id), (message) => {
-      if (message.table === 'player_stats') reload.schedule()
+      if (message.table === 'my_results' || message.table === 'player_stats') reload.schedule()
     })
     return () => {
       reload.cancel()
