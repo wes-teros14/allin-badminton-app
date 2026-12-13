@@ -1,34 +1,30 @@
 # Handoff — current snapshot
 
-Updated: 2026-12-12 ~19:05 Manila. Overwrite this file on every update; it is never a running history.
+Updated: 2026-12-13 ~20:30 Manila. Overwrite this file on every update; it is never a running history.
 
 ## Done this session
-- Live-session audit (`docs/prompts/audit-realtime.md`): phases 1–5 done; findings and fixes logged in `tasks/lessons.md` (2026-12-12 entries).
-- Client fixes: poll back-off + jitter, reconnect jitter, schedule tab 2 round trips, cheers live reload scoped + coalesced,
-  roster coalesced, no skeleton flash, failed reload keeps data.
-- Migration 103 `finish_match` + server-clock trigger; migration 104 Finish Session sends games on court back to the queue.
-  Both on Neon dev **and production** (owner OK). Both court screens call `finish_match`.
-- Production data: 4 stuck "playing" games (Long Weekend Palo 4–5, Xmas Party 1–2) set back to queued (owner).
-- Load test rewritten to follow the real screens; 3 runs; throwaway branch `loadtest-20261212` deleted, test key wiped.
-- Decisions: option C (one-step finish), Finish Session → queue (B), keep first-connect second load (A).
+- Prod data: Dec 6 "Happy Holidays!" game 1 flipped to Cla & Caitlin (owner); counters adjusted by hand (unneeded — unread).
+- Owner's Data-page edit today: Dec 13 Shuttle Mayhem game 18 → Len & Saul; correct on every screen.
+- Counter removal: plan (`tasks/todo.md`), review session (`tasks/counter-removal-review.md`, "ready after fixes"), owner decisions.
+- Step A: migration 105 (`gallery_can_view` from registrations, `my_results` doorbell) on Neon dev **and production** (owner OK).
+- Step B (app): `galleryApi` → `rpc('gallery_can_view')`; ProfileView reloads on `my_results`/`player_stats`. Shipped with this end session.
+- Tests: new `counter-replacements.sql` 10/10; `gallery-rls.sql` updated to 093 + 105, 25/25; new `galleryAccess.test.ts`.
 
 ## Current state
-- Committed and pushed with this end session; Vercel builds from `main`.
-- Unit tests 81 files / 791 pass; tsc + eslint clean (1 old warning in `ProfileView.tsx`).
-- NOT verified: a refetch failure on a real phone (fetch-patch test did not take); the new client on production;
-  Neon compute-hours used by the load runs.
-- Option C did not reduce phone requests in the load test (225 vs 226/game); correction logged in `docs/qa-log.html`.
-- Carried over, untouched: untracked skill folders, `.codex/`, `agent/`, `temp/`, `.impeccable/`, xmas reports,
-  `temporary_files` mocks, `new gc logo.png`. Neon CLI current branch is `production` — pass `--branch`.
+- vitest 82 files / 795 pass; `tsc -b` clean; eslint clean on changed files (44 old errors in `functions/keepalive/jwks.test.ts`,
+  `scripts/neon/compare-boards.ts`, `scripts/xmas2026/dump-prod-boards.ts` — untouched, predate this session).
+- Browser on dev verified: gallery access/own-only view, profile live refresh via `my_results`.
+- NOT verified: step B on production with a real signed-in phone (needs this deploy).
+- Dev data side effects: Jane and Raj gave all pending cheers (Good Sport) during browser checks.
+- Carried over, untouched: untracked skill folders, `.codex/`, `agent/`, `temp/`, `.impeccable/`, xmas reports, `temporary_files`
+  mocks, `new gc logo.png`. Neon CLI current branch is `production` — pass `--branch`.
 
 ## Next steps
-1. After the Vercel build finishes: live board as admin on production — finish one game, check the next game starts
-   and the timer starts at 00:00 (first real `finish_match` on production; tomorrow's session "Shuttle Mayhem").
-2. Watch tomorrow's session: no "already finished" toasts expected unless two staff tap the same game.
-3. Optional: re-measure option C with a slow (throttled) admin phone to see whether the old path caused extra reloads.
+1. After Vercel builds `main`: on production, open Gallery and My Profile as a player; finish a game and check the profile refreshes.
+2. Wait a few days after B is live (old tabs), then step C on dev: migration 106 per plan, B1 (phase15 re-base — run phase14/15
+   as-is first and record), B2 (security-rls H5 → "function gone"), rollback file + CSV export first. Then C on prod (owner OK), then D.
 
 ## Open questions
-- Carried over: awards URL in live bundle; court-icon feedback; prod winner edit on `/data`; awards ping after Finish
-  Session; Supabase 500/52x token-refresh retry; iPhone Safari WebP; offline-backup phone check; Nov 1 session not closed;
-  prod `service_role` not rotated; old Neon branches; migration 092 comment still says 1280; a `parking` database exists on
-  Neon production (another project?) — unclear.
+- Carried over: awards URL in live bundle; court-icon feedback; awards ping after Finish Session; Supabase 500/52x token-refresh retry;
+  iPhone Safari WebP; offline-backup phone check; Nov 1 session not closed; prod `service_role` not rotated; old Neon branches;
+  migration 092 comment still says 1280; `parking` database on Neon production — unclear.

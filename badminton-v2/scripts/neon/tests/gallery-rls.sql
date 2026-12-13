@@ -1,11 +1,11 @@
--- Gallery rules test (migration 092). Runs on Neon dev and ALWAYS rolls back: it ends by raising
+-- Gallery rules test (migrations 092, 093: open until the admin closes the session; 105: view rule). Runs on Neon dev and ALWAYS rolls back: it ends by raising
 -- the report as an error, so nothing it changes is kept.
 --   node scripts/neon/run-dev.mjs scripts/neon/tests/gallery-rls.sql
 -- Expect the "rolled back:" line to list only PASS rows.
 DO $$
 DECLARE
   live  uuid := 'dddddddd-0000-4000-8000-000000000005';  -- Dev Live Session (in_progress)
-  done_ uuid := 'dddddddd-0000-4000-8000-000000000004';  -- Dev Session 4 (complete)
+  done_ uuid := 'dddddddd-0000-4000-8000-000000000004';  -- Dev Session 4 (complete, closed below)
   admin_ uuid := 'd5b89b34-afe0-4b5a-9cba-68aa2756898d';
   mod_  uuid := '2754a4d9-d34a-4327-a30c-04a55cc6e97c';  -- John
   jane  uuid := 'de296a4b-6446-436d-8ad8-ab712cd190bb';
@@ -23,8 +23,12 @@ DECLARE
 BEGIN
   -- ---- setup (as owner) ----
   DELETE FROM public.session_registrations WHERE session_id = live AND player_id = dana;
-  UPDATE public.player_stats SET sessions_attended = 0 WHERE player_id = kim;
+  -- First-timer: no registration in any complete session (migration 105 reads registrations, not a counter).
+  DELETE FROM public.session_registrations sr USING public.sessions ss
+   WHERE sr.session_id = ss.id AND ss.status = 'complete' AND sr.player_id = kim;
   UPDATE public.profiles SET is_guest = true WHERE id = raj;
+  -- Migration 093: a finished session stays open for photos until closed; make Dev Session 4 a closed one.
+  UPDATE public.sessions SET closed_at = now() WHERE id = done_;
 
   -- helper pattern: become a user
   -- (set_config is transaction-local; SET LOCAL ROLE likewise)
@@ -50,11 +54,11 @@ BEGIN
   EXCEPTION WHEN check_violation THEN report := report || E'\nPASS 02b sixth photo same session refused';
   END;
 
-  -- 3. completed session
+  -- 3. closed session
   BEGIN
     INSERT INTO public.session_photos (session_id, player_id) VALUES (done_, jane);
-    report := report || E'\nFAIL 03 upload to completed session allowed';
-  EXCEPTION WHEN insufficient_privilege THEN report := report || E'\nPASS 03 upload to completed session refused';
+    report := report || E'\nFAIL 03 upload to closed session allowed';
+  EXCEPTION WHEN insufficient_privilege THEN report := report || E'\nPASS 03 upload to closed session refused';
   END;
 
   -- 4. upload as someone else
@@ -144,21 +148,31 @@ BEGIN
     CASE WHEN NOT ok AND n = 0 THEN 'PASS' ELSE 'FAIL' END, ok, n);
   EXECUTE 'RESET ROLE';
 
-  -- ---- session completes ----
+  -- ---- session completes (Finish Session): still open until the admin closes it (093) ----
   UPDATE public.sessions SET status = 'complete' WHERE id = live;
+
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', jane, 'role', 'authenticated')::text, true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  UPDATE public.session_photos SET caption = 'after finish' WHERE id = jane_photo;
+  GET DIAGNOSTICS n = ROW_COUNT;
+  report := report || format(E'\n%s 16a owner can still edit after Finish Session, before close (%s row)', CASE WHEN n = 1 THEN 'PASS' ELSE 'FAIL' END, n);
+  EXECUTE 'RESET ROLE';
+
+  -- ---- admin closes the session ----
+  UPDATE public.sessions SET closed_at = now() WHERE id = live;
 
   PERFORM set_config('request.jwt.claims', json_build_object('sub', jane, 'role', 'authenticated')::text, true);
   EXECUTE 'SET LOCAL ROLE authenticated';
   UPDATE public.session_photos SET caption = 'late edit' WHERE id = jane_photo;
   GET DIAGNOSTICS n = ROW_COUNT;
-  report := report || format(E'\n%s 16 owner locked out after completion: edit (%s rows)', CASE WHEN n = 0 THEN 'PASS' ELSE 'FAIL' END, n);
+  report := report || format(E'\n%s 16 owner locked out after close: edit (%s rows)', CASE WHEN n = 0 THEN 'PASS' ELSE 'FAIL' END, n);
   DELETE FROM public.session_photos WHERE id = jane_photo;
   GET DIAGNOSTICS n = ROW_COUNT;
-  report := report || format(E'\n%s 17 owner locked out after completion: delete (%s rows)', CASE WHEN n = 0 THEN 'PASS' ELSE 'FAIL' END, n);
+  report := report || format(E'\n%s 17 owner locked out after close: delete (%s rows)', CASE WHEN n = 0 THEN 'PASS' ELSE 'FAIL' END, n);
   EXECUTE 'RESET ROLE';
 
   -- Kim now has a completed session -> sees everyone's ready photos
-  UPDATE public.player_stats SET sessions_attended = 1 WHERE player_id = kim;
+  -- (Kim is registered for `live`, completed above, so the rule now lets Kim in.)
   PERFORM set_config('request.jwt.claims', json_build_object('sub', kim, 'role', 'authenticated')::text, true);
   EXECUTE 'SET LOCAL ROLE authenticated';
   SELECT count(*) INTO n FROM public.session_photos WHERE id = jane_photo;

@@ -128,20 +128,22 @@ export async function fetchGallery(): Promise<{ sessions: GallerySession[]; phot
   }
 }
 
-/** What the signed-in person may do, for showing the right buttons. The database enforces it regardless. */
+/**
+ * What the signed-in person may do, for showing the right buttons. Whether they may view is asked of the database's
+ * own rule (`gallery_can_view`, migration 105), so the buttons and the access check can never disagree.
+ */
 export async function fetchGalleryAccess(userId: string, openSessionIds: string[]): Promise<{ canView: boolean; registeredOpen: Set<string>; myName: string }> {
-  const [profile, stats, regs] = await Promise.all([
-    supabase.from('profiles').select('is_guest, role, nickname').eq('id', userId).maybeSingle(),
-    supabase.from('player_stats').select('sessions_attended').eq('player_id', userId).maybeSingle(),
+  const [profile, view, regs] = await Promise.all([
+    supabase.from('profiles').select('nickname').eq('id', userId).maybeSingle(),
+    supabase.rpc('gallery_can_view'),
     openSessionIds.length
       ? supabase.from('session_registrations').select('session_id').eq('player_id', userId).in('session_id', openSessionIds)
       : Promise.resolve({ data: [], error: null }),
   ])
-  for (const r of [profile, stats, regs]) if (r.error) throw new GalleryError(r.error.message)
-  const p = profile.data as { is_guest: boolean | null; role: string | null; nickname: string | null } | null
-  const attended = (stats.data as { sessions_attended: number } | null)?.sessions_attended ?? 0
+  for (const r of [profile, view, regs]) if (r.error) throw new GalleryError(r.error.message)
+  const p = profile.data as { nickname: string | null } | null
   return {
-    canView: p?.role === 'admin' || (!p?.is_guest && attended >= 1),
+    canView: view.data === true,
     myName: p?.nickname ?? 'You',
     registeredOpen: new Set(((regs.data ?? []) as Array<{ session_id: string }>).map((r) => r.session_id)),
   }

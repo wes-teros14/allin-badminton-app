@@ -955,3 +955,9 @@ guards, and `replace` navigations. "The URL lacks a param" is evidence, not a co
 - **Symptom:** production had 4 games still `playing` inside finished sessions (Long Weekend Palo Jun 14, Xmas Party Nov 22).
 - **Root cause:** Finish Session only updates `sessions.status`; nothing touched games on court.
 - **Fix:** trigger `sessions_clear_courts_on_complete` sends them back to the queue when a session becomes complete (owner chose queue over "finished, no winner", which would make players owe cheers). Dev test `scripts/neon/tests/finish-session-courts.sql` 5/5 PASS (rolled back); applied to production 2026-12-12 (same body md5 as dev). The 4 existing rows were sent back to the queue by hand the same day (owner chose that over deleting them); 0 games now `playing` in finished sessions.
+
+## 2026-12-13 — Data-page winner edit inflates lifetime stats
+- **Symptom:** (from code, found correcting Dec 6 game 1) `admin_set_match_result` would add a game for all four players on every winner edit.
+- **Root cause:** it deletes then re-inserts `match_results`; stats change only on INSERT (`update_player_stats_on_result`), never on delete/update.
+- **CORRECTION (same day):** not a user-facing bug. No screen reads those counters (boards recount from `match_results` via `lib/seasonTally.ts`); migration 098 left them unreversed deliberately. 17 players already drift ±1–2 from older events. No fix made.
+- **What was done:** Dec 6 game 1 (Kennah & Sim vs Cla & Caitlin) corrected by hand on production: result → team 2, `player_stats` wins and `player_pair_stats` wins_together/losses_against adjusted in one transaction, games_played untouched.

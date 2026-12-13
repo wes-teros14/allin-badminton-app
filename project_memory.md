@@ -1,6 +1,6 @@
 # Project Memory — All-In Badminton
 
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 
 Durable knowledge only. Transient status lives in `handoff.md`.
 
@@ -671,10 +671,20 @@ Durable knowledge only. Transient status lives in `handoff.md`.
     `lib/inflight.ts` (`shareInFlight`) dedupes concurrent identical reads, no caching.
     - Rejected: a `season` column stamped on rows (migration, plus silent wrong-stamp risk).
     - Rejected: snapshot-and-zero the counters (destructive, and it empties every board for a month).
-  - **Counter tables are unread.** `player_stats`, `player_pair_stats`, `player_cheer_stats` are still maintained by
-    triggers but no number comes from them. **One exception, by ruling:** the gallery access gate in `galleryApi.ts`
-    (`sessions_attended >= 1`). The ProfileView live refresh still listens for `player_stats` broadcast messages as a
-    "something changed" signal only.
+  - **Counter tables are unread and being removed (decided 2026-12-13, plan + status: `tasks/todo.md`; review:
+    `tasks/counter-removal-review.md`).** `player_stats`, `player_pair_stats`, `player_cheer_stats` are still maintained by
+    triggers but no number comes from them; they drift (17 prod players ±1–2) and misled a diagnosis. The Data-page winner edit
+    (`admin_set_match_result`) adds to them without subtracting — by design (098), harmless since nothing reads them.
+    - Owner decisions: remove all three; rename to `_retired_*`, drop ~2 weeks later; test changes approved (gallery-rls fixture,
+      phase15 profile assertion re-based on raw rows, security-rls H5 → "function no longer exists").
+    - Replacements (migration 105, live on dev + production): `gallery_can_view()` = admin, or non-guest registered for a
+      `complete` session (0/106 prod profiles differ from the old counter rule; results-free complete sessions still count —
+      parity, not a bug). `rt_my_results_changed` sends `user:<id>` `{table:'my_results'}` on result insert/update/delete and on
+      session complete (constant dedupe key; skips a game already gone, so cascaded session deletes still work).
+    - App (step B, shipped 2026-12-13): `galleryApi` asks `rpc('gallery_can_view')` (one rule for buttons and RLS); ProfileView
+      reloads on `my_results` or `player_stats`.
+    - Step C (drop triggers/functions, `unfinish_match` without its counter loop, rename tables) waits a few days after B is live:
+      tabs opened before B still read `player_stats` in the gallery and would error (no new-version check in the app).
   - **Floors belong to the season; minimums count sessions in the past 12 months** (rolling window, not lifetime and
     not this-season-only: that kept every board closed until the 4th session). 2027 lowers Individual and Cheers from
     4 to 3; the 2026 final standings keep 4. `MIN_CHEERS_RECEIVED` (15) is unchanged.

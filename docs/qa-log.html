@@ -675,6 +675,42 @@
   </div>
 
   <div class="qa">
+    <p class="q">Why do we keep that old tally if it&rsquo;s not used? (Dec 13)</p>
+    <p class="a">
+      When the boards moved to recounting from raw rows (season reset, 2026-11-23), the counter tables
+      (<code>player_stats</code>, <code>player_pair_stats</code>, <code>player_cheer_stats</code>) were left in place, still fed by
+      triggers. No reason for keeping them is recorded; most likely removal just wasn&rsquo;t done. Two small things still
+      lean on them: the photo gallery gate reads <code>player_stats.sessions_attended &ge; 1</code> (<code>lib/galleryApi.ts</code>),
+      and My Profile uses the <code>player_stats</code> live message as a &ldquo;something changed, reload&rdquo; signal. Removing them
+      means replacing those two, then dropping the triggers and the stat steps in <code>unfinish_match</code>,
+      <code>reverse_session_stats</code> and the cheer trigger.
+    </p>
+  </div>
+  <div class="correction">
+    <span class="label">Correction</span>
+    <p class="q">&ldquo;Data-page winner edits inflate lifetime stats.&rdquo; (Dec 13, entry below)</p>
+    <p>
+      Wrong about the impact. The counters it bumps (<code>player_stats.games_played/wins</code>,
+      <code>player_pair_stats</code>) are legacy: no screen reads them. Every board recounts from raw
+      <code>match_results</code> (<code>lib/seasonTally.ts</code>), and migration 098&rsquo;s header says the counters were left
+      unreversed on purpose. So a Data-page edit is correct everywhere players look. Game 18 on Dec 13 (Len &amp; Saul vs
+      Nics &amp; Cat, edited at 18:46) shows Len &amp; Saul everywhere; only the unread counters now have Nics/Cat +1 win
+      and all four +1 game. A recount on Dec 13 found 17 players whose counters already drifted &plusmn;1&ndash;2 from older
+      events. The hand-made counter fix for Dec 6 game 1 was harmless but unnecessary; the result flip was what mattered.
+    </p>
+  </div>
+  <div class="qa">
+    <p class="q">Correct Dec 6 game 1 &mdash; Caitlin won, not Kennah &amp; Sim. Why not just use the Data page? (Dec 13)</p>
+    <p class="a">
+      Lifetime stats (<code>player_stats</code>, <code>player_pair_stats</code>) are only ever <em>added to</em>, by the
+      insert trigger <code>update_player_stats_on_result</code>; nothing subtracts on delete or update. The Data page&rsquo;s
+      <code>admin_set_match_result</code> (migration 098) deletes the result and inserts a new one, so each winner edit adds a
+      phantom game for all four players and keeps the old win. The Dec 6 fix was done by hand in one transaction: result
+      flipped to team 2, wins &minus;1 Kennah/Sim, +1 Cla/Caitlin, pair stats adjusted, games unchanged (Kennah 6&nbsp;g 3&nbsp;W,
+      Sim 203/102, Cla 5/2, Caitlin 165/103). Until the function is fixed, Data-page winner edits inflate lifetime stats.
+    </p>
+  </div>
+  <div class="qa">
     <p class="q">Why do the 2027 Leaderboard and Awards show people already &mdash; isn&rsquo;t it minimum 3 sessions? (Nov 29)</p>
     <p class="a">
       It is 3, but <strong>3 sessions in the past 12&nbsp;months, not 3 in the 2027 season</strong> &mdash; the floor

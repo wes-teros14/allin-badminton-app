@@ -1,3 +1,128 @@
+# Current: Remove the legacy stat counters (2026-12-13 — A live on PROD; B done on dev, ships with next end session; C waits)
+
+## Status (2026-12-13 evening)
+- Review done: `tasks/counter-removal-review.md` — "ready after fixes". Folded in below.
+- **A on dev:** migration `scripts/neon/migrations/105_counter_replacements.sql` applied to Neon dev, Data API schema refreshed.
+  New test `scripts/neon/tests/counter-replacements.sql` 10/10 PASS (rolled back). `gallery-rls.sql` fixture changed (approved D3,
+  review S2): same 18 PASS / 6 FAIL as before the change — the 6 FAILs (03, 16, 17, 18, 21, 22) predate this work: migration 093 keeps
+  albums open until `closed_at`, the test still expects "locked at complete". `finish-match` 12/12, `security-rls` 13/13,
+  `finish-session-courts` 5/5.
+- **B on dev:** `galleryApi.ts` asks `rpc('gallery_can_view')`; `ProfileView.tsx` reloads on `my_results` or `player_stats`;
+  types + `liveChannel.ts` comment; new unit test `galleryAccess.test.ts`. vitest 82 files / 795 pass; `tsc -b` clean; eslint clean on
+  changed files (repo-wide 44 errors are in untouched `functions/keepalive/jwks.test.ts`, `compare-boards.ts`, `dump-prod-boards.ts`).
+- Browser on dev: Jane sees all albums; Raj made a guest → "Albums open after your first completed session", restored; Raj's
+  profile went 4W 2L → 3W 3L → 4W 2L by itself when one result was flipped and flipped back (UPDATE fires only the new doorbell).
+- **A on production 2026-12-13** (owner OK): applied via `run-prod.mjs`, Data API schema refreshed; function bodies md5-equal to dev;
+  both triggers present; `gallery_can_view` EXECUTE to authenticated only; 0 of 106 profiles differ; Data API call signed out → 403
+  `permission denied for function gallery_can_view` (control: unknown function → 404), so the schema cache has it.
+- `gallery-rls.sql` brought up to migration 093 (owner OK): Dev Session 4 closed in setup (03), Finish Session then close for 16/17,
+  new 16a "still editable after Finish Session, before close". 25/25 PASS on dev (rolled back).
+- Next: B ships with the next "end session" → wait a few days after it is live (S1) → C on dev → C on prod (owner OK) → D.
+- Owner approvals for C (2026-12-13): B1 re-base phase15's profile assertion on a raw-row count; B2 turn security-rls H5 into
+  "reverse_session_stats no longer exists" (not deleted). Both land with C; run phase14/15 as they are first and record the result.
+
+## Review fixes folded in (see review file for evidence)
+- S1: wait a few days between B live on prod and C; old tabs' gallery would error after C (no new-version check).
+- S2: gallery-rls fixture removes all of Kim's complete-session registrations and ships with A (done).
+- S3/S4: doorbell skips a game that no longer exists; constant dedupe key `my_results` (done, tests D2/D4/D5).
+- S5: rollbacks — A and B only before C; C = rename back + re-run the saved function/trigger file + re-grant SELECT; counters miss
+  writes made in between.
+- S6/B2: step D also covers `security-rls.sql` H5, `verify.sql:39`, `supabase/maintenance/abandon-match.sql`,
+  `swap-player-matches.sql`, comments in `leaderboard-celebration.spec.ts:7` and `pair-leaderboard.spec.ts:8`.
+- B1: phase15's profile assertion is built from the `player_stats` snapshot (lines 140–150, asserted 378–379) — re-basing it is an
+  assertion change: needs owner OK (asked 2026-12-13).
+- N2: results-free complete sessions still count for gallery access (parity with the old counter; not a bug to "fix" silently).
+
+## Why
+- `player_stats` (games/wins/sessions_attended), `player_pair_stats`, `player_cheer_stats` are counters kept by triggers. Since the
+  season reset (2026-11-23) no board reads them: every number is recounted from raw rows (`lib/seasonData.ts` + `lib/seasonTally.ts`).
+- They are already wrong and drift further: recount on prod 2026-12-13 found 17 players off by ±1–2 games/wins. The Data-page winner
+  edit (`admin_set_match_result`, migration 098) adds to them without subtracting, on purpose (098 header). A wrong number nobody reads
+  invites someone to trust it later (it misled me on 2026-12-13, see `docs/qa-log.html` correction).
+- Cost today: 3 triggers + 1 broadcast trigger fire on every result/cheer/session finish.
+
+## Verified facts (prod Neon `ep-small-river-aox8dd9u`, read-only queries, 2026-12-13)
+- Rows: `player_stats` 82, `player_pair_stats` 1270, `player_cheer_stats` 79.
+- DB objects that touch them:
+  - Triggers: `match_results.on_match_result_insert` → `update_player_stats_on_result`; `cheers.on_cheer_insert` →
+    `update_cheer_stats_on_insert`; `sessions.on_session_complete` → `increment_sessions_attended_on_complete`;
+    `player_stats.rt_broadcast` → `rt_player_stats_changed` (sends `user:<id>` `{table:'player_stats'}`).
+  - Functions: the four above, plus `unfinish_match` (step 1 subtracts counters, then deletes results), `reverse_session_stats`
+    (no caller in `src/` or scripts), `gallery_can_view` (reads `player_stats.sessions_attended >= 1`).
+  - Policies: 6 on the counter tables themselves; `session_photos: view` calls `gallery_can_view()`.
+  - FKs: only counter → `profiles` (nothing points *at* the counters). No views. Not in any publication. No `cron` schema.
+- `finish_match` and `admin_set_match_result` do not reference the counters (the insert trigger does it for them).
+- Gallery gate equivalence: "registered for at least one `complete` session" vs `sessions_attended >= 1` → **0 of 82 players differ**.
+- App reads (`src/`): only `galleryApi.ts:135` (`sessions_attended`) and `ProfileView.tsx:136` (uses the `player_stats` live message as
+  a "something changed" doorbell; displays nothing from the table). No other `user:<id>` listener uses `player_stats`
+  (`NotificationContext`, `usePlayerSessions`, `SessionPlayerDetailView` listen for other tables). Comments only: `cheerTypes.ts`,
+  `pairStats.ts`, `seasonTally.ts`, `liveChannel.ts`. Types: `types/database.ts`.
+
+## Owner decisions — DECIDED 2026-12-13 (owner: "go with your recommendations on all three"): D1 all three tables, D2 rename to `_retired_*` then drop after ~2 weeks, D3 test changes approved as listed
+- **D1 Scope:** remove all three tables (recommended — `player_cheer_stats` is equally unread) or only `player_stats` + `player_pair_stats`.
+- **D2 How:** rename to `_retired_*` and drop after ~2 weeks (recommended — instant undo by renaming back), or drop at once after a CSV export.
+- **D3 Tests:** two existing tests touch the tables and must change (rule: needs owner OK):
+  - `scripts/neon/tests/gallery-rls.sql` lines 26/161 flip `sessions_attended` to make Kim a non-attender → change the fixture to
+    remove/add Kim's registration in a completed session instead. Same assertions.
+  - `tests/phase14-split-result-entry.spec.ts` (~140–173) and `tests/phase15-split-stats.spec.ts` (~121–260) snapshot and restore the
+    counters in setup/teardown (no assertions on them) → delete that snapshot/restore code. Assertions unchanged.
+
+## Step A — replacements (migration 105, safe alone: old app keeps working)
+1. `gallery_can_view()`: replace the `player_stats` check with
+   `EXISTS (SELECT 1 FROM session_registrations r JOIN sessions s ON s.id = r.session_id WHERE r.player_id = auth.uid() AND s.status = 'complete')`.
+   Keep admin + not-guest parts, SECURITY DEFINER, search_path, grants exactly as 092. Known difference: a player whose registration
+   row is deleted after the session finished loses access (old counter kept it). 0 such players today (equivalence check above).
+2. New doorbell `rt_my_results_changed`: AFTER INSERT/UPDATE/DELETE on `match_results`, `rt_send_once('user:'||pid, {table:'my_results', op})`
+   for each of the match's 4 players; and on `sessions` becoming `complete`, the same message to every registered player (that is what the
+   old `player_stats` message also covered via `sessions_attended`). Reuse `rt_send_once` so one transaction sends one message per player.
+3. `neon data-api refresh-schema` for the branch (lesson: 098 failed through the app without it).
+
+## Step B — app (one PR on `dev`)
+1. `ProfileView.tsx`: reload on `message.table === 'my_results'` **or** `'player_stats'` (accept both during the switch-over).
+2. `galleryApi.ts`: replace the `player_stats` read with `supabase.rpc('gallery_can_view')`, so the app and the database share one rule
+   (today they are two copies). Check `gallery_can_view` is executable by `authenticated` (092 grants it) and the Data API exposes it.
+3. Update comments (`liveChannel.ts` topic list, `cheerTypes.ts`, `pairStats.ts`, `seasonTally.ts`) and `types/database.ts`.
+4. Unit tests for anything with logic (none expected beyond the RPC swap); `npm test`, `tsc -b`, `npm run lint`.
+
+## Step C — removal (migration 106, only after B is live on production)
+1. Export the three tables to CSV outside git (scratch or a git-ignored `badminton-v2/backups/`), plus the current bodies of every
+   function/trigger dropped or changed (`pg_get_functiondef`) as a rollback file.
+2. Drop triggers `on_match_result_insert`, `on_cheer_insert`, `on_session_complete`, `player_stats.rt_broadcast`; drop functions
+   `update_player_stats_on_result`, `update_cheer_stats_on_insert`, `increment_sessions_attended_on_complete`, `rt_player_stats_changed`,
+   `reverse_session_stats`.
+3. `unfinish_match`: same body minus step 1 (the counter loop). Keep the staff check (migration 100), return texts, queue logic.
+4. Tables per D1/D2 (rename to `_retired_*`, revoke all grants, or drop). Refresh the Data API schema.
+5. Later (D2 rename path): migration 107 drops the `_retired_*` tables.
+
+## Step D — repo cleanup
+- Scripts that read/write the counters: `scripts/neon/grants.sql` (43–45), `seed-dev.sql` (30–31, 110–111), `fingerprint.sql` (16–18),
+  `compare-boards.ts` (24, 121), `scripts/xmas2026/dump-prod-boards.ts` (26), `scripts/delete-match-results/`, `reapply_session_stats.sql`,
+  `verify_stats.sql`, `delete_seed_players.sql` → remove the counter parts; delete scripts that only exist for counters.
+- Docs: `project_memory.md` ("Counter tables are unread" → removed), `tasks/lessons.md` entry, `docs/qa-log.html`.
+- Migration files are history: do not edit 013/018/068/092/098.
+
+## Verification
+- Dev, rolled-back SQL tests (style of `scripts/neon/tests/finish-match.sql`):
+  - gallery gate: admin yes; guest no; non-guest with no completed-session registration no; with one yes (adapted `gallery-rls.sql`).
+  - doorbell: insert/update/delete a result → one `user:<id>` message per player of that match; finishing a session → one per registrant.
+  - `unfinish_match` after C: result rows gone, game back to end of queue, no error; `finish_match` still works (re-run `finish-match.sql`).
+- Dev browser: My Profile updates by itself when an admin finishes a game; gallery visible for a registered player, hidden for a
+  never-attended non-guest.
+- After each prod step: one call of each changed function through the app; gallery and profile checked on prod; 0 errors in logs.
+
+## Order and gates
+A (dev) → B (dev, tests) → A on prod (owner OK) → B to prod (end session) → verify on prod → C on dev → C on prod (owner OK) → D.
+
+## Rollback
+- A: re-create 092's `gallery_can_view` body; drop the new trigger.
+- B: revert the PR (accepting both message names makes A/B order-independent).
+- C: rename back (D2 rename path), or re-create from the rollback file + CSV import.
+
+## Risks
+- Old open tabs keep listening for `player_stats` after C: they just stop auto-refreshing My Profile until reloaded (no error).
+- Free-plan load: the new doorbell sends the same number of messages per result as the old one (4 players); counter triggers go away,
+  so DB work per result drops.
+
 # Current: Award notifications producer (2026-12-05, building on dev)
 
 Decision: `docs/visual/decisions/decision-award-notification-producer.html` (B, server function).

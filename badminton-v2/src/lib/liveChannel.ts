@@ -9,7 +9,9 @@ import type { ConnectionStatus } from '@/lib/realtimePolicy'
  * 2026, docs/qa-log.html).
  *
  *   session:<id>  matches, match_results, sessions, session_registrations, session_receipts
- *   user:<id>     notifications (with the row), player_stats, session_registrations (own)
+ *   user:<id>     notifications (with the row), my_results (a result of one of my games, or a session of
+ *                 mine finishing; migration 105), player_stats (old counter, until migration 106),
+ *                 session_registrations (own)
  *
  * One channel per topic per phone, shared by every component that listens to
  * it: supabase.channel() returns the existing channel for a topic, so
