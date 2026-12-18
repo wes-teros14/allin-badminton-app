@@ -189,7 +189,6 @@ function statusBadge(s: SessionPickerItem) {
     return {
       label: 'Live',
       className: 'text-destructive',
-      dotClassName: 'bg-destructive',
       isActive: true,
     }
   }
@@ -210,7 +209,6 @@ function statusBadge(s: SessionPickerItem) {
     return {
       label,
       className: 'text-primary-ink',
-      dotClassName: 'bg-primary',
       isActive: true,
     }
   }
@@ -219,7 +217,6 @@ function statusBadge(s: SessionPickerItem) {
     return {
       label: 'Registered',
       className: REGISTERED_BADGE_CLASS,
-      dotClassName: 'bg-green-500',
       isActive: true,
     }
   }
@@ -228,7 +225,6 @@ function statusBadge(s: SessionPickerItem) {
     return {
       label: 'Closed',
       className: 'text-muted-foreground',
-      dotClassName: 'bg-muted-foreground/50',
       isActive: true,
     }
   }
@@ -237,7 +233,6 @@ function statusBadge(s: SessionPickerItem) {
     return {
       label: 'Schedule Ready',
       className: 'text-gold-ink',
-      dotClassName: 'bg-gold',
       isActive: true,
     }
   }
@@ -248,7 +243,6 @@ function statusBadge(s: SessionPickerItem) {
     return {
       label: 'Finished',
       className: 'text-court2',
-      dotClassName: 'bg-court2/70',
       isActive: true,
     }
   }
@@ -256,7 +250,6 @@ function statusBadge(s: SessionPickerItem) {
   return {
     label: 'Ended',
     className: 'text-muted-foreground',
-    dotClassName: 'bg-border',
     isActive: false,
   }
 }
@@ -370,8 +363,7 @@ function SessionRow({
             </p>
 
             <div className="flex shrink-0 flex-nowrap justify-end gap-1.5">
-              <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold ${badge.className}`}>
-                <span className={`h-1.5 w-1.5 rounded-full ${badge.dotClassName}${s.status === 'in_progress' ? ' animate-pulse' : ''}`} aria-hidden="true" />
+              <span className={`whitespace-nowrap text-xs font-semibold ${badge.className}`}>
                 {badge.label}
               </span>
               {s.waitlistPlace != null && !s.isRegistered && (

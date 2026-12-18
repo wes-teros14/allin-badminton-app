@@ -125,12 +125,8 @@ function SessionCard({ session, onClose, onDelete }: { session: Session; onClose
             </p>
           )}
           <span
-            className={`mt-1 inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold ${sessionStatusStyle(session.status).text}`}
+            className={`mt-1 inline-block whitespace-nowrap text-xs font-semibold ${sessionStatusStyle(session.status).text}`}
           >
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${sessionStatusStyle(session.status).dot}${session.status === 'in_progress' ? ' animate-pulse' : ''}`}
-              aria-hidden="true"
-            />
             {STATUS_LABELS[session.status] ?? session.status}
           </span>
         </div>

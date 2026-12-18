@@ -1,6 +1,6 @@
 # Project Memory — All-In Badminton
 
-Last updated: 2026-12-18
+Last updated: 2026-12-19
 
 Durable knowledge only. Transient status lives in `handoff.md`.
 
@@ -618,7 +618,7 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 - Medals are `components/RankDisc.tsx` (numbered gold/silver/bronze disc, sizes sm/md/lg) on every board,
   Today, profile and the celebration card — never 🥇🥈🥉. `RankedBoard` is a ruled list (`divide-y`), podium
   places a faint tint band, no bordered card per place.
-- Status = coloured text + dot (`lib/sessionStatusStyle.ts` for admin, same colours as the player Sessions
+- Status = coloured text only, no dot (owner removed dots 2026-12-19; `lib/sessionStatusStyle.ts` for admin, same colours as the player Sessions
   card), not a pill. Tabs = underline (`shadow-[inset_0_-2px_0_var(--primary-ink)]`). Two-option choices =
   square two-part switch (`SeasonSwitcher`, Players `TwoWaySwitch`). Results = W / L / D letter.
 - Pickers (Leaderboard Cheers/Awards) keep the old 3-column grid with short labels; icon beside the word
