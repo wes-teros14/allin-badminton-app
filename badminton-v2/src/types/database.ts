@@ -849,6 +849,43 @@ export type Database = {
           },
         ]
       }
+      // Migration 108. Rows are made only by join_waitlist; a player deletes their own row, an admin any row.
+      session_waitlist: {
+        Row: {
+          created_at: string
+          id: string
+          player_id: string
+          session_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          player_id: string
+          session_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          player_id?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_waitlist_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_waitlist_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       // Migration 107.
       warmup_exercises: {
         Row: {
@@ -929,6 +966,9 @@ export type Database = {
       admin_set_match_result: { Args: { p_match_id: string; p_outcome: string }; Returns: undefined }
       // Migration 105: the gallery's view rule (admin, or a non-guest registered for a complete session).
       gallery_can_view: { Args: Record<string, never>; Returns: boolean }
+      // Migration 108: join the waitlist (returns the place, 1 = first) / admin moves a waitlisted player in.
+      join_waitlist: { Args: { p_session_id: string }; Returns: number }
+      move_in_from_waitlist: { Args: { p_waitlist_id: string }; Returns: undefined }
       // Migration 107: set every warmup's position at once, in the order given (admin only).
       reorder_warmup_exercises: { Args: { p_ids: string[] }; Returns: undefined }
       // Migration 103: finish a game, record its result and start the next one, in one transaction.

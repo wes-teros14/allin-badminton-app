@@ -3,6 +3,7 @@ import { openDueRegistrations, supabase } from '@/lib/supabase'
 import { userTopic } from '@/lib/liveChannel'
 import { listenLive } from '@/hooks/useLiveChannel'
 import { disambiguateDisplayNames, formatDisplayName } from '@/lib/formatDisplayName'
+import { sortWaitlistRows } from '@/lib/waitlistRules'
 
 export interface SessionRegistrant {
   id: string
@@ -44,6 +45,13 @@ export interface SessionPickerItem {
    * so rather than show an empty list.
    */
   registrants?: SessionRegistrant[] | null
+  /**
+   * Players waiting for a spot (migration 108). null means the load failed: the card must say so, never "0".
+   * Set for open and closed sessions only.
+   */
+  waitlistCount?: number | null
+  /** This player's place on the waitlist (1 = first), or null when they are not on it. */
+  waitlistPlace?: number | null
 }
 
 interface RegistrationSummary {
@@ -52,7 +60,7 @@ interface RegistrationSummary {
   payment_exempt?: boolean | null
 }
 
-type SessionRecord = Omit<SessionPickerItem, 'isRegistered' | 'paid' | 'paymentExempt' | 'activeReceiptCount' | 'playerCount' | 'maxPlayers' | 'registrants'>
+type SessionRecord = Omit<SessionPickerItem, 'isRegistered' | 'paid' | 'paymentExempt' | 'activeReceiptCount' | 'playerCount' | 'maxPlayers' | 'registrants' | 'waitlistCount' | 'waitlistPlace'>
 
 /**
  * Groups registrations into per-session lists in sign-up order. Names are
@@ -87,6 +95,26 @@ export function buildRegistrantsBySession(
     })))
   }
   return bySession
+}
+
+/** Waitlist size and the viewer's place, per session. Order is join order, like the admin's list. */
+export function buildWaitlistBySession(
+  rows: Array<{ id: string; session_id: string; player_id: string; created_at: string }>,
+  playerId: string,
+): Map<string, { count: number; place: number | null }> {
+  const bySession = new Map<string, typeof rows>()
+  for (const row of rows) {
+    const list = bySession.get(row.session_id) ?? []
+    list.push(row)
+    bySession.set(row.session_id, list)
+  }
+  const result = new Map<string, { count: number; place: number | null }>()
+  for (const [sessionId, list] of bySession) {
+    const sorted = sortWaitlistRows(list)
+    const index = sorted.findIndex((r) => r.player_id === playerId)
+    result.set(sessionId, { count: sorted.length, place: index === -1 ? null : index + 1 })
+  }
+  return result
 }
 
 /**
@@ -224,7 +252,7 @@ export function usePlayerSessions(playerId: string | null, options: UsePlayerSes
       if (rosterItems.length > 0) {
         const openIds = rosterItems.map(s => s.id)
 
-        const [{ data: invitations }, { data: regRows, error: regError }] = await Promise.all([
+        const [{ data: invitations }, { data: regRows, error: regError }, waitRes] = await Promise.all([
           supabase
             .from('session_invitations')
             .select('session_id, max_players')
@@ -234,7 +262,15 @@ export function usePlayerSessions(playerId: string | null, options: UsePlayerSes
             .from('session_registrations')
             .select('session_id, player_id, registered_at')
             .in('session_id', openIds),
+          supabase
+            .from('session_waitlist')
+            .select('id, session_id, player_id, created_at')
+            .in('session_id', openIds),
         ])
+        // A failed read is "unknown" (null), not "nobody waits".
+        const waitlistBySession = waitRes.error
+          ? null
+          : buildWaitlistBySession((waitRes.data ?? []) as Array<{ id: string; session_id: string; player_id: string; created_at: string }>, playerId!)
 
         const registrationRows = (regRows ?? []) as Array<{ session_id: string; player_id: string; registered_at: string }>
         let registrantsBySession: Map<string, SessionRegistrant[]> | null = null
@@ -270,6 +306,8 @@ export function usePlayerSessions(playerId: string | null, options: UsePlayerSes
               playerCount: countMap[s.id] ?? 0,
               maxPlayers: s.status === 'registration_open' && s.id in invMap ? invMap[s.id] : null,
               registrants: registrantsBySession ? (registrantsBySession.get(s.id) ?? []) : null,
+              waitlistCount: waitlistBySession ? (waitlistBySession.get(s.id)?.count ?? 0) : null,
+              waitlistPlace: waitlistBySession ? (waitlistBySession.get(s.id)?.place ?? null) : null,
             }
           })
 
@@ -285,7 +323,7 @@ export function usePlayerSessions(playerId: string | null, options: UsePlayerSes
 
     load()
     const stopListening = listenLive(userTopic(playerId), (message) => {
-      if (message.table === 'session_registrations') void load({ background: true })
+      if (message.table === 'session_registrations' || message.table === 'session_waitlist') void load({ background: true })
     })
 
     return () => {

@@ -3,6 +3,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { toast } from 'sonner'
 import { useRoster } from '@/hooks/useRoster'
+import { useSessionWaitlist } from '@/hooks/useSessionWaitlist'
+import { moveIn } from '@/lib/waitlist'
+import { joinedLabel, rosterSpotLabel, spotsOpen, waitlistErrorText } from '@/lib/waitlistRules'
 import { useAuth } from '@/hooks/useAuth'
 import { formatDisplayName } from '@/lib/formatDisplayName'
 import { playersWithStaleLevel } from '@/lib/rosterLevels'
@@ -98,9 +101,12 @@ interface Props {
 const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 export function RosterPanel({ sessionId, editable = false, paymentOnly = false, onRosterChange }: Props) {
-  const { players, unregisteredPlayers, isLoading, addPlayer, removePlayer, updateSessionOverride, resetLevelsToProfile, updatePaid, updatePaymentNote, receiptsFor, dismissReceipt } =
+  const { players, unregisteredPlayers, isLoading, refresh: refreshRoster, addPlayer, removePlayer, updateSessionOverride, resetLevelsToProfile, updatePaid, updatePaymentNote, receiptsFor, dismissReceipt } =
     useRoster(sessionId, onRosterChange)
   const { role } = useAuth()
+  // The waitlist shows under the roster rows; the payment-only panel has none.
+  const waitlist = useSessionWaitlist(sessionId, !paymentOnly)
+  const [movingInId, setMovingInId] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
   const [pendingRemove, setPendingRemove] = useState<string | null>(null)
@@ -128,6 +134,17 @@ export function RosterPanel({ sessionId, editable = false, paymentOnly = false, 
       setPendingRemove(null)
       removePlayer(registrationId)
     }
+  }
+
+  async function handleMoveIn(waitlistId: string, name: string) {
+    if (movingInId) return
+    setMovingInId(waitlistId)
+    const error = await moveIn(waitlistId)
+    if (error) toast.error(waitlistErrorText(error))
+    else toast.success(`${name} is on the roster. Tell them in the group chat.`)
+    await Promise.all([refreshRoster(), waitlist.reload()])
+    if (!error) onRosterChange?.()
+    setMovingInId(null)
   }
 
   // Same two-tap pattern as Lock Schedule and the per-row remove.
@@ -366,6 +383,45 @@ export function RosterPanel({ sessionId, editable = false, paymentOnly = false, 
             ))}
           </ul>
         )}
+
+        {/* Waitlist (migration 108): join order; the admin picks who moves in and may skip the order. */}
+        {waitlist.error ? (
+          <p role="alert" className="mt-4 border-t border-border pt-3 text-xs text-destructive">
+            Could not load the waitlist: {waitlist.error}
+          </p>
+        ) : waitlist.entries.length > 0 && (() => {
+          const spots = spotsOpen(players.length, waitlist.maxPlayers)
+          const canMoveIn = role === 'admin' && (spots === null || spots > 0)
+          return (
+            <div className="mt-4 border-t border-border pt-3">
+              <div className="flex items-baseline justify-between gap-2 text-sm">
+                <b className="font-semibold">Waitlist ({waitlist.entries.length})</b>
+                <span className="text-xs text-muted-foreground">{rosterSpotLabel(players.length, waitlist.maxPlayers)}</span>
+              </div>
+              <ul>
+                {waitlist.entries.map((entry, index) => (
+                  <li key={entry.id} className="flex items-center gap-2.5 border-b border-border py-1.5 text-sm last:border-0">
+                    <span className="w-[18px] text-xs tabular-nums text-muted-foreground">{index + 1}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{entry.name}</span>
+                      <span className="block text-[11px] text-muted-foreground">{joinedLabel(entry.joinedAt)}</span>
+                    </span>
+                    {role === 'admin' && (
+                      <Button
+                        size="sm"
+                        className="h-8 px-3 text-xs"
+                        disabled={!canMoveIn || movingInId !== null}
+                        onClick={() => { void handleMoveIn(entry.id, entry.name) }}
+                      >
+                        {movingInId === entry.id ? 'Moving in…' : 'Move in'}
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        })()}
 
         {/* Add Player section */}
         {unregisteredPlayers.length > 0 && (

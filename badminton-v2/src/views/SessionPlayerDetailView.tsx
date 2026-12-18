@@ -26,6 +26,9 @@ import { ReceiptUploadDialog } from '@/components/ReceiptUploadDialog'
 import { PlayerRowBody, RankedBoard } from '@/components/RankedBoard'
 import { ShareLeaderboardDialog } from '@/components/ShareLeaderboardDialog'
 import { assignDenseRanks } from '@/lib/denseRank'
+import { useSessionWaitlist, type SessionWaitlistState } from '@/hooks/useSessionWaitlist'
+import { joinWaitlist, leaveWaitlist } from '@/lib/waitlist'
+import { mustJoinWaitlist, waitlistPlace, waitlistSentence } from '@/lib/waitlistRules'
 
 export function shouldShowPaymentInfo({
   isRegistered,
@@ -318,6 +321,10 @@ function ScheduleTab({
   sessionNotes,
   registrationOpensAt,
   onRegister,
+  waitlist,
+  isJoiningWaitlist,
+  onJoinWaitlist,
+  onLeaveWaitlist,
 }: {
   nameSlug: string
   sessionId: string
@@ -331,6 +338,11 @@ function ScheduleTab({
   sessionNotes: string | null
   registrationOpensAt: string | null
   onRegister: () => void
+  /** Roster size, limit and waitlist of the session (migration 108). */
+  waitlist: SessionWaitlistState
+  isJoiningWaitlist: boolean
+  onJoinWaitlist: () => void
+  onLeaveWaitlist: () => void
 }) {
   const { matches, playerDisplayName, playerAvatarUrl, sessionMatchTotal, sessionMatchPlayed, sessionName, sessionDate, sessionVenue, sessionTime, sessionDuration, sessionId: resolvedId, isLoading, loadFailed, refresh } = usePlayerSchedule(nameSlug, sessionId)
   const { courts, isLoading: courtsLoading, isClosed: courtsClosed, refresh: refreshCourts } = useCourtState(resolvedId || undefined)
@@ -561,14 +573,54 @@ function ScheduleTab({
                   <div className="w-full py-2.5 rounded-lg bg-muted text-muted-foreground text-sm font-semibold text-center">
                     Opens at {opensLabel}
                   </div>
+                ) : waitlistPlace(waitlist.entries, playerId) !== null ? (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <span className="text-[26px] font-extrabold leading-none tabular-nums text-gold-ink" aria-hidden="true">
+                        #{waitlistPlace(waitlist.entries, playerId)}
+                      </span>
+                      <div className="space-y-0.5 text-sm">
+                        <p>You are on the waitlist.</p>
+                        <p className="text-xs text-muted-foreground">If a spot opens, the admin picks who moves in.</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={onLeaveWaitlist}
+                      disabled={isJoiningWaitlist}
+                      className="min-h-11 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground disabled:opacity-50"
+                    >
+                      Leave waitlist
+                    </button>
+                  </>
+                ) : !waitlist.isLoading && !waitlist.error && mustJoinWaitlist(waitlist.registeredCount, waitlist.maxPlayers, waitlist.entries.length) ? (
+                  <>
+                    <p className="text-sm">
+                      {waitlist.isFull
+                        ? <>All <b className="font-semibold">{waitlist.maxPlayers} spots</b> are taken.{waitlist.entries.length > 0 && ` ${waitlistSentence(waitlist.entries.length)}`}</>
+                        : <>{waitlistSentence(waitlist.entries.length)} The admin picks who moves in to the open spot.</>}
+                    </p>
+                    <button
+                      onClick={onJoinWaitlist}
+                      disabled={isJoiningWaitlist}
+                      className="w-full py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold transition-opacity disabled:opacity-50"
+                    >
+                      {isJoiningWaitlist ? 'Joining…' : 'Join waitlist'}
+                    </button>
+                  </>
                 ) : (
-                  <button
-                    onClick={onRegister}
-                    disabled={isRegistering}
-                    className="w-full py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold transition-opacity disabled:opacity-50"
-                  >
-                    {isRegistering ? 'Registering…' : 'Register for this session'}
-                  </button>
+                  <>
+                    {waitlist.error && (
+                      <p role="alert" className="text-xs text-destructive">Could not check the waitlist. Reload the page to try again.</p>
+                    )}
+                    <button
+                      onClick={onRegister}
+                      disabled={isRegistering || waitlist.isLoading}
+                      className="w-full py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold transition-opacity disabled:opacity-50"
+                    >
+                      {isRegistering ? 'Registering…' : 'Register for this session'}
+                    </button>
+                  </>
                 )}
               </div>
             )
@@ -739,6 +791,9 @@ export function SessionPlayerDetailView() {
   const [sessionNotes, setSessionNotes] = useState<string | null>(null)
   const [sessionInfo, setSessionInfo] = useState<{ name: string; date: string } | null>(null)
   const [registrationOpensAt, setRegistrationOpensAt] = useState<string | null>(null)
+  const [isJoiningWaitlist, setIsJoiningWaitlist] = useState(false)
+  // Roster size, limit and waitlist (migration 108). Only an open session takes sign-ups.
+  const waitlist = useSessionWaitlist(sessionId, !!user && sessionStatus === 'registration_open')
 
   // Waits for auth: AuthContext ensures the profile exists inside its loading
   // window, so reading earlier could miss a row that is about to be created.
@@ -804,7 +859,9 @@ export function SessionPlayerDetailView() {
     const inserted = error ? null : (await supabase.rpc('my_registrations', { p_session_id: sessionId })).data?.[0] ?? null
     if (error) {
       if (error.message.includes('session_full')) {
-        toast.error('Session is full — no more slots available.')
+        // The banner now offers "Join waitlist" in place of "Register".
+        toast.error('Session is full. You can join the waitlist.')
+        void waitlist.reload()
       } else if (error.code === '42501' || error.message.toLowerCase().includes('violates row-level security')) {
         toast.error('Registration is not open yet.')
       } else {
@@ -817,6 +874,29 @@ export function SessionPlayerDetailView() {
       setExempt(row?.payment_exempt ?? false)
     }
     setIsRegistering(false)
+  }
+
+  async function handleJoinWaitlist() {
+    if (!sessionId || !user || isJoiningWaitlist) return
+    setIsJoiningWaitlist(true)
+    const result = await joinWaitlist(sessionId)
+    if (result.error !== null) {
+      if (result.kind === 'not_full') toast.error('A spot is open. Tap Register for this session.')
+      else if (result.kind === 'already_registered') toast.error('You are already registered for this session.')
+      else if (result.kind === 'registration_not_open') toast.error('Registration is not open for this session.')
+      else toast.error(result.error)
+    }
+    await waitlist.reload()
+    setIsJoiningWaitlist(false)
+  }
+
+  async function handleLeaveWaitlist() {
+    if (!sessionId || !user || isJoiningWaitlist) return
+    setIsJoiningWaitlist(true)
+    const error = await leaveWaitlist(sessionId, user.id)
+    if (error) toast.error(error)
+    await waitlist.reload()
+    setIsJoiningWaitlist(false)
   }
 
   return (
@@ -867,6 +947,10 @@ export function SessionPlayerDetailView() {
               sessionNotes={sessionNotes}
               registrationOpensAt={registrationOpensAt}
               onRegister={handleRegister}
+              waitlist={waitlist}
+              isJoiningWaitlist={isJoiningWaitlist}
+              onJoinWaitlist={handleJoinWaitlist}
+              onLeaveWaitlist={handleLeaveWaitlist}
             />
           ) : slugError ? (
             <div className="h-48 flex flex-col items-center justify-center gap-1 px-6 text-center">

@@ -5,6 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { supabase } from '@/lib/supabase'
 import type { Invitation } from '@/hooks/useSession'
+import { useSessionWaitlist } from '@/hooks/useSessionWaitlist'
+import { waitlistedText } from '@/lib/waitlistRules'
 
 interface Props {
   invitation: Invitation
@@ -52,9 +54,13 @@ export function RegistrationURLCard({ invitation, playerCount = 0, sessionId, co
     toast.success('Court count updated')
   }
 
-  const countDisplay = savedLimit != null
+  const waitlist = useSessionWaitlist(sessionId)
+  const registeredText = savedLimit != null
     ? `${playerCount} / ${savedLimit} registered`
     : `${playerCount} registered`
+  const countDisplay = waitlist.error
+    ? `${registeredText} · waitlist did not load`
+    : waitlist.entries.length > 0 ? `${registeredText} · ${waitlistedText(waitlist.entries.length)}` : registeredText
 
   return (
     <Card>
