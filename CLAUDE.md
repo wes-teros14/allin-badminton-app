@@ -1,6 +1,6 @@
 # Project Instructions
 
-Template version: 1.8 (2026-11-28)
+Template version: 1.901 (Dec 17 2026)
 
 Inherits all rules from global `~/.claude/CLAUDE.md`.
 
@@ -174,6 +174,20 @@ If a request is ambiguous:
   and state the assumption in one line.
 - **Specs and planning:** ask as many questions as needed, in one block.
 
+## Recommendations
+
+Whenever you recommend something (option, approach, library, tool, fix, next step), add:
+
+- **Confidence:** a % (0-100) that it is the right choice for this project.
+- **Reasoning:** the main reasons, a few bullets. Separate verified evidence (cite the source)
+  from inference, per "Evidence over assumptions".
+
+Format: `Recommend: <X> (75% confidence)` followed by the reasoning bullets.
+
+Calibrate honestly. 90%+ only when verified evidence supports it; ~50% means a coin flip between
+options. Do not inflate the number to sound decisive. If confidence is low because information is
+missing, say what is missing.
+
 ## Key Decision Visuals
 
 When implementing a project or feature requires me to make a key decision
@@ -187,14 +201,16 @@ contained HTML file under `/docs/visual/decisions/` before asking the question.
   structure differs), pros, cons, and how hard it is to reverse later.
 - Impact of each option on the rest of the project: affected files, components,
   interfaces, data, and future features.
-- Your recommendation and the reason, clearly marked, while leaving the choice to me.
+- Your recommendation with its % confidence and reasoning (see Recommendations), clearly
+  marked, while leaving the choice to me.
 
 **Rules**
 - Same file rules as Visual Explanations: single file, inline CSS and JS,
   renders offline from disk.
 - Name the file after the decision, e.g. `decision-auth-provider.html`.
-- In chat, give the file path, the question, and the option names so I can
-  answer without opening the file. Then stop and wait for my answer.
+- In chat, give the file path, the question, the option names, and your
+  recommendation with % confidence so I can answer without opening the file.
+  Then stop and wait for my answer.
 - After I decide, mark the chosen option at the top of the file and record the
   decision with its reason in `project_memory.md`.
 
@@ -231,6 +247,43 @@ until proven otherwise. Fix the implementation, not the test.
 - After two failed fix attempts, the "When stuck" rule applies: stop and report, do not touch the test.
 
 
+## Writing text: ASD-STE100
+
+Write all text meant for other people in
+[ASD-STE100 Simplified Technical English](https://www.asd-ste100.org/). This covers:
+
+- UI text: labels, buttons, menus, tooltips, error/validation messages, empty states,
+  confirmations, help text.
+- Docs: README, setup guides, procedures, `docs/qa-log.html`, `docs/visual/`,
+  `docs/visual/decisions/`.
+- Code comments and docstrings.
+- Commit messages.
+
+**Rules**
+- **One word, one meaning.** Use the same word for the same thing everywhere. Do not use
+  synonyms for variety ("Delete" on one screen means "Delete" on all screens, not "Remove").
+- **Simple, common words.** Use the most basic word that is correct ("use", not "utilize";
+  "start", not "initiate"). Technical names (product names, field names, units) are permitted.
+- **Short sentences.** Procedures (instructions): max 20 words per sentence. Descriptions:
+  max 25 words per sentence. Paragraphs: max 6 sentences.
+- **One instruction per sentence.** Write instructions in the imperative ("Select the file."),
+  not "You should select the file" or "The file can be selected".
+- **Active voice.** Say who or what does the action ("The system saves the record"), not
+  passive ("The record is saved").
+- **Write the condition first.** "If the upload fails, try again", not "Try again if the
+  upload fails".
+- **No ambiguous constructions.** Do not use "-ing" words as nouns, slang, idioms, or
+  noun clusters longer than 3 words. Keep articles ("the", "a") when they make the meaning clear.
+- **Warnings and cautions** start with a clear command and then give the reason or risk.
+- Where a rule makes a UI label too long to fit, keep the meaning and shorten the label;
+  do not drop a negation, a number, or a unit.
+
+Does not apply to:
+- Chat reports to me. "Reporting Information" (brevity over grammar) wins there.
+- `project_memory.md`, `handoff.md`, `docs/lessons.md`. Keep them as terse bullets.
+- Code identifiers (variable, function, file names).
+
+
 ## When working on UI
 
 - Don't add decorative taglines, subtitles, or explanatory blurbs. If a screen
@@ -246,16 +299,16 @@ screens; mention it in the report instead.
 
 - **Cards inside cards.** One level of container only. Group content inside a card
   with spacing, dividers, or headings, not another bordered box.
-- **Purple gradients.** No purple/violet-to-pink gradients on backgrounds, buttons,
-  or text. Use flat colors from the project palette.
+- **No off-system styling.** Every color, gradient, shadow, radius, font and effect must
+  come from the project's existing design tokens. Don't add trendy defaults
+  (e.g. purple-to-pink gradients, glassmorphism, glows). If a token is missing, ask.
 - **Pills on everything.** No rows of decorative pill/chip tags. Use pills only for
   real interactive filters or status values; otherwise use plain text, tabs, or a select.
 - **Three cards, icon on top.** No default three-column grid of icon + title + blurb.
   Lay content out by what it is: list, table, or text.
 - **Emoji as icons.** Use an SVG icon set, or no icon.
-- **Neon glow.** No glowing shadows or outer glows on buttons, borders, or text.
-  Use solid hover and focus states.
 - **An arrow on every link.** No trailing `→` by default. Use an arrow only where it
   signals direction (next step in a flow, external link).
-- **Glass panels.** No glassmorphism (backdrop blur, translucent panels over gradient
-  blobs). Use opaque surfaces.
+- **Everything stacked on one page.** No page that stacks several separate items (one
+  section per job, per country, per report) one under the other. Show one at a time and
+  let the user pick it with a dropdown (select). Stack them only when I ask for one page.
