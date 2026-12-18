@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modern Web Guidance review — 2026-12-19</title>
+<style>
+  :root { color-scheme: dark; --bg:#0F0A18; --card:#1A1025; --fg:#F4EEF8; --muted:#B39DBB; --border:#2D1A40; --ink:#D8B4F0; --ok:#4ADE80; --warn:#F5B84A; --bad:#F87171; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  h2 { font-size: 1.1rem; margin: 32px 0 8px; color: var(--ink); }
+  p.meta { color: var(--muted); margin: 0 0 20px; font-size: .9rem; }
+  table { width:100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { text-align:left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  code { font: .85em ui-monospace, monospace; color: var(--ink); }
+  .ok { color: var(--ok); font-weight: 600; } .warn { color: var(--warn); font-weight: 600; } .bad { color: var(--bad); font-weight: 600; }
+  .callout { border-left: 3px solid var(--warn); padding: 8px 12px; background: var(--card); margin: 12px 0; }
+  ul { padding-left: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Modern Web Guidance review</h1>
+  <p class="meta">Source: GoogleChrome/modern-web-guidance, commit f86bda7 (Dec 14 2026), npm package 1.0.5. Scope: <code>badminton-v2/src</code>, 194 files. Date: 2026-12-19.</p>
+
+  <h2>Result</h2>
+  <table>
+    <tr><th>Check</th><th>Result</th><th>Action</th></tr>
+    <tr><td><code>legacy-scan</code>: 52 automatic rules in 38 guides (about 20% of the guides)</td><td>19 findings: 18 are real, 1 is false</td><td>See below</td></tr>
+    <tr><td>Manual check: dialogs, theme, images, sign-in, HTML injection, motion, text scale</td><td>Most areas pass, 2 gaps</td><td>See below</td></tr>
+  </table>
+
+  <h2>Findings</h2>
+  <table>
+    <tr><th>Priority</th><th>Finding</th><th>Where</th><th>Recommendation</th></tr>
+    <tr><td class="warn">Low</td><td>The Enter key submits during IME composition. Guide: <code>ime-safe-enter-submit</code>.</td><td><code>MatchGeneratorPanel.tsx:548</code> (save preset), <code>RosterPanel.tsx:72</code> (payment note)</td><td>Add <code>if (e.nativeEvent.isComposing) return</code>. This is a 2-line fix. It has an effect only for players who type with an IME (Chinese, Japanese, Korean).</td></tr>
+    <tr><td class="warn">Low</td><td>Fixed pixel font sizes. Guide: <code>respect-os-text-scale</code>.</td><td>150 <code>text-[Npx]</code> values. Most are in <code>MatchBoard</code> (36) and <code>MatchGeneratorPanel</code> (23).</td><td>Do not add <code>&lt;meta name="text-scale"&gt;</code> yet. If you add it, the rem text grows with the phone setting but the px text does not, so the layout becomes uneven. First change the px values to rem.</td></tr>
+    <tr><td>Do not change</td><td>Use <code>toSorted()</code>/<code>toReversed()</code> instead of <code>[...a].sort()</code>. Guide: <code>js</code>.</td><td>16 places (1 more is a false finding: <code>MatchGeneratorPanel.tsx:1499</code> sorts a <code>Set</code>)</td><td>Keep the current code. <code>toSorted</code> needs iOS Safari 16 or later. Vite does not add a polyfill, so on an older iPhone the page fails. The change only makes the code shorter.</td></tr>
+  </table>
+  <div class="callout">The guide marks <code>toSorted</code> as "Baseline widely available". But the app does not have a browser support policy. If you write one (for example "iOS 16+") in <code>CLAUDE.md</code>, the 16 changes become safe.</div>
+
+  <h2>Areas that pass</h2>
+  <ul>
+    <li><span class="ok">Dialogs</span>: all modals use the Base UI Dialog (focus trap, Esc, aria). This includes <code>PhotoViewer</code>.</li>
+    <li><span class="ok">Theme</span>: <code>index.html</code> sets <code>color-scheme</code> before paint. The native selects pin it per theme.</li>
+    <li><span class="ok">HTML injection</span>: the app does not use <code>dangerouslySetInnerHTML</code> or <code>innerHTML</code>.</li>
+    <li><span class="ok">Images</span>: gallery thumbnails use <code>loading="lazy"</code> in fixed-ratio boxes, so the layout does not move.</li>
+    <li><span class="ok">Sign-in</span>: players sign in with Google OAuth, so no password form needs autofill. <code>DevLoginPanel</code> is for dev only.</li>
+    <li><span class="ok">Motion</span>: 9 places obey reduced motion. 20 routes load with <code>lazy()</code>.</li>
+  </ul>
+
+  <h2>Not covered</h2>
+  <ul>
+    <li>The automatic scan covers about 20% of the 250 guides. I checked the other areas only by sampling.</li>
+    <li>I did not take Core Web Vitals measurements (LCP, INP, CLS) on the live site.</li>
+  </ul>
+</main>
+</body>
+</html>

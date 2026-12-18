@@ -69,7 +69,10 @@ function PaymentNoteLine({
         placeholder="Note, e.g. owes 50"
         aria-label="Payment note"
         onBlur={(e) => { setEditing(false); if (e.target.value.trim() !== note) onSave(e.target.value) }}
-        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+        onKeyDown={(e) => {
+          // An IME (Chinese, Japanese, Korean) uses Enter to confirm a character; do not save then.
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur()
+        }}
         className="mt-2 w-full rounded border border-input bg-background px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
       />
     )
