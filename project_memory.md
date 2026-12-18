@@ -618,6 +618,10 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 - Medals are `components/RankDisc.tsx` (numbered gold/silver/bronze disc, sizes sm/md/lg) on every board,
   Today, profile and the celebration card — never 🥇🥈🥉. `RankedBoard` is a ruled list (`divide-y`), podium
   places a faint tint band, no bordered card per place.
+- Modern Web Guidance review (2026-12-19, `docs/visual/modern-web-guidance-review.html`): rejected `toSorted()`/`toReversed()` —
+  needs iOS 16+, Vite adds no polyfill, no browser policy exists. `<meta name="text-scale">` deferred until the ~150
+  `text-[Npx]` sizes move to rem (else only rem text scales). Text inputs with a custom Enter handler check
+  `e.nativeEvent.isComposing` (IME safety).
 - Status = coloured text only, no dot (owner removed dots 2026-12-19; `lib/sessionStatusStyle.ts` for admin, same colours as the player Sessions
   card), not a pill. Tabs = underline (`shadow-[inset_0_-2px_0_var(--primary-ink)]`). Two-option choices =
   square two-part switch (`SeasonSwitcher`, Players `TwoWaySwitch`). Results = W / L / D letter.

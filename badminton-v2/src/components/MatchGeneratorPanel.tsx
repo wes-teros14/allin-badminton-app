@@ -545,7 +545,12 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
                     placeholder="Preset name, e.g. Tournament night"
                     value={presetNameDraft}
                     onChange={(e) => setPresetNameDraft(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') savePreset(); if (e.key === 'Escape') setPresetNameDraft(null) }}
+                    onKeyDown={(e) => {
+                      // An IME (Chinese, Japanese, Korean) uses Enter to confirm a character; do not save then.
+                      if (e.nativeEvent.isComposing) return
+                      if (e.key === 'Enter') savePreset()
+                      if (e.key === 'Escape') setPresetNameDraft(null)
+                    }}
                     className="h-8 flex-1 text-xs"
                   />
                   <Button type="button" className="h-8 shrink-0 px-3 text-xs" disabled={!presetNameDraft.trim() || savingPreset} onClick={savePreset}>
