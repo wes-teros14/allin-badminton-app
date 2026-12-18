@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useRegistration } from '@/hooks/useRegistration'
@@ -11,17 +11,19 @@ function isInAppBrowser() {
 
 export function RegisterView() {
   const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
   const token = searchParams.get('token') ?? localStorage.getItem('registration_token')
-  const { user, isLoading, isValidToken, isAlreadyRegistered, isFull, signIn, register } =
+  const { user, isLoading, isValidToken, isAlreadyRegistered, isFull, maxPlayers, mustWait, waitlistPlace, waitlistError, isJoining, joinWaitlist, signIn, register } =
     useRegistration(token)
   const hasAutoRegistered = useRef(false)
 
   useEffect(() => {
-    if (user && isValidToken && !isAlreadyRegistered && !isFull && !isLoading && !hasAutoRegistered.current) {
+    // A full session or a waitlist is never joined by itself: joining a waitlist is a choice, not a registration.
+    if (user && isValidToken && !isAlreadyRegistered && !isFull && !mustWait && !waitlistError && waitlistPlace === null && !isLoading && !hasAutoRegistered.current) {
       hasAutoRegistered.current = true
       register()
     }
-  }, [user, isValidToken, isAlreadyRegistered, isFull, isLoading, register])
+  }, [user, isValidToken, isAlreadyRegistered, isFull, mustWait, waitlistError, waitlistPlace, isLoading, register])
 
   if (isInAppBrowser()) {
     const currentUrl = window.location.href
@@ -95,13 +97,51 @@ export function RegisterView() {
     )
   }
 
-  if (isFull) {
+  if (waitlistError) {
     return (
       <div className="p-6 max-w-sm mx-auto">
         <Card>
-          <CardHeader><CardTitle>Session Full</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Could not check the waitlist</CardTitle></CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground">Registration is full. Contact the admin.</p>
+            <p role="alert" className="text-sm text-destructive">{waitlistError}</p>
+            <p className="mt-2 text-sm text-muted-foreground">Reload the page to try again.</p>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  if (waitlistPlace !== null && !isAlreadyRegistered) {
+    return (
+      <div className="p-6 max-w-sm mx-auto">
+        <Card>
+          <CardHeader><CardTitle>You&apos;re on the waitlist</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              You are <b className="font-semibold text-gold-ink">#{waitlistPlace}</b>. Open the app to see your place.
+            </p>
+            <Button variant="outline" onClick={() => navigate('/sessions')} className="w-full">Open Sessions</Button>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  if (mustWait) {
+    return (
+      <div className="p-6 max-w-sm mx-auto">
+        <Card>
+          <CardHeader><CardTitle>Session full</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              {isFull
+                ? `All ${maxPlayers} spots are taken. `
+                : 'Other players are on the waitlist. '}
+              Join the waitlist. If a spot opens, the admin picks who moves in.
+            </p>
+            <Button onClick={joinWaitlist} disabled={isJoining} className="w-full">
+              {isJoining ? 'Joining…' : 'Join waitlist'}
+            </Button>
           </CardContent>
         </Card>
       </div>

@@ -63,6 +63,8 @@ interface RosterState {
   players: RosterPlayer[]
   unregisteredPlayers: UnregisteredPlayer[]
   isLoading: boolean
+  /** Reads the roster again, e.g. after a waitlisted player moved in. */
+  refresh: () => Promise<void>
   addPlayer: (playerId: string) => Promise<void>
   removePlayer: (registrationId: string) => Promise<void>
   updateSessionOverride: (registrationId: string, gender: 'M' | 'F' | null, level: number | null) => Promise<void>
@@ -328,6 +330,7 @@ export function useRoster(sessionId: string | undefined, onChange?: () => void):
     players,
     unregisteredPlayers,
     isLoading,
+    refresh: fetchRoster,
     addPlayer,
     removePlayer,
     updateSessionOverride,

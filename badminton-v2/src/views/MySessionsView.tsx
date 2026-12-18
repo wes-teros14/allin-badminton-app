@@ -7,6 +7,7 @@ import { CourtIcon } from '@/components/CourtIcon'
 import type { SessionPickerItem, SessionRegistrant } from '@/hooks/usePlayerSessions'
 import { Avatar } from '@/components/Avatar'
 import { derivePaymentState, PAYMENT_STATE_LABEL } from '@/lib/paymentState'
+import { waitlistedText } from '@/lib/waitlistRules'
 
 const ACTIVE_STATUSES = new Set(['in_progress', 'schedule_locked', 'registration_open', 'registration_closed'])
 const SHOW_REGISTERED_PILL_STATUSES = new Set(['in_progress', 'schedule_locked', 'registration_closed'])
@@ -29,11 +30,14 @@ function DetailItem({
   )
 }
 
-/** "9 of 14 going", "All 14 slots taken", or "11 going" when there is no limit. */
-export function registrantsCountLabel(count: number, maxPlayers: number | null | undefined): string {
-  if (maxPlayers == null) return `${count} going`
-  if (count >= maxPlayers) return `All ${maxPlayers} slots taken`
-  return `${count} of ${maxPlayers} going`
+/**
+ * "9 of 14 going", "All 14 slots taken", or "11 going" when there is no limit. With waitlisted players it adds
+ * " · 2 waitlisted". `waitlisted` null means the waitlist did not load, and the label says so.
+ */
+export function registrantsCountLabel(count: number, maxPlayers: number | null | undefined, waitlisted: number | null = 0): string {
+  const base = maxPlayers == null ? `${count} going` : count >= maxPlayers ? `All ${maxPlayers} slots taken` : `${count} of ${maxPlayers} going`
+  if (waitlisted === null) return `${base} · waitlist did not load`
+  return waitlisted > 0 ? `${base} · ${waitlistedText(waitlisted)}` : base
 }
 
 /**
@@ -50,6 +54,7 @@ export function registrantsCountLabel(count: number, maxPlayers: number | null |
 function RegistrantsRow({
   registrants,
   maxPlayers,
+  waitlisted,
   closed,
   currentUserId,
   aside,
@@ -57,6 +62,8 @@ function RegistrantsRow({
 }: {
   registrants: SessionRegistrant[] | null
   maxPlayers: number | null | undefined
+  /** Players on the waitlist; null when it did not load. */
+  waitlisted: number | null | undefined
   /** Registration has closed: no slots to count, no one left to invite. */
   closed: boolean
   currentUserId: string | null
@@ -98,7 +105,7 @@ function RegistrantsRow({
               <Avatar key={r.id} url={r.avatarUrl} name={r.name} size={24} className={`ring-2 ring-card ${i > 0 ? '-ml-1.5' : ''}`} />
             ))}
           </span>
-          <span>{registrantsCountLabel(registrants.length, maxPlayers)}</span>
+          <span className="text-left">{registrantsCountLabel(registrants.length, maxPlayers, waitlisted === undefined ? 0 : waitlisted)}</span>
           <ChevronDown
             className={`ml-auto h-4 w-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
             aria-hidden="true"
@@ -367,6 +374,11 @@ function SessionRow({
                 <span className={`h-1.5 w-1.5 rounded-full ${badge.dotClassName}${s.status === 'in_progress' ? ' animate-pulse' : ''}`} aria-hidden="true" />
                 {badge.label}
               </span>
+              {s.waitlistPlace != null && !s.isRegistered && (
+                <span className="whitespace-nowrap rounded-full border border-gold px-2 text-[11px] font-semibold leading-5 text-gold-ink">
+                  Waitlist #{s.waitlistPlace}
+                </span>
+              )}
               {showRegisteredPill && (
                 <span className={`whitespace-nowrap text-xs font-semibold ${REGISTERED_BADGE_CLASS}`}>
                   Registered
@@ -453,6 +465,7 @@ function SessionRow({
         <RegistrantsRow
           registrants={s.registrants ?? null}
           maxPlayers={s.maxPlayers}
+          waitlisted={s.waitlistCount}
           closed={s.status === 'registration_closed'}
           currentUserId={currentUserId}
           aside={adminShortcut('top-0')}

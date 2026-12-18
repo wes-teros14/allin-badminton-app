@@ -55,6 +55,7 @@ grant select                         on public.sessions               to anonymo
 grant select, insert, update, delete on public.sessions               to authenticated;
 grant select, insert, update, delete on public.shuttle_batches        to authenticated;
 grant select, insert, update, delete on public.shuttle_usage          to authenticated;
+grant select, delete                 on public.session_waitlist       to authenticated;
 grant select, insert, update, delete on public.warmup_exercises       to authenticated;
 -- public.live_messages: no grants. Only SECURITY DEFINER triggers write it; Neon Realtime reads it.
 
@@ -84,6 +85,9 @@ $$;
 grant execute on function public.unfinish_match(uuid)        to authenticated;
 grant execute on function public.get_session_finance(uuid)   to authenticated;
 grant execute on function public.reverse_session_stats(uuid) to authenticated;
+-- Waitlist (migration 108). move_in_from_waitlist checks for an admin inside.
+grant execute on function public.join_waitlist(uuid)         to authenticated;
+grant execute on function public.move_in_from_waitlist(uuid) to authenticated;
 -- Scheduled registration opening (transform.sql, D1): any visitor's app may trigger it, as the hourly
 -- job did; it only opens sessions whose admin-set time has passed.
 grant execute on function public.open_due_registrations()    to anonymous, authenticated;
