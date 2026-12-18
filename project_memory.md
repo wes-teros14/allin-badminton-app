@@ -1,6 +1,6 @@
 # Project Memory — All-In Badminton
 
-Last updated: 2026-12-13
+Last updated: 2026-12-18
 
 Durable knowledge only. Transient status lives in `handoff.md`.
 
@@ -1175,6 +1175,8 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   background (`#F4F4F6`) rendering inside a dark `.phone` mockup panel — fixed with a `.phone code`
   override rather than suppressed, since it was a real bug in the mockup's own CSS, not a detector
   miss.
+
+- **Waitlist (decided and built 2026-12-18; migration 108 on dev and production, live on main).** When a session is full, players join a waitlist from the session-page banner or the invite link page (the `/sessions` card has no register button). The waitlist keeps and shows join order, but **the admin picks** who moves in ("Move in" per waitlister on the roster; may skip order). **No notification** — the admin tells the player in the group chat; the player sees "Registered" next time they open the app. Rejected: auto-move #1 in (player suddenly owes the fee), 2 h offer (no phone push, so the offer expires unseen). POC: `badminton-v2/temporary_files/waitlist.html`. Waitlisted players can leave the waitlist themselves; registered players still cannot self-cancel (only admins remove, `useRoster`). The waitlist is kept when registration closes, in case it reopens. Card copy: "All 14 spots taken · N waitlisted". While anyone is waitlisted, a new self-registration also goes to the waitlist (an opened spot is filled only by Move in). Moved-in rows get `source='admin'` (out of Early Bird). Move in works while open or closed, off from schedule lock. Build plan: `tasks/waitlist-plan.md`. Built as `join_waitlist` / `move_in_from_waitlist` RPCs + `session_waitlist` table; pure rules in `src/lib/waitlistRules.ts`. Closing registration deactivates the invitation, so the limit trigger sees no limit: Move in reads `max_players` from the LATEST invitation (active or not). Card text keeps the existing "All N slots taken" wording (a test pins it), plus " · N waitlisted". Test: `scripts/neon/tests/waitlist-rls.sql` (26 PASS). Production backup branch `before-waitlist-108` (Neon) can be deleted once happy.
 
 ## Known warts / unclear
 

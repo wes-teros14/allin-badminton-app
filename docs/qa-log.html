@@ -4046,6 +4046,20 @@
     </p>
   </div>
 
+  <div class="qa">
+    <p class="q">How does a player waitlist? (Dec 18, waitlist POC)</p>
+    <p class="a">
+      There is no waitlist today. A player registers in 2 places only: the "Register for this session" banner on the session
+      page (<code>SessionPlayerDetailView.tsx</code>) and the invite link page <code>/register</code>, which registers on load.
+      The <code>/sessions</code> card has no register button. If the session is full, the database trigger (migration 020)
+      rejects the insert with <code>session_full</code>. The session page then shows a "Session is full" toast and the
+      invite page shows "Registration is full. Contact the admin." Players cannot cancel their own registration: only an
+      admin removes a player (<code>useRoster.ts</code>). The app has no phone push. Notifications are in-app only (a toast
+      and a dot on the Profile tab), so a player sees a "spot opened" message only when they open the app. POC:
+      <code>badminton-v2/temporary_files/waitlist.html</code>.
+    </p>
+  </div>
+
   <h2 class="topic" id="tooling">Tooling &amp; the knowledge graph</h2>
 
   <div class="qa">

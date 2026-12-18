@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waitlist POC</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 'Geist Variable', 'Geist', system-ui, sans-serif; }
+  .app[data-theme="dark"] {
+    --bg:#0F0A18; --card:#1A1025; --border:#2D1A40; --fg:#FFFFFF; --muted:#1E1230; --muted-fg:#B39DBB;
+    --primary:#6F3E87; --primary-fg:#FFFFFF; --primary-ink:#D8B4F0; --primary-subtle:#2D1B42;
+    --gold:#FFB200; --gold-ink:#FFB200; --destructive:#DC595E; --success:#22C55E; --dot:#FEFE6A;
+    color-scheme: dark;
+  }
+  .app[data-theme="light"] {
+    --bg:#FAF7FB; --card:#FFFFFF; --border:#E7E0EC; --fg:#1B1220; --muted:#F1ECF6; --muted-fg:#6B5F73;
+    --primary:#6F3E87; --primary-fg:#FFFFFF; --primary-ink:#6F3E87; --primary-subtle:#EDE0F5;
+    --gold:#B87A00; --gold-ink:#8A5A00; --destructive:#B3252B; --success:#15803D; --dot:#FEFE6A;
+    color-scheme: light;
+  }
+  .app { min-height: 100vh; background: var(--bg); color: var(--fg); }
+  .app ::selection { background: var(--primary); color: var(--primary-fg); }
+  .wrap { max-width: 440px; margin: 0 auto; padding: 16px 16px 40px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  h1 { font-size: 17px; margin: 0; }
+  button { font: inherit; color: inherit; }
+  button:focus-visible { outline: 2px solid var(--primary-ink); outline-offset: 2px; }
+  .ghost { background: none; border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 12px; color: var(--muted-fg); }
+  .label { font-size: 12px; color: var(--muted-fg); margin: 0 0 6px; font-weight: 600; }
+
+  .seg { display: grid; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--card); }
+  .seg.c3 { grid-template-columns: repeat(3, 1fr); }
+  .seg.c2 { grid-template-columns: repeat(2, 1fr); }
+  .seg button { border: 0; background: none; padding: 9px 6px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted-fg); border-right: 1px solid var(--border); line-height: 1.2; }
+  .seg button:last-child { border-right: 0; }
+  .seg button small { display: block; font-weight: 400; font-size: 11px; margin-top: 2px; }
+  .seg button[aria-pressed="true"] { background: var(--primary); color: var(--primary-fg); }
+  .ctl { margin-bottom: 14px; }
+
+  /* step strip */
+  .steps { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .steps button { width: 100%; background: none; border: 0; cursor: pointer; padding: 6px 2px 4px; text-align: center; color: var(--muted-fg); font-size: 11px; line-height: 1.2; }
+  .steps .bar { display: block; height: 4px; border-radius: 2px; background: var(--border); margin-bottom: 6px; }
+  .steps button[aria-current="step"] { color: var(--fg); font-weight: 600; }
+  .steps button[aria-current="step"] .bar, .steps button.done .bar { background: var(--primary-ink); }
+  .stepnote { font-size: 13px; margin: 6px 0 12px; min-height: 38px; }
+  .stepnote b { font-weight: 600; }
+
+  /* phone */
+  .phone { border: 1px solid var(--border); border-radius: 22px; overflow: hidden; background: var(--bg); position: relative; }
+  .ph-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 15px; }
+  .ph-head .back { color: var(--muted-fg); display: grid; }
+  .ph-tabs { display: flex; justify-content: center; gap: 22px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--muted-fg); }
+  .ph-tabs span { padding: 9px 0; }
+  .ph-tabs span.on { color: var(--fg); font-weight: 600; border-bottom: 2px solid var(--primary-ink); }
+  .ph-body { padding: 14px; min-height: 360px; }
+  .tabbar { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--border); background: var(--card); }
+  .tabbar div { display: grid; justify-items: center; gap: 2px; padding: 8px 0 10px; font-size: 10px; color: var(--muted-fg); position: relative; }
+  .tabbar div.on { color: var(--fg); font-weight: 600; }
+  .tabbar .badge { position: absolute; top: 6px; left: 50%; margin-left: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 2px var(--card); }
+  .toast { position: absolute; left: 12px; right: 12px; bottom: 64px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(0,0,0,.35); font-size: 13px; display: grid; grid-template-columns: 18px 1fr; gap: 8px; }
+  .toast b { display: block; }
+  .toast span { color: var(--muted-fg); font-size: 12px; }
+  .toast svg { color: var(--gold-ink); margin-top: 1px; }
+
+  /* app pieces */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
+  .card + .card { margin-top: 10px; }
+  .card-head { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+  .title { font-weight: 700; font-size: 15px; }
+  .meta { color: var(--muted-fg); font-size: 12px; margin-top: 2px; }
+  .pills { display: flex; gap: 4px; flex: none; }
+  .pill { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+  .pill.open { background: var(--primary-subtle); color: var(--primary-ink); }
+  .pill.wait { border: 1px solid var(--gold); color: var(--gold-ink); }
+  .pill.in { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--success); }
+  .going { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+  .faces { display: flex; }
+  .face { width: 24px; height: 24px; border-radius: 50%; background: var(--muted); border: 2px solid var(--card); display: grid; place-items: center; font-size: 9px; font-weight: 700; color: var(--muted-fg); margin-left: -6px; }
+  .face:first-child { margin-left: 0; }
+  .going-txt { font-size: 13px; flex: 1; }
+  .going-txt b { font-weight: 600; }
+  .new { outline: 2px dashed var(--gold); outline-offset: 3px; border-radius: 6px; }
+
+  .banner { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
+  .price { font-weight: 600; font-size: 14px; }
+  .notes { color: var(--muted-fg); font-size: 12px; margin-top: -8px; }
+  .btn { display: block; width: 100%; min-height: 42px; border-radius: 9px; border: 0; background: var(--primary); color: var(--primary-fg); font-weight: 600; cursor: pointer; font-size: 14px; }
+  .btn.secondary { background: none; border: 1px solid var(--border); color: var(--fg); }
+  .btn:disabled { background: var(--muted); color: var(--muted-fg); cursor: default; }
+  .row2 { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+  .full-line { font-size: 13px; }
+  .full-line b { font-weight: 600; }
+  .status { display: flex; gap: 12px; align-items: center; }
+  .rank { font-size: 26px; font-weight: 800; color: var(--gold-ink); font-variant-numeric: tabular-nums; line-height: 1; }
+  .status p { margin: 0; font-size: 13px; }
+  .hint { color: var(--muted-fg); font-size: 12px; }
+  .link { background: none; border: 0; padding: 0; color: var(--muted-fg); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: 12px; justify-self: start; }
+  .offer-title { font-weight: 700; color: var(--gold-ink); margin: 0; }
+  .ok { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; border-block: 1px solid var(--border); padding: 12px 0; }
+  .ok svg { color: var(--success); }
+  .pay h4 { margin: 0 0 4px; font-size: 14px; }
+  .greyed { opacity: .45; }
+  .sched { margin-top: 14px; color: var(--muted-fg); font-size: 12px; text-align: center; }
+  .inv { max-width: 300px; margin: 30px auto 0; }
+  .inv h3 { margin: 0 0 6px; font-size: 16px; }
+  .inv p { margin: 0 0 12px; color: var(--muted-fg); font-size: 13px; }
+
+  .notes-box { margin-top: 18px; border-top: 1px solid var(--border); padding-top: 14px; }
+  .notes-box ul { margin: 0; padding-left: 18px; font-size: 13px; display: grid; gap: 6px; }
+  .notes-box li b { font-weight: 600; }
+  .warn { color: var(--gold-ink); }
+  .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .adm-h { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 0 4px; font-size: 13px; }
+  .adm-h span { color: var(--muted-fg); font-size: 12px; }
+  .adm-h.new { margin-top: 16px; }
+  .adm { list-style: none; margin: 0; padding: 0; }
+  .adm li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .adm li:last-child { border-bottom: 0; }
+  .adm .num { width: 18px; color: var(--muted-fg); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .adm .nm { flex: 1; }
+  .adm .nm small { display: block; color: var(--muted-fg); font-size: 11px; }
+  .mini { font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 8px; border: 0; background: var(--primary); color: var(--primary-fg); cursor: pointer; min-height: 32px; }
+.adminb .card + .card, .adminb .card + .btn, .adminb .btn { margin-top: 10px; }
+  .url { word-break: break-all; margin: 4px 0 8px; }
+  .inp { display: inline-flex; align-items: center; height: 32px; width: 90px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; }
+  .mini.ghosty { background: none; border: 1px solid var(--border); color: var(--fg); }
+  .mini:disabled { background: var(--muted); color: var(--muted-fg); cursor: not-allowed; }
+  .roster li { padding: 4px 0; font-size: 12px; }
+  .roster li.hl { outline: 2px dashed var(--gold); outline-offset: 2px; border-radius: 4px; }
+  .tagnew { color: var(--gold-ink); font-size: 11px; display: inline !important; }
+  .x { background: none; border: 0; color: var(--destructive); cursor: pointer; font-size: 12px; padding: 2px 6px; border-radius: 4px; }
+  .x.sure { background: var(--destructive); color: #fff; }
+  .seg-mini { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; font-size: 11px; }
+  .seg-mini span { padding: 1px 6px; color: var(--muted-fg); }
+  .seg-mini span.on { background: var(--primary); color: var(--primary-fg); }
+  .wsec { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; border-radius: 4px; }
+  .addp { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; display: flex; justify-content: space-between; font-size: 13px; color: var(--muted-fg); }
+</style>
+</head>
+<body>
+<div class="app" data-theme="dark" id="app">
+  <div class="wrap">
+    <div class="topbar">
+      <h1>Waitlist POC</h1>
+      <button class="ghost" id="theme">Light theme</button>
+    </div>
+
+    <div class="ctl">
+      <p class="label">View as</p>
+      <div class="seg c2" id="who"></div>
+    </div>
+    <div class="ctl" id="entryctl">
+      <p class="label">Player comes from</p>
+      <div class="seg c2" id="entry"></div>
+    </div>
+
+    <ol class="steps" id="steps"></ol>
+    <p class="stepnote" id="stepnote"></p>
+    <div class="phone" id="phone"></div>
+    <div class="nav">
+      <button class="btn secondary" id="prev">Back</button>
+      <button class="btn" id="next">Next step</button>
+    </div>
+
+    <div class="notes-box">
+      <p class="label">What is new (gold dashed outline on the screens)</p>
+      <ul id="newlist"></ul>
+    </div>
+  </div>
+</div>
+
+<script>
+const RULES = {
+  auto:  { label: 'Auto', small: 'first in line' },
+  offer: { label: 'Offer', small: '2 h to accept' },
+  admin: { label: 'Admin', small: 'you pick' },
+};
+const ENTRY = {
+  app:    { label: 'Sessions tab', small: 'opens the app' },
+  invite: { label: 'Invite link', small: 'from group chat' },
+};
+const STEPS_P = ['Sees full', 'Joins', 'Waits', 'Admin picks', 'Registered'];
+const STEPS_A = ['Session full', 'Player drops', 'Pick', 'Moved in', 'Close'];
+const WHO = { player: { label: 'Player', small: 'joins the waitlist' }, admin: { label: 'Admin', small: 'picks who moves in' } };
+let S = { rule: 'admin', who: 'player', entry: 'app', step: 0 };
+
+const I = {
+  back: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
+  cal: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+  trophy: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
+  cam: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>',
+  user: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>',
+  bell: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+  check: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
+};
+
+/* ---------- screen pieces ---------- */
+const faces = ['RO','CA','GI','JA'].map(f => `<span class="face">${f}</span>`).join('');
+function sessionCard({ pill = '', going, isNew = false }) {
+  return `<div class="card">
+    <div class="card-head"><div><div class="title">Saturday Session</div><div class="meta">Sat, Dec 20 · 7:00 PM · ₱250 · 2 courts</div></div>
+      <div class="pills"><span class="pill open">Open</span>${pill}</div></div>
+    <div class="going"><span class="faces">${faces}</span><span class="going-txt ${isNew ? 'new' : ''}">${going}</span></div>
+  </div>`;
+}
+function otherCard() {
+  return `<div class="card greyed"><div class="card-head"><div><div class="title">Wednesday Session</div><div class="meta">Wed, Dec 24 · 7:00 PM</div></div></div></div>`;
+}
+function sessionsPage(body, badge = false, toast = '') {
+  return `<div class="ph-head">Sessions</div><div class="ph-body">${body}</div>${toast}${tabbar('Sessions', badge)}`;
+}
+function sessionPage(banner, badge = false, toast = '') {
+  return `<div class="ph-head"><span class="back">${I.back}</span>Saturday Session</div>
+    <div class="ph-tabs"><span class="on">Schedule</span><span>All matches</span><span>Leaderboard</span></div>
+    <div class="ph-body">${banner}<p class="sched">No schedule yet</p></div>${toast}${tabbar('Sessions', badge)}`;
+}
+function invitePage(inner) {
+  return `<div class="ph-head">Register</div><div class="ph-body"><div class="card inv">${inner}</div></div>`;
+}
+function tabbar(active, badge) {
+  const t = [['Sessions', I.cal], ['Leaderboard', I.trophy], ['Gallery', I.cam], ['Profile', I.user]];
+  return `<div class="tabbar">${t.map(([n, ic]) => `<div class="${n === active ? 'on' : ''}">${ic}${n}${n === 'Profile' && badge ? '<span class="badge new"></span>' : ''}</div>`).join('')}</div>`;
+}
+const priceBlock = `<div class="price">₱250</div><div class="notes">Bring your own shuttles.</div>`;
+const fullLine = `<div class="full-line new">All <b>14 spots</b> are taken. <b>1</b> player is on the waitlist.</div>`;
+function waitBanner(pos) {
+  const hint = 'If a spot opens, the admin picks who moves in.';
+  return `<div class="banner new">${priceBlock}
+    <div class="status"><span class="rank">#${pos}</span><div><p>You are on the waitlist.</p><p class="hint">${hint}</p></div></div>
+    <button class="link">Leave waitlist</button></div>`;
+}
+const toastFor = (title, body) => `<div class="toast new">${I.bell}<div><b>${title}</b><span>${body}</span></div></div>`;
+const paidCard = `<div class="ok">${I.check}You're registered</div>
+  <div class="card pay" style="margin-top:10px"><h4>Pay ₱250</h4><p class="hint" style="margin:0 0 10px">Same payment card as today: GCash details and receipt upload.</p><button class="btn secondary">Upload receipt</button></div>`;
+
+/* ---------- steps ---------- */
+function screen() {
+  const { step, entry } = S;
+  if (step === 0) {
+    if (entry === 'app') return { note: '<b>Today:</b> the card says "All 14 spots taken" and nothing else. <b>New:</b> it also says how many are waitlisted. The player taps the card.',
+      html: sessionsPage(sessionCard({ going: '<b>All 14 spots taken</b> · 1 waitlisted', isNew: true }) + otherCard()) };
+    return { note: '<b>Today:</b> the invite link page says "Registration is full. Contact the admin." and stops. <b>New:</b> it offers the waitlist.',
+      html: invitePage(`<h3>Session full</h3><p class="new">All 14 spots are taken. Join the waitlist. If a spot opens, the admin picks who moves in.</p><button class="btn new">Join waitlist</button>`) };
+  }
+  if (step === 1) {
+    if (entry === 'app') return { note: '<b>Today:</b> "Register for this session" shows, and a tap gives the error "Session is full". <b>New:</b> the same banner says the session is full and the button changes to "Join waitlist".',
+      html: sessionPage(`<div class="banner">${priceBlock}${fullLine}<button class="btn new">Join waitlist</button></div>`) };
+    return { note: 'One tap on the invite page adds the player to the waitlist. The invite page does not join them by itself, because joining a waitlist is a choice, not a registration.',
+      html: invitePage(`<h3>You're on the waitlist</h3><p class="new">You are <b style="color:var(--gold-ink)">#2</b>. Open the app to see your place.</p><button class="btn secondary">Open Sessions</button>`) };
+  }
+  if (step === 2) {
+    return { note: 'The session page shows the player\'s place in line. The card on the Sessions tab gets a "Waitlist #2" pill, so the player sees it without opening the session. The player can tap "Leave waitlist" at any time. A registered player still cannot cancel by themselves.',
+      html: sessionPage(waitBanner(2)) + '' , extra: sessionsPage(sessionCard({ pill: '<span class="pill wait new">Waitlist #2</span>', going: '<b>All 14 spots taken</b> · 2 waitlisted' })) };
+  }
+  if (step === 3) {
+    const roster = ['Ron','Cat','Ging','Jaz','AJ','Sim','Cris','Bea','Tonyo','Dani','Pau','Migs','Rhea'];
+    const wl = [['Lia','joined Dec 15'], ['Ana (the player)','joined Dec 16'], ['Kiko','joined Dec 17']];
+    return { note: '<b>Admin\'s phone.</b> Kurt dropped out and you removed him: 13 of 14. The waitlist shows in join order, and each player has a "Move in" button. You can pick anyone, not only #1. Tap "Move in" for Ana to continue.',
+      html: `<div class="ph-head"><span class="back">${I.back}</span>Saturday Session · Roster</div><div class="ph-body">
+        <div class="adm-h"><b>Players</b><span>13 / 14 · 1 spot open</span></div>
+        <ul class="adm">${roster.map((n, i) => `<li><span class="num">${i + 1}</span><span class="nm">${n}</span></li>`).join('')}</ul>
+        <div class="adm-h new"><b>Waitlist</b><span>in join order</span></div>
+        <ul class="adm new">${wl.map(([n, d], i) => `<li><span class="num">${i + 1}</span><span class="nm">${n}<small>${d}</small></span><button class="mini" data-movein="1">Move in</button></li>`).join('')}</ul>
+        <p class="hint" style="margin-top:10px">If the roster is full, the "Move in" buttons are off. The waitlist stays after registration closes.</p>
+      </div>` };
+  }
+  // step 4
+  return { note: 'Ana moved in ahead of Lia. The app sends no notification, so you tell Ana in the group chat. Next time Ana opens the app, the card says "Registered" and the session page shows the normal payment card. Lia and Kiko stay on the waitlist as #1 and #2.',
+    html: sessionPage(paidCard), extra: sessionsPage(sessionCard({ pill: '<span class="pill in new">Registered</span>', going: '<b>All 14 spots taken</b> · 2 waitlisted' })) };
+}
+
+
+/* ---------- admin path (mirrors SessionView: RegistrationURLCard + RosterPanel) ---------- */
+const BASE = [['Ron','M'],['Cat','F'],['Ging','F'],['Jaz','F'],['AJ','M'],['Sim','M'],['Kurt','M'],['Cris','M'],['Bea','F'],['Tonyo','M'],['Dani','F'],['Pau','M'],['Migs','M'],['Rhea','F']];
+function adminScreen() {
+  const st = S.step;
+  let roster = BASE.slice();
+  if (st >= 2) roster = roster.filter(([n]) => n !== 'Kurt');
+  if (st >= 3) roster.push(['Ana', 'F']);
+  let wl = [['Lia', 'joined Dec 15'], ['Ana', 'joined Dec 16'], ['Kiko', 'joined Dec 17']];
+  if (st >= 3) wl = wl.filter(([n]) => n !== 'Ana');
+  const full = roster.length >= 14, closed = st === 4;
+  const m = roster.filter(r => r[1] === 'M').length, f = roster.length - m;
+  const rows = roster.map(([n, g]) => {
+    const sure = st === 1 && n === 'Kurt';
+    const isNew = st === 3 && n === 'Ana';
+    return `<li class="${isNew ? 'hl' : ''}"><span class="nm">${n}${isNew ? ' <small class="tagnew">moved in from waitlist</small>' : ''}</span>
+      ${closed ? `<span class="seg-mini"><span class="${g === 'M' ? 'on' : ''}">M</span><span class="${g === 'F' ? 'on' : ''}">F</span></span>` : ''}
+      <button class="x ${sure ? 'sure' : ''}" aria-label="Remove ${n}">${sure ? 'Sure?' : '✕'}</button></li>`;
+  }).join('');
+  const wrows = wl.map(([n, d], i) => `<li><span class="num">${i + 1}</span><span class="nm">${n}<small>${d}</small></span>
+      <button class="mini" ${full ? 'disabled' : ''} ${st === 2 ? 'data-movein="1"' : ''}>Move in</button></li>`).join('');
+  const waitSec = `<div class="wsec new"><div class="adm-h"><b>Waitlist (${wl.length})</b><span>${full ? 'Roster is full' : `${14 - roster.length} spot open`}</span></div>
+      <ul class="adm">${wrows}</ul></div>`;
+  const regCard = closed
+    ? `<div class="card"><div class="title">Registration Closed</div><p class="hint" style="margin:4px 0 0">14 players. Generate matches below.</p></div>`
+    : `<div class="card"><div class="title">Registration Open</div>
+        <p class="hint url">badmintontayo.mrkws.com/register?token=…</p>
+        <button class="btn secondary" style="min-height:34px;font-size:13px">Copy Link</button>
+        <p class="hint" style="margin:8px 0 6px">${roster.length} / 14 registered<span class="new" style="margin-left:6px;padding:0 4px">· ${wl.length} waitlisted</span></p>
+        <div style="display:flex;gap:8px"><span class="inp">14</span><button class="mini ghosty">Set Limit</button></div></div>`;
+  const html = `<div class="ph-head"><span class="back">${I.back}</span>Saturday Session</div><div class="ph-body adminb">
+      ${regCard}
+      <div class="card"><div class="adm-h" style="margin:0 0 6px"><b>Roster (${roster.length}), Male (${m}), Female (${f})</b><span>▲</span></div>
+        <ul class="adm roster">${rows}</ul>
+        ${waitSec}
+        <div class="addp"><span>Add player (31)</span><span>▼</span></div>
+      </div>
+      ${closed ? `<button class="btn secondary">Reopen Registration</button>` : `<button class="btn secondary">Close Registration</button>`}
+    </div>`;
+  const notes = [
+    'Saturday is full. The Registration Open card shows "14 / 14 registered · 3 waitlisted". The Roster card gets a <b>Waitlist</b> section, in join order. "Move in" is off while the roster is full.',
+    'Kurt tells you in the group chat that he cannot come. You remove him the same way as today: tap ✕, then "Sure?".',
+    'Now 13 / 14. The "Move in" buttons turn on. You pick anyone: here Ana (#2) instead of Lia (#1). Tap "Move in" for Ana. Raising the player limit (Set Limit) also opens spots.',
+    'Ana is on the roster as a normal registration, unpaid, so she shows in Payment Status. The app sends no notification: tell Ana in the group chat. Lia and Kiko are now #1 and #2.',
+    'You close registration. The waitlist stays in the Roster card. If you tap "Reopen Registration", the same order is still there. If a spot opens while closed, "Move in" works here too.',
+  ];
+  return { note: notes[st], html };
+}
+
+const NEW = {
+  common: ['Sessions card: "· N waitlisted" next to "All 14 spots taken".',
+           'Session page and invite page: "Join waitlist" in place of the "Session is full" error.',
+           'Session page: the player\'s place in line, and a "Leave waitlist" link.',
+           'Sessions card: a "Waitlist #2" pill.',
+           'Admin roster: the waitlist in join order, with a "Move in" button for each player.',
+           'No notification. The player sees the change the next time they open the app.',
+           'Registration closes: the waitlist stays. If you open registration again, the same order is still there.'],
+  admin: [],
+};
+
+function render() {
+  document.getElementById('entry').innerHTML = Object.entries(ENTRY).map(([k, r]) =>
+    `<button data-entry="${k}" aria-pressed="${S.entry === k}">${r.label}<small>${r.small}</small></button>`).join('');
+  document.getElementById('who').innerHTML = Object.entries(WHO).map(([k, r]) =>
+    `<button data-who="${k}" aria-pressed="${S.who === k}">${r.label}<small>${r.small}</small></button>`).join('');
+  document.getElementById('entryctl').style.display = S.who === 'player' ? '' : 'none';
+  const STEPS = S.who === 'player' ? STEPS_P : STEPS_A;
+  document.getElementById('steps').innerHTML = STEPS.map((s, i) =>
+    `<li><button data-step="${i}" class="${i < S.step ? 'done' : ''}" ${i === S.step ? 'aria-current="step"' : ''}><span class="bar"></span>${i + 1}. ${s}</button></li>`).join('');
+  const sc = S.who === 'player' ? screen() : adminScreen();
+  document.getElementById('stepnote').innerHTML = sc.note;
+  document.getElementById('phone').innerHTML = sc.html;
+  let ex = document.getElementById('extra');
+  if (sc.extra) {
+    if (!ex) { ex = document.createElement('div'); ex.id = 'extra'; ex.className = 'phone'; ex.style.marginTop = '10px'; document.getElementById('phone').after(ex); }
+    ex.innerHTML = sc.extra;
+  } else if (ex) ex.remove();
+  document.getElementById('prev').disabled = S.step === 0;
+  document.getElementById('next').disabled = S.step === 4;
+  document.getElementById('newlist').innerHTML = [...NEW.common, ...NEW[S.rule]].map((t, i, a) =>
+    `<li class="${S.rule === 'offer' && i === a.length - 1 ? 'warn' : ''}">${t}</li>`).join('');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.rule) S.rule = b.dataset.rule;
+  else if (b.dataset.entry) S.entry = b.dataset.entry;
+  else if (b.dataset.step) S.step = +b.dataset.step;
+  else if (b.dataset.movein) S.step = S.who === 'admin' ? 3 : 4;
+  else if (b.dataset.who) { S.who = b.dataset.who; S.step = 0; }
+  else if (b.id === 'prev') S.step = Math.max(0, S.step - 1);
+  else if (b.id === 'next') S.step = Math.min(4, S.step + 1);
+  else if (b.id === 'theme') {
+    const app = document.getElementById('app'), dark = app.dataset.theme === 'dark';
+    app.dataset.theme = dark ? 'light' : 'dark'; b.textContent = dark ? 'Dark theme' : 'Light theme'; return;
+  } else return;
+  render();
+});
+render();
+</script>
+</body>
+</html>
