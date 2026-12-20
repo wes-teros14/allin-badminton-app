@@ -309,7 +309,7 @@ export function DataView() {
             type="button"
             aria-selected={tab === t}
             onClick={() => { setTab(t); setFilter('all') }}
-            className={`min-h-11 border-b-2 px-3 text-sm font-semibold ${tab === t ? 'border-[#FEFE6A] text-foreground' : 'border-transparent text-muted-foreground'}`}
+            className={`min-h-11 border-b-2 px-3 text-sm font-semibold ${tab === t ? 'border-primary-ink text-foreground' : 'border-transparent text-muted-foreground'}`}
           >
             {t === 'matches' ? 'Matches' : 'Sessions'}
           </button>
@@ -409,7 +409,7 @@ export function DataView() {
                       <td className="px-3 py-1.5 text-right font-semibold tabular-nums">{m.queue_position}</td>
                       <td className="px-3 py-1.5 whitespace-nowrap">
                         <span className={t1Won ? 'font-bold text-gold-ink' : ''}>{pair(m.team1)}</span>
-                        {hidden.has(m.id) && <span className="ml-1.5 rounded-full bg-destructive px-2 py-0.5 text-[11px] font-bold text-white">{hidden.get(m.id)}</span>}
+                        {hidden.has(m.id) && <span className="ml-1.5 rounded-full bg-destructive-fill px-2 py-0.5 text-[11px] font-bold text-white">{hidden.get(m.id)}</span>}
                       </td>
                       <td className={`px-3 py-1.5 whitespace-nowrap ${t2Won ? 'font-bold text-gold-ink' : ''}`}>{pair(m.team2)}</td>
                       <td className={`px-3 py-1.5 ${e.status ? changedCell : ''}`}>

@@ -234,7 +234,7 @@ function PayStep({
       <span
         className={`relative z-10 grid h-[26px] w-[26px] place-items-center rounded-full font-mono text-[11px] font-bold ${
           state === 'done'
-            ? 'bg-success/20 text-success'
+            ? 'bg-success/20 text-success-ink'
             : state === 'on'
             ? 'bg-primary text-primary-foreground'
             : 'bg-muted text-muted-foreground'

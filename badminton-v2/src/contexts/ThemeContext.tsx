@@ -19,6 +19,9 @@ interface ThemeState {
  */
 const STORAGE_KEY = 'badminton-theme'
 
+/** The page background per theme, for the phone's status bar. Must match index.html. */
+const THEME_COLOR: Record<Theme, string> = { dark: '#0E0D11', light: '#F6F5F3' }
+
 function readStoredTheme(): Theme {
   try {
     return localStorage.getItem(STORAGE_KEY) === 'light' ? 'light' : 'dark'
@@ -37,6 +40,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document.documentElement.classList.toggle('dark', theme === 'dark')
     // Lets the browser paint scrollbars and native controls to match.
     document.documentElement.style.colorScheme = theme
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[theme])
     try {
       localStorage.setItem(STORAGE_KEY, theme)
     } catch {

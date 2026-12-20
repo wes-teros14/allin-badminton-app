@@ -130,7 +130,7 @@ export function ManualAllocationEditor({
                   onClick={() => handleRemoveClick(row.batchId)}
                   className={`rounded px-2 py-1 text-xs transition-colors ${
                     pendingRemove === row.batchId
-                      ? 'bg-destructive text-white'
+                      ? 'bg-destructive-fill text-white'
                       : 'text-destructive hover:bg-destructive/10'
                   }`}
                 >

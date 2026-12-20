@@ -335,7 +335,7 @@ function SessionRow({
     // on this wrapper so all the pieces read and animate as one card.
     <div
       style={{ animationDelay: `${index * 60}ms` }}
-      className={`animate-card-fade-up group relative overflow-hidden rounded-2xl border bg-card shadow-sm transition-all hover:-translate-y-0.5 ${
+      className={`group relative overflow-hidden rounded-2xl border bg-card shadow-sm transition-all hover:-translate-y-0.5 ${
         isActive
           ? 'border-primary/30 hover:border-primary/50 hover:shadow-md'
           : 'border-border hover:shadow-md'

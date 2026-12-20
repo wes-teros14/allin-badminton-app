@@ -260,7 +260,7 @@ export function GalleryView() {
       >
         <div className="flex gap-2">
           <button type="button" onClick={() => setToDelete(null)} disabled={deleting} className="min-h-11 flex-1 rounded-lg border border-border text-sm font-semibold text-muted-foreground">Keep it</button>
-          <button type="button" onClick={() => void confirmDelete()} disabled={deleting} className="min-h-11 flex-1 rounded-lg bg-destructive text-sm font-semibold text-white disabled:opacity-50">
+          <button type="button" onClick={() => void confirmDelete()} disabled={deleting} className="min-h-11 flex-1 rounded-lg bg-destructive-fill text-sm font-semibold text-white disabled:opacity-50">
             {deleting ? 'Deleting…' : 'Delete'}
           </button>
         </div>

@@ -172,7 +172,7 @@ export function PaymentBanner({
 
   if (paymentState === 'paid') {
     return (
-      <span className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-success/15 px-2 py-1.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-success">
+      <span className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-success/15 px-2 py-1.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-success-ink">
         ✓ Paid{amount ? ` ${amount}` : ''}
       </span>
     )
@@ -537,12 +537,12 @@ function OutcomeChip({ outcome, won }: { outcome: PersonalMatch['outcome']; won:
     return <span className="w-4 shrink-0 text-center text-[13px] font-extrabold text-muted-foreground" aria-label="Draw">D</span>
   }
   if (won === true) {
-    return <span className="w-4 shrink-0 text-center text-[13px] font-extrabold text-success" aria-label="Win">W</span>
+    return <span className="w-4 shrink-0 text-center text-[13px] font-extrabold text-success-ink" aria-label="Win">W</span>
   }
   if (won === false) {
     return <span className="w-4 shrink-0 text-center text-[13px] font-extrabold text-destructive" aria-label="Loss">L</span>
   }
-  return <span className="w-4 shrink-0 text-center text-sm font-bold text-success" aria-label="Played">✓</span>
+  return <span className="w-4 shrink-0 text-center text-sm font-bold text-success-ink" aria-label="Played">✓</span>
 }
 
 /**

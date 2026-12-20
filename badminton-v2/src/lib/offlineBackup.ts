@@ -119,8 +119,8 @@ export function backupFileName(sessionName: string, date: string, exportedAt: st
 }
 
 const STYLE = `
-:root{--bg:#FAF7FB;--fg:#1B1220;--card:#fff;--muted:#F1ECF6;--mfg:#6B5F73;--border:#E7E0EC;--ink:#6F3E87;--win:#15803D;--live:#B45309;--gold:#8A6A00;--out:#B91C1C}
-@media (prefers-color-scheme:dark){:root{--bg:#0F0A18;--fg:#fff;--card:#1A1025;--muted:#1E1230;--mfg:#B39DBB;--border:#2D1A40;--ink:#D8B4F0;--win:#4ADE80;--live:#F5B84A;--gold:#FEFE6A;--out:#F87171}}
+:root{--bg:#F6F5F3;--fg:#19171C;--card:#fff;--muted:#EFEDEA;--mfg:#66616B;--border:#E3E0DB;--ink:#6F3E87;--win:#15803D;--live:#B45309;--gold:#8A6A00;--out:#B91C1C}
+@media (prefers-color-scheme:dark){:root{--bg:#0E0D11;--fg:#F4F2F6;--card:#17161B;--muted:#211F26;--mfg:#A29DAA;--border:#2A2830;--ink:#D8B4F0;--win:#4ADE80;--live:#F5B84A;--gold:#FEFE6A;--out:#F87171}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.4}
 .wrap{max-width:560px;margin:0 auto}.head{padding:18px 16px 12px;border-bottom:1px solid var(--border)}h1{margin:0;font-size:1.25rem}
 .meta{color:var(--mfg);font-size:.82rem}.banner{margin-top:10px;background:var(--muted);border-radius:10px;padding:8px 10px;font-size:.78rem;color:var(--mfg)}.banner b{color:var(--fg)}

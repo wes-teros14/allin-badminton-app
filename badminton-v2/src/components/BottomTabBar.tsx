@@ -61,7 +61,7 @@ export function BottomTabBar() {
     <Link to={href} className={tabClass(active)} aria-current={active ? 'page' : undefined}>
       <TabIcon Icon={Icon} active={active} />
       {label}
-      {badge && <span className="absolute top-1 left-1/2 ml-3 h-2 w-2 rounded-full bg-[#FEFE6A] ring-2 ring-card" aria-label="unread notifications" />}
+      {badge && <span className="absolute top-1 left-1/2 ml-3 h-2 w-2 rounded-full bg-gold ring-2 ring-card" aria-label="unread notifications" />}
     </Link>
   )
 

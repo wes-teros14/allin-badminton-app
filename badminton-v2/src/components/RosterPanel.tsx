@@ -250,7 +250,7 @@ export function RosterPanel({ sessionId, editable = false, paymentOnly = false, 
                         <button
                           onClick={() => updatePaid(player.registrationId, false)}
                           className={`px-2 py-1 transition-colors ${
-                            player.paid ? 'bg-background text-muted-foreground hover:bg-muted' : 'bg-destructive text-white'
+                            player.paid ? 'bg-background text-muted-foreground hover:bg-muted' : 'bg-destructive-fill text-white'
                           }`}
                         >
                           Unpaid
@@ -376,7 +376,7 @@ export function RosterPanel({ sessionId, editable = false, paymentOnly = false, 
                   onClick={() => handleRemoveClick(player.registrationId)}
                   className={`shrink-0 px-1.5 py-0.5 rounded text-xs transition-colors ${
                     pendingRemove === player.registrationId
-                      ? 'bg-destructive text-white'
+                      ? 'bg-destructive-fill text-white'
                       : 'text-destructive hover:bg-destructive/10'
                   }`}
                 >
