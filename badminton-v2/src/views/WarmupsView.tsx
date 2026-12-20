@@ -1,6 +1,6 @@
 /**
- * /profile/warmups — the warmup routine (migration 107), opened from My Profile. Every signed-in player reads
- * it; admins edit it on Settings → Warmups. Each row opens its video (any site) in a new tab; a row without a link
+ * /profile/warmups and /profile/cooldown — the warmup and cool-down routines (migrations 107, 109), opened from
+ * My Profile. Every signed-in player reads them; admins edit them on Settings. Each row opens its video (any site) in a new tab; a row without a link
  * is listed but not tappable.
  */
 import { useCallback, useEffect, useState } from 'react'
@@ -9,7 +9,7 @@ import { ChevronLeft, Play } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { SectionError } from '@/components/profile/SeasonSections'
 import { WarmupText } from '@/components/WarmupDose'
-import { doseSpoken, exerciseCountText, fetchWarmups, type WarmupExercise } from '@/lib/warmups'
+import { ROUTINES, doseSpoken, exerciseCountText, fetchWarmups, type Routine, type WarmupExercise } from '@/lib/warmups'
 
 function PlayDisc({ linked }: { linked: boolean }) {
   return linked ? (
@@ -49,7 +49,8 @@ function ExerciseRow({ exercise, index }: { exercise: WarmupExercise; index: num
   )
 }
 
-function WarmupsView() {
+function WarmupsView({ routine }: { routine: Routine }) {
+  const meta = ROUTINES[routine]
   const { user, isLoading: authLoading } = useAuth()
   const [exercises, setExercises] = useState<WarmupExercise[] | null>(null)
   const [error, setError] = useState(false)
@@ -57,8 +58,8 @@ function WarmupsView() {
   const load = useCallback(() => {
     setError(false)
     setExercises(null)
-    fetchWarmups().then(setExercises, () => setError(true))
-  }, [])
+    fetchWarmups(routine).then(setExercises, () => setError(true))
+  }, [routine])
 
   useEffect(() => {
     if (user) load()
@@ -76,11 +77,11 @@ function WarmupsView() {
         >
           <ChevronLeft className="h-5 w-5" aria-hidden="true" />
         </Link>
-        <h1 className="text-xl font-semibold tracking-tight">Warmups</h1>
+        <h1 className="text-xl font-semibold tracking-tight">{meta.title}</h1>
       </div>
 
       {error ? (
-        <SectionError what="the warmups" onRetry={load} />
+        <SectionError what={meta.what} onRetry={load} />
       ) : exercises === null ? (
         <div className="space-y-3" aria-busy="true">
           <div className="h-4 w-24 rounded bg-muted animate-pulse" />

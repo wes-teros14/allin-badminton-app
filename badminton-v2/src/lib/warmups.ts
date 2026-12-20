@@ -1,6 +1,7 @@
 /**
- * Warmup routine (migration 107): read by every signed-in player on /profile/warmups, edited by admins on
- * Settings → Warmups. Formatting and validation live here so the page, the editor's preview and the
+ * Warmup and cool-down routines (migrations 107, 109): read by every signed-in player on /profile/warmups and
+ * /profile/cooldown, edited by admins on Settings. Both lists live in `warmup_exercises`, told apart by `routine`
+ * (owner, 2026-12-20, option A). Formatting and validation live here so the page, the editor's preview and the
  * editor's checks print and accept exactly the same thing. Video links may be on any site (owner, 2026-12-13),
  * but must be a real http(s) address, so a row can never hold a `javascript:` link.
  */
@@ -8,6 +9,14 @@ import { supabase } from '@/lib/supabase'
 import type { Database } from '@/types/database'
 
 type Row = Database['public']['Tables']['warmup_exercises']['Row']
+
+export type Routine = 'warmup' | 'cooldown'
+
+/** Everything that differs between the two lists on screen. */
+export const ROUTINES: Record<Routine, { title: string; path: string; what: string }> = {
+  warmup: { title: 'Warmups', path: '/profile/warmups', what: 'the warmups' },
+  cooldown: { title: 'Cool-down', path: '/profile/cooldown', what: 'the cool-down' },
+}
 
 export type WarmupUnit = 'reps' | 's' | 'min'
 export const WARMUP_UNITS: ReadonlyArray<{ value: WarmupUnit; label: string }> = [
@@ -149,10 +158,11 @@ export function moveItem<T>(items: readonly T[], index: number, delta: -1 | 1): 
 // ---- data --------------------------------------------------------------------------------------
 
 /** Throws the Data API's error, so a failed load can be shown as an error, never as an empty list. */
-export async function fetchWarmups(): Promise<WarmupExercise[]> {
+export async function fetchWarmups(routine: Routine): Promise<WarmupExercise[]> {
   const { data, error } = await supabase
     .from('warmup_exercises')
     .select('*')
+    .eq('routine', routine)
     .order('position', { ascending: true })
     .order('id', { ascending: true })
   if (error) throw new Error(error.message)
@@ -160,14 +170,14 @@ export async function fetchWarmups(): Promise<WarmupExercise[]> {
 }
 
 /** How many exercises the routine has, for the My Profile row. Throws on a failed read. */
-export async function fetchWarmupCount(): Promise<number> {
-  const { data, error } = await supabase.from('warmup_exercises').select('id')
+export async function fetchWarmupCount(routine: Routine): Promise<number> {
+  const { data, error } = await supabase.from('warmup_exercises').select('id').eq('routine', routine)
   if (error) throw new Error(error.message)
   return (data ?? []).length
 }
 
-export async function addWarmup(d: WarmupDraft, position: number, userId: string | null): Promise<void> {
-  const { error } = await supabase.from('warmup_exercises').insert({ ...toColumns(d, userId), position } as never)
+export async function addWarmup(routine: Routine, d: WarmupDraft, position: number, userId: string | null): Promise<void> {
+  const { error } = await supabase.from('warmup_exercises').insert({ ...toColumns(d, userId), routine, position } as never)
   if (error) throw new Error(error.message)
 }
 
@@ -182,8 +192,8 @@ export async function deleteWarmup(id: string): Promise<void> {
   if (error) throw new Error(error.message)
 }
 
-/** Every row's id in the new order; the server refuses a list that is missing or repeating a row. */
-export async function reorderWarmups(ids: string[]): Promise<void> {
-  const { error } = await supabase.rpc('reorder_warmup_exercises', { p_ids: ids } as never)
+/** Every row of one routine, in the new order; the server refuses a list that is missing, repeating or mixing rows. */
+export async function reorderWarmups(routine: Routine, ids: string[]): Promise<void> {
+  const { error } = await supabase.rpc('reorder_exercises', { p_routine: routine, p_ids: ids } as never)
   if (error) throw new Error(error.message)
 }

@@ -1,5 +1,6 @@
 /**
- * Settings → Warmups (migration 107): the admin's editor for the routine players see on /profile/warmups.
+ * Settings → Warmups and Settings → Cool-down (migrations 107, 109): the admin's editor for one routine, the list
+ * players see on /profile/warmups or /profile/cooldown.
  * Tap a row to edit it in a bottom sheet, arrows reorder, "Add exercise" appends. Every change saves at once,
  * like the other cards below Save on this page.
  */
@@ -15,6 +16,7 @@ import { WarmupDoseLine, WarmupText } from '@/components/WarmupDose'
 import { useAuth } from '@/hooks/useAuth'
 import {
   PER_SIDE_OPTIONS,
+  ROUTINES,
   WARMUP_LIMITS,
   WARMUP_UNITS,
   addWarmup,
@@ -26,6 +28,7 @@ import {
   updateWarmup,
   validateWarmup,
   type PerSide,
+  type Routine,
   type WarmupDraft,
   type WarmupExercise,
   type WarmupFieldErrors,
@@ -248,7 +251,8 @@ function WarmupEditor({ exercise, onClose, onSave, onDelete }: EditorProps) {
   )
 }
 
-export function WarmupsCard() {
+export function WarmupsCard({ routine }: { routine: Routine }) {
+  const meta = ROUTINES[routine]
   const { user } = useAuth()
   const [exercises, setExercises] = useState<WarmupExercise[] | null>(null)
   /** A failed load must not render as an empty list. */
@@ -258,12 +262,12 @@ export function WarmupsCard() {
 
   const load = useCallback(async () => {
     try {
-      setExercises(await fetchWarmups())
+      setExercises(await fetchWarmups(routine))
       setLoadError(null)
     } catch (e) {
       setLoadError((e as Error).message)
     }
-  }, [])
+  }, [routine])
 
   useEffect(() => { void load() }, [load])
 
@@ -274,7 +278,7 @@ export function WarmupsCard() {
     setExercises(next)
     setMoving(true)
     try {
-      await reorderWarmups(next.map((e) => e.id))
+      await reorderWarmups(routine, next.map((e) => e.id))
     } catch (e) {
       setExercises(before)
       toast.error((e as Error).message)
@@ -288,7 +292,7 @@ export function WarmupsCard() {
     try {
       if (editing === 'new') {
         const last = exercises?.reduce((m, e) => Math.max(m, e.position), 0) ?? 0
-        await addWarmup(draft, last + 1, user?.id ?? null)
+        await addWarmup(routine, draft, last + 1, user?.id ?? null)
         toast.success(`Added ${draft.name.trim()}`)
       } else if (editing) {
         await updateWarmup(editing.id, draft, user?.id ?? null)
@@ -316,12 +320,12 @@ export function WarmupsCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Warmups</CardTitle>
+        <CardTitle className="text-base">{meta.title}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         {loadError ? (
           <div role="alert" className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">
-            <p className="font-medium text-destructive">Couldn&apos;t load the warmups</p>
+            <p className="font-medium text-destructive">Couldn&apos;t load {meta.what}</p>
             <p className="break-words text-xs text-muted-foreground">{loadError}</p>
             <button type="button" onClick={() => void load()} className="min-h-9 text-xs font-semibold text-primary hover:underline">
               Try again
@@ -333,7 +337,7 @@ export function WarmupsCard() {
           <>
             <p className="text-xs text-muted-foreground tabular-nums">{exerciseCountText(exercises.length)}</p>
             {exercises.length > 0 && (
-              <ol className="divide-y divide-border" aria-label="Warmup exercises">
+              <ol className="divide-y divide-border" aria-label={`${meta.title} exercises`}>
                 {exercises.map((e, i) => (
                   <li key={e.id} className="flex items-center gap-1 py-1.5">
                     <button

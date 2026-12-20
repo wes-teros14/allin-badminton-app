@@ -168,7 +168,10 @@ export function SettingsView() {
       <AnnouncerPhrasesCard />
 
       <SectionHeading>Warmups</SectionHeading>
-      <WarmupsCard />
+      <WarmupsCard routine="warmup" />
+
+      <SectionHeading>Cool-down</SectionHeading>
+      <WarmupsCard routine="cooldown" />
     </div>
   )
 }
