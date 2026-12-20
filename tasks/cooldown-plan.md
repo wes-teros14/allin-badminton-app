@@ -1,8 +1,8 @@
 # Cool-down exercises — build plan
 
 **Status 2026-12-20:** option A chosen by owner. Built. Owner OK'd the videos. Migration 109 applied to **Neon dev and
-production** (prod: 14 cool-down + 15 warmup rows, both reorder fns authenticated-only). App code **not committed or
-deployed** — players on production don't see the Cool-down row until it ships.
+production** (prod: 14 cool-down + 15 warmup rows, both reorder fns authenticated-only). App code committed (41e09cb)
+and deployed with main 4078789 (2026-12-20); live bundle checked for `/profile/cooldown`. Icons: Warmups flame, Cool-down snowflake.
 
 Requested 2026-12-20: a cool-down list like Warmups. Videos ideally ≤ 2 min.
 Source list: owner's 14 screenshots of a physio app ("Cool Down Exercises", 14 exercises).
@@ -82,4 +82,4 @@ All editable on Settings → Cool-down without a migration.
 
 ## Remaining
 
-- Commit + deploy the app code (needs owner OK to push, or "end session").
+- Nothing. Feature live.
