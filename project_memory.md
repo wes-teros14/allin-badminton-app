@@ -1,6 +1,6 @@
 # Project Memory — All-In Badminton
 
-Last updated: 2026-12-19
+Last updated: 2026-12-20
 
 Durable knowledge only. Transient status lives in `handoff.md`.
 
@@ -993,7 +993,7 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 - **Not shown to players** (owner): the "exact / not exact" notes on whether a video matches the exercise.
 - Number 106 stays reserved for the counter removal (step C), so warmups took 107.
 
-## Cool-down (2026-12-20, migration 109 on Neon dev + production; plan `tasks/cooldown-plan.md`)
+## Cool-down (2026-12-20, migration 109 on Neon dev + production; deployed with main 4078789; plan `tasks/cooldown-plan.md`)
 
 - **Storage: option A** (owner, 2026-12-20) — same `warmup_exercises` table with `routine` = `'warmup'|'cooldown'`
   (default `'warmup'`). Reason: same fields and rules; one lib/editor/page/test. Rejected: own `cooldown_exercises`
