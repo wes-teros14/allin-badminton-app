@@ -69,7 +69,8 @@ function App() {
         <Route element={<PlayerLayout />}>
           <Route path="/profile"                                             element={<ProfileView />} />
           <Route path="/profile/season/:seasonId"                            element={<YearInReviewView />} />
-          <Route path="/profile/warmups"                                     element={<WarmupsView />} />
+          <Route path="/profile/warmups"                                     element={<WarmupsView key="warmup" routine="warmup" />} />
+          <Route path="/profile/cooldown"                                    element={<WarmupsView key="cooldown" routine="cooldown" />} />
           <Route path="/sessions"                                            element={<MySessionsView />} />
           <Route path="/sessions/:sessionId"                                 element={<SessionPlayerDetailView />} />
           <Route path="/leaderboard"                                         element={<LeaderboardView />} />

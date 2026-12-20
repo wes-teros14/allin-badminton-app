@@ -896,6 +896,7 @@ export type Database = {
           name: string
           per_side: string | null
           position: number
+          routine: string
           sets: number
           unit: string
           updated_at: string
@@ -910,6 +911,7 @@ export type Database = {
           name: string
           per_side?: string | null
           position: number
+          routine?: string
           sets: number
           unit: string
           updated_at?: string
@@ -924,6 +926,7 @@ export type Database = {
           name?: string
           per_side?: string | null
           position?: number
+          routine?: string
           sets?: number
           unit?: string
           updated_at?: string
@@ -971,6 +974,8 @@ export type Database = {
       move_in_from_waitlist: { Args: { p_waitlist_id: string }; Returns: undefined }
       // Migration 107: set every warmup's position at once, in the order given (admin only).
       reorder_warmup_exercises: { Args: { p_ids: string[] }; Returns: undefined }
+      // Migration 109: same, for one list ('warmup' or 'cooldown').
+      reorder_exercises: { Args: { p_routine: string; p_ids: string[] }; Returns: undefined }
       // Migration 103: finish a game, record its result and start the next one, in one transaction.
       finish_match: { Args: { p_match_id: string; p_outcome: string; p_promote?: boolean }; Returns: Json }
       // Migration 101: levels, emails and paid status are not readable as columns by the app roles.

@@ -16,8 +16,8 @@ import { toast } from 'sonner'
 import { Avatar } from '@/components/Avatar'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { useTheme } from '@/contexts/ThemeContext'
-import { Camera, ChevronRight, Dumbbell, Trophy } from 'lucide-react'
-import { exerciseCountText, fetchWarmupCount } from '@/lib/warmups'
+import { Camera, ChevronRight, Flame, Snowflake, Trophy } from 'lucide-react'
+import { ROUTINES, exerciseCountText, fetchWarmupCount, type Routine } from '@/lib/warmups'
 import { APP_BUILD_STAMP } from '@/lib/appBuild'
 import { copyText } from '@/lib/copyText'
 
@@ -78,21 +78,23 @@ function PastSeasonLink({ card }: { card: PastSeasonCard }) {
   )
 }
 
-/** Opens /profile/warmups. The count is left out while loading or if it fails, never shown as 0. */
-function WarmupsLink() {
+/** Opens /profile/warmups or /profile/cooldown. The count is left out while loading or if it fails, never shown as 0. */
+function RoutineLink({ routine }: { routine: Routine }) {
+  const meta = ROUTINES[routine]
+  const Icon = routine === 'warmup' ? Flame : Snowflake
   const [count, setCount] = useState<number | null>(null)
   useEffect(() => {
     let live = true
-    fetchWarmupCount().then((n) => { if (live) setCount(n) }, () => {})
+    fetchWarmupCount(routine).then((n) => { if (live) setCount(n) }, () => {})
     return () => { live = false }
-  }, [])
+  }, [routine])
   return (
     <Link
-      to="/profile/warmups"
+      to={meta.path}
       className="flex min-h-[46px] w-full items-center gap-3 rounded-lg border border-border pl-3.5 pr-2 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <Dumbbell className="h-[18px] w-[18px] shrink-0 text-primary-ink" aria-hidden="true" />
-      <span className="flex-1 text-sm text-foreground">Warmups</span>
+      <Icon className="h-[18px] w-[18px] shrink-0 text-primary-ink" aria-hidden="true" />
+      <span className="flex-1 text-sm text-foreground">{meta.title}</span>
       {count !== null && <span className="text-[13px] text-muted-foreground tabular-nums">{exerciseCountText(count)}</span>}
       <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
     </Link>
@@ -319,7 +321,7 @@ export function ProfileView() {
         )}
       </div>
 
-      {/* Appearance and Warmups: one-line rows of the same height (owner, 2026-12-13) */}
+      {/* Appearance, Warmups and Cool-down: one-line rows of the same height (owner, 2026-12-13) */}
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-3 rounded-lg border border-border pl-3.5 pr-0.5">
           <p className="text-sm text-foreground">Appearance</p>
@@ -328,7 +330,8 @@ export function ProfileView() {
             <ThemeToggle />
           </span>
         </div>
-        <WarmupsLink />
+        <RoutineLink routine="warmup" />
+        <RoutineLink routine="cooldown" />
       </div>
 
       {/* Sign out */}

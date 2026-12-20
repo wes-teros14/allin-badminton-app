@@ -1,4 +1,4 @@
--- Warmups rules test (migration 107). Runs on Neon dev and ALWAYS rolls back: it ends by raising the report as
+-- Warmups and cool-down rules test (migrations 107, 109). Runs on Neon dev and ALWAYS rolls back: it ends by raising the report as
 -- an error, so nothing it changes is kept.
 --   node scripts/neon/run-dev.mjs scripts/neon/tests/warmups-rls.sql
 -- Expect the "rolled back:" line to list only PASS rows.
@@ -14,15 +14,15 @@ DECLARE
   first_id uuid;
   new_id uuid;
 BEGIN
-  -- 00. Seed: 15 rows, positions 1..15
-  SELECT count(*), array_agg(we.id ORDER BY we.position) INTO n, ids FROM public.warmup_exercises we;
+  -- 00. Seed: 15 warmup rows, positions 1..15 (109 added cool-down rows to the same table; sections 20+)
+  SELECT count(*), array_agg(we.id ORDER BY we.position) INTO n, ids FROM public.warmup_exercises we WHERE we.routine = 'warmup';
   report := report || format(E'\n%s 00 seeded with 15 exercises (%s)', CASE WHEN n = 15 THEN 'PASS' ELSE 'FAIL' END, n);
   first_id := ids[1];
 
   -- 01. A player reads the whole list
   PERFORM set_config('request.jwt.claims', json_build_object('sub', jane, 'role', 'authenticated')::text, true);
   EXECUTE 'SET LOCAL ROLE authenticated';
-  SELECT count(*) INTO n FROM public.warmup_exercises;
+  SELECT count(*) INTO n FROM public.warmup_exercises WHERE routine = 'warmup';
   report := report || format(E'\n%s 01 player reads all rows (%s)', CASE WHEN n = 15 THEN 'PASS' ELSE 'FAIL' END, n);
 
   -- 02. A player cannot add
@@ -132,6 +132,83 @@ BEGIN
   END;
   report := report || format(E'\n%s 16 signed-out visitor cannot read', CASE WHEN ok THEN 'PASS' ELSE 'FAIL' END);
   EXECUTE 'RESET ROLE';
+
+  -- ---- Cool-down (migration 109) ----------------------------------------------------------------
+  DECLARE
+    cids uuid[];
+    wpos int[];
+  BEGIN
+    -- 20. Seed: 14 cool-down rows, positions 1..14
+    SELECT count(*), array_agg(we.id ORDER BY we.position) INTO n, cids FROM public.warmup_exercises we WHERE we.routine = 'cooldown';
+    SELECT bool_and(we.position = t.ord) INTO ok
+      FROM unnest(cids) WITH ORDINALITY AS t(id, ord) JOIN public.warmup_exercises we ON we.id = t.id;
+    report := report || format(E'\n%s 20 seeded with 14 cool-downs in order (%s)', CASE WHEN n = 14 AND ok THEN 'PASS' ELSE 'FAIL' END, n);
+    SELECT array_agg(we.position ORDER BY we.id) INTO wpos FROM public.warmup_exercises we WHERE we.routine = 'warmup';
+
+    -- 21. A player reads the cool-downs
+    PERFORM set_config('request.jwt.claims', json_build_object('sub', jane, 'role', 'authenticated')::text, true);
+    EXECUTE 'SET LOCAL ROLE authenticated';
+    SELECT count(*) INTO n FROM public.warmup_exercises WHERE routine = 'cooldown';
+    report := report || format(E'\n%s 21 player reads the cool-downs (%s)', CASE WHEN n = 14 THEN 'PASS' ELSE 'FAIL' END, n);
+
+    -- 22. A player cannot reorder them
+    ok := false;
+    BEGIN
+      PERFORM public.reorder_exercises('cooldown', array_cat(cids[2:14], ARRAY[cids[1]]));
+    EXCEPTION WHEN insufficient_privilege THEN ok := true;
+    END;
+    report := report || format(E'\n%s 22 player cool-down reorder is refused', CASE WHEN ok THEN 'PASS' ELSE 'FAIL' END);
+    EXECUTE 'RESET ROLE';
+
+    -- 23. Admin moves the first cool-down to last; warmups don't move
+    PERFORM set_config('request.jwt.claims', json_build_object('sub', admin_, 'role', 'authenticated')::text, true);
+    EXECUTE 'SET LOCAL ROLE authenticated';
+    PERFORM public.reorder_exercises('cooldown', array_cat(cids[2:14], ARRAY[cids[1]]));
+    SELECT position INTO n FROM public.warmup_exercises WHERE id = cids[1];
+    report := report || format(E'\n%s 23 admin cool-down reorder moves row 1 to 14 (%s)', CASE WHEN n = 14 THEN 'PASS' ELSE 'FAIL' END, n);
+    SELECT array_agg(we.position ORDER BY we.id) = wpos INTO ok FROM public.warmup_exercises we WHERE we.routine = 'warmup';
+    report := report || format(E'\n%s 24 ...and no warmup moved', CASE WHEN ok THEN 'PASS' ELSE 'FAIL' END);
+
+    -- 25. A list with a warmup in place of a cool-down is refused as stale
+    ok := false;
+    BEGIN
+      PERFORM public.reorder_exercises('cooldown', array_cat(cids[2:14], ARRAY[ids[1]]));
+    EXCEPTION WHEN raise_exception THEN ok := true;
+    END;
+    report := report || format(E'\n%s 25 cool-down reorder with a warmup id is refused', CASE WHEN ok THEN 'PASS' ELSE 'FAIL' END);
+
+    -- 26. The old warmup-only function still works with the cool-downs in the table
+    SELECT array_agg(we.id ORDER BY we.position DESC) INTO cids FROM public.warmup_exercises we WHERE we.routine = 'warmup';
+    PERFORM public.reorder_warmup_exercises(cids);
+    SELECT position INTO n FROM public.warmup_exercises WHERE id = cids[1];
+    report := report || format(E'\n%s 26 old reorder_warmup_exercises still reorders warmups (%s)', CASE WHEN n = 1 THEN 'PASS' ELSE 'FAIL' END, n);
+
+    -- 27. An unknown list is refused, by the function and by the column check
+    ok := false;
+    BEGIN
+      PERFORM public.reorder_exercises('stretching', ARRAY[]::uuid[]);
+    EXCEPTION WHEN invalid_parameter_value THEN ok := true;
+    END;
+    report := report || format(E'\n%s 27 reorder of an unknown list is refused', CASE WHEN ok THEN 'PASS' ELSE 'FAIL' END);
+    ok := true;
+    BEGIN
+      INSERT INTO public.warmup_exercises (routine, position, name, sets, amount, unit) VALUES ('stretching', 1, 'X', 1, 1, 'reps');
+      ok := false;
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+    report := report || format(E'\n%s 28 unknown routine value refused', CASE WHEN ok THEN 'PASS' ELSE 'FAIL' END);
+    EXECUTE 'RESET ROLE';
+
+    -- 29. Signed out: cannot call the reorder function
+    ok := false;
+    BEGIN
+      EXECUTE 'SET LOCAL ROLE anonymous';
+      PERFORM public.reorder_exercises('cooldown', ARRAY[]::uuid[]);
+    EXCEPTION WHEN insufficient_privilege THEN ok := true;
+    END;
+    report := report || format(E'\n%s 29 signed-out visitor cannot reorder', CASE WHEN ok THEN 'PASS' ELSE 'FAIL' END);
+    EXECUTE 'RESET ROLE';
+  END;
 
   RAISE EXCEPTION '%', report;
 END $$;

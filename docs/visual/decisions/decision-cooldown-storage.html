@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where cool-down exercises are stored</title>
+<style>
+  :root {
+    --bg: #faf9f7; --fg: #1d1b19; --muted: #6b655e; --line: #e3ded7; --card: #ffffff;
+    --rec: #1f6f43; --rec-bg: #e9f5ee; --warn: #8a5a00; --warn-bg: #fff6e0; --code-bg: #f1eee9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161514; --fg: #ece8e3; --muted: #a39d95; --line: #34302c; --card: #1f1d1b;
+      --rec: #7fd3a3; --rec-bg: #17291f; --warn: #f0c060; --warn-bg: #2b2416; --code-bg: #2a2724;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 26px; line-height: 1.25; margin: 0 0 8px; }
+  h2 { font-size: 18px; margin: 36px 0 12px; }
+  h3 { font-size: 16px; margin: 0 0 4px; }
+  p { margin: 0 0 10px; }
+  code { font: 13px/1.4 ui-monospace, Consolas, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  .lede { color: var(--muted); max-width: 75ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .opt { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .opt.rec { border: 2px solid var(--rec); }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--rec); background: var(--rec-bg); padding: 2px 8px; border-radius: 4px; margin-bottom: 8px; }
+  .opt ul { margin: 6px 0 10px; padding-left: 18px; }
+  .opt li { margin: 3px 0; }
+  .lbl { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-top: 10px; }
+  .flow { font: 12.5px/1.5 ui-monospace, Consolas, monospace; background: var(--code-bg); padding: 10px; border-radius: 6px; white-space: pre; overflow-x: auto; margin: 6px 0 4px; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); border: 1px solid var(--line); font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  .wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+  <div style="border:1px solid var(--rec);background:var(--rec-bg);padding:12px 16px;border-radius:6px;margin:0 0 16px"><strong>Decided 2026-12-20: option A</strong>, one table with a <code>routine</code> column.</div>
+  <h1>Where should the cool-down exercises be stored?</h1>
+  <p class="lede">Cool-downs need exactly what warmups already have: name, short how-to line, video link, sets, reps, hold, each side, order.
+  The only question is whether they live in the warmup table or in their own. It must be decided before migration 109 is written; changing it
+  afterwards means moving live rows and rewriting the reorder function.</p>
+
+  <h2>Options</h2>
+  <div class="grid">
+    <div class="opt rec">
+      <span class="tag">Recommended</span>
+      <h3>A. One table, a <code>routine</code> column</h3>
+      <div class="flow">warmup_exercises
+  + routine  'warmup' | 'cooldown'
+            (default 'warmup')
+reorder_exercises(routine, ids)</div>
+      <div class="lbl">Pros</div>
+      <ul>
+        <li>One lib, one editor, one page component, one RLS test — each takes the routine as a parameter.</li>
+        <li>A fix to the editor or the video rules fixes both lists.</li>
+        <li>A third list later (e.g. "rest-day stretches") is a new allowed value, no new table.</li>
+        <li>Existing warmup rows untouched: the default fills them in.</li>
+      </ul>
+      <div class="lbl">Cons</div>
+      <ul>
+        <li>Table name <code>warmup_exercises</code> no longer describes everything in it (comment explains; rename later is optional).</li>
+        <li>The old <code>reorder_warmup_exercises</code> must be scoped to warmups, or phones still on the old build would be refused when they reorder.</li>
+      </ul>
+      <div class="lbl">Reverse later</div>
+      <p>Medium: split the rows into a new table and repoint the lib.</p>
+    </div>
+
+    <div class="opt">
+      <h3>B. Separate <code>cooldown_exercises</code> table</h3>
+      <div class="flow">warmup_exercises     (as is)
+cooldown_exercises   (copy)
+reorder_cooldown_exercises(ids)</div>
+      <div class="lbl">Pros</div>
+      <ul>
+        <li>Warmup table and function are not touched at all — zero risk to the live warmup list.</li>
+        <li>Each list can grow its own columns independently.</li>
+      </ul>
+      <div class="lbl">Cons</div>
+      <ul>
+        <li>Two copies of 4 RLS policies, the reorder function and the RLS test; they will drift.</li>
+        <li>Lib and editor still need parametrising by table name, so the code saving is small.</li>
+      </ul>
+      <div class="lbl">Reverse later</div>
+      <p>Medium: merge into one table later.</p>
+    </div>
+
+    <div class="opt">
+      <h3>C. New <code>routine_exercises</code> table, move warmups in</h3>
+      <div class="flow">routine_exercises (routine, …)
+  ← copy warmup rows
+drop warmup_exercises later</div>
+      <div class="lbl">Pros</div>
+      <ul><li>Cleanest names.</li></ul>
+      <div class="lbl">Cons</div>
+      <ul>
+        <li>Phones on the old build read <code>warmup_exercises</code>; dropping it breaks them until they reload. Needs a 2-step deploy.</li>
+        <li>Most work and most risk for a name.</li>
+      </ul>
+      <div class="lbl">Reverse later</div>
+      <p>Hard.</p>
+    </div>
+  </div>
+
+  <h2>Impact on the rest of the project</h2>
+  <div class="wrap">
+  <table>
+    <tr><th>Area</th><th>A. routine column</th><th>B. own table</th><th>C. new table</th></tr>
+    <tr><td>Migration</td><td>109: add column, index, new reorder fn, scope old fn, seed 14 rows</td><td>109: new table, 4 policies, fn, seed</td><td>109 create + copy; 110 drop old</td></tr>
+    <tr><td><code>src/lib/warmups.ts</code></td><td>Functions take <code>routine</code></td><td>Functions take table name</td><td>Repointed + <code>routine</code></td></tr>
+    <tr><td>Pages</td><td colspan="3"><code>WarmupsView</code> becomes a routine page used by <code>/profile/warmups</code> and <code>/profile/cooldown</code>; My Profile gets a second row; Settings gets a second editor card (same in all options)</td></tr>
+    <tr><td>Tests</td><td><code>warmups-rls.sql</code> extended</td><td>New copy of RLS test</td><td>Rewritten</td></tr>
+    <tr><td>Live warmup data</td><td>Untouched</td><td>Untouched</td><td>Moved</td></tr>
+  </table>
+  </div>
+
+  <h2>Recommendation</h2>
+  <p><strong>A.</strong> The two lists are the same thing with a different label; one table keeps one set of rules. The only cost is the old
+  reorder function, which gets a one-line <code>WHERE routine = 'warmup'</code> so old builds keep working.</p>
+</main>
+</body>
+</html>

@@ -993,6 +993,18 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 - **Not shown to players** (owner): the "exact / not exact" notes on whether a video matches the exercise.
 - Number 106 stays reserved for the counter removal (step C), so warmups took 107.
 
+## Cool-down (2026-12-20, migration 109 on Neon dev + production; plan `tasks/cooldown-plan.md`)
+
+- **Storage: option A** (owner, 2026-12-20) — same `warmup_exercises` table with `routine` = `'warmup'|'cooldown'`
+  (default `'warmup'`). Reason: same fields and rules; one lib/editor/page/test. Rejected: own `cooldown_exercises`
+  table (duplicated policies/fn/test drift); new `routine_exercises` table (breaks old builds, most risk for a name).
+  Decision page `docs/visual/decisions/decision-cooldown-storage.html`.
+- Old `reorder_warmup_exercises(ids)` kept, scoped to warmups, so phones on the old build still reorder.
+- Videos: public YouTube clips, each ≤ 2:00 (owner); the physio app's own clips can't be linked. Not enforced in the app.
+  Seeded 14 clips all < 1:00; owner OK'd them 2026-12-20. Live data may drift from the seed (admins edit on Settings → Cool-down).
+- UI: My Profile → "Cool-down" row (Snowflake icon; Warmups row uses Flame — owner picks 2026-12-20) → `/profile/cooldown`; Settings → Cool-down card. Same
+  `WarmupsView`/`WarmupsCard` components with a `routine` prop.
+
 ## Gallery + bottom navigation (built 2026-11-21; live on production)
 
 - **Plan, every owner decision and rejected option:** `tasks/todo.md` "Photo Gallery". Mocks:
