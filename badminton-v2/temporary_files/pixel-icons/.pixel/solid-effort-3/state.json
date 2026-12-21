@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "pointer": 1,
+ "next_id": 2,
+ "hash": "50ed3a91d06d91f27e126fe097a2a8e8b54ecd51d8bd8951bc1438dd2c9f54d5",
+ "snapshots": [
+  {
+   "file": "000001.png",
+   "label": "new",
+   "time": "2026-12-21 15:37:28"
+  },
+  {
+   "file": "000002.png",
+   "label": "icon",
+   "time": "2026-12-21 15:37:28"
+  }
+ ]
+}

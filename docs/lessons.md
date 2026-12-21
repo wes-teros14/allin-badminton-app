@@ -88,3 +88,5 @@
 - In a POC, copy the app's custom icons (e.g. `CourtIcon.tsx` geometry, 28x24 box) instead of drawing my own. My made-up court with a net line looked wrong to the owner.
 - A new Tailwind theme name in an existing namespace (`--text-body` etc.) must also be registered in `extendTailwindMerge` (`lib/utils.ts`). Plain `twMerge` reads unknown `text-*` as a colour and silently drops one of `text-body text-primary-foreground` inside `cn()`.
 - Before measuring contrast in a POC, remove any `transition` on colour/background. `getComputedStyle` right after a theme switch returns the mid-transition colour; my first audit reported ~100 false failures.
+- Before proposing a dev-data fix for an e2e test, check which backend the test's dev server actually reads (the [WebServer] log's PGRST errors). I recommended a Neon dev row for S1 Alex; the e2e app reported `no_cheer_players` missing, though Neon dev has it.
+- When the owner names something "in prod" or "current" as a baseline, `git fetch` and look at origin first. This PC was 5 commits behind; I matched 17 icons to stale lucide tab icons instead of the owner's pixel art already in prod.

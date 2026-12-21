@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel icons — pick one per icon</title>
+<style>
+  .app { --bg:#0E0D11; --card:#17161B; --muted:#211F26; --border:#2A2830; --fg:#F4F2F6; --mfg:#A29DAA; --ink:#D8B4F0; --gold:#FFB200;
+         background:var(--bg); color:var(--fg); min-height:100vh; }
+  .app[data-theme=light] { --bg:#F6F5F3; --card:#FFFFFF; --muted:#EFEDEA; --border:#E3E0DB; --fg:#19171C; --mfg:#66616B; --ink:#6F3E87; --gold:#B87A00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: Geist, system-ui, -apple-system, "Segoe UI", sans-serif; font-size:15px; }
+  .wrap { max-width:640px; margin:0 auto; padding:20px 16px 120px; }
+  h1 { font-size:22px; font-weight:650; letter-spacing:-0.02em; margin:0 0 14px; }
+  .bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:18px; }
+  select { color-scheme: dark; font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--border); border-radius:10px; padding:8px 10px; }
+  .app[data-theme=light] select { color-scheme: light; }
+  .sw { display:inline-flex; border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .sw button { font:inherit; font-size:13px; background:transparent; color:var(--mfg); border:0; padding:8px 12px; cursor:pointer; }
+  .sw button[aria-pressed=true] { background:var(--muted); color:var(--fg); box-shadow: inset 0 -2px 0 var(--ink); }
+  .list { border-top:1px solid var(--border); }
+  .row { display:grid; grid-template-columns: 120px 1fr; gap:12px; padding:14px 0; border-bottom:1px solid var(--border); align-items:center; }
+  .name { font-weight:600; font-size:15px; line-height:1.25; }
+  .was { color:var(--mfg); font-size:12px; margin-top:3px; }
+  .opts { display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; }
+  .opt { font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--border); border-radius:12px; padding:10px 4px 8px; cursor:pointer;
+         display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .opt[aria-checked=true] { border-color:var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+  .opt span { font-size:12px; color:var(--mfg); }
+  .opt[aria-checked=true] span { color:var(--fg); font-weight:600; }
+  canvas.px { image-rendering: pixelated; display:block; }
+  .preview { margin:22px 0 8px; }
+  .preview h2 { font-size:13px; font-weight:600; color:var(--mfg); text-transform:uppercase; letter-spacing:0.06em; margin:0 0 8px; }
+  .tabbar { display:flex; background:var(--card); border:1px solid var(--border); border-radius:14px; overflow:hidden; }
+  .tab { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:9px 0 8px; font-size:11px; color:var(--mfg); position:relative; }
+  .tab.on { color:var(--fg); }
+  .tab.on::before { content:""; position:absolute; top:0; left:25%; right:25%; height:2px; background:var(--ink); }
+  .picker { display:grid; grid-template-columns: repeat(3,1fr); border:1px solid var(--border); border-radius:12px; overflow:hidden; background:var(--card); }
+  .pick { display:flex; align-items:center; justify-content:center; gap:6px; min-height:44px; font-size:15px; font-weight:500; color:var(--mfg);
+          border-right:1px solid var(--border); border-bottom:1px solid var(--border); }
+  .pick:nth-child(3n) { border-right:0; }
+  .pick.on { color:var(--fg); background:var(--muted); box-shadow: inset 0 -2px 0 var(--ink); }
+  .baseline svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+  .baseline .tab.on svg { stroke-width:2.3; }
+  .discs { display:flex; gap:10px; margin-top:10px; }
+  .disc { display:grid; place-items:center; width:34px; height:34px; border-radius:50%; font-weight:650; font-size:15px; font-variant-numeric:tabular-nums; color:#1B1220; }
+  .d1 { background:var(--gold); } .d2 { background:#B8B2C0; } .d3 { background:#C98A55; } .d4 { background:var(--muted); color:var(--fg); }
+  .board { background:var(--card); border:1px solid var(--border); border-radius:14px; margin-top:10px; }
+  .board div { display:flex; align-items:center; gap:12px; padding:9px 14px; border-bottom:1px solid var(--border); font-size:15px; }
+  .board div:last-child { border-bottom:0; }
+  .board b { margin-left:auto; font-variant-numeric:tabular-nums; }
+  .menu { background:var(--card); border:1px solid var(--border); border-radius:14px; }
+  .menu div { display:flex; align-items:center; gap:12px; padding:11px 14px; border-bottom:1px solid var(--border); }
+  .menu div:last-child { border-bottom:0; }
+  .out { position:fixed; left:0; right:0; bottom:0; background:var(--card); border-top:1px solid var(--border); padding:10px 16px; }
+  .out .in { max-width:640px; margin:0 auto; display:flex; gap:10px; align-items:center; }
+  .out code { flex:1; font-size:12px; color:var(--mfg); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .out button { font:inherit; font-size:13px; font-weight:600; background:#6F3E87; color:#fff; border:0; border-radius:10px; padding:9px 14px; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="app" id="app" data-theme="dark">
+  <div class="wrap">
+    <h1>Pixel icons</h1>
+    <div class="bar">
+      <select id="group" aria-label="Icon group">
+        <option value="admin">Admin menu</option>
+        <option value="cheer">Leaderboard: cheers</option>
+        <option value="award">Leaderboard: awards</option>
+      </select>
+      <div class="sw" role="group" aria-label="Theme">
+        <button data-theme-btn="dark" aria-pressed="true">Dark</button><button data-theme-btn="light" aria-pressed="false">Light</button>
+      </div>
+      <div class="sw" role="group" aria-label="Colour">
+        <button data-mode="colour" aria-pressed="true">Colour</button><button data-mode="mono" aria-pressed="false">One colour</button>
+      </div>
+    </div>
+    <div class="preview"><h2>Baseline: kept as they are</h2>
+      <div class="tabbar baseline">
+        <div class="tab"><svg viewBox="0 0 24 24"><path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/></svg>Sessions</div>
+        <div class="tab on"><svg viewBox="0 0 24 24"><path d="M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978M14 14.66v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978M18 9h1.5a1 1 0 0 0 0-5H18M4 22h16M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1zM6 9H4.5a1 1 0 0 1 0-5H6"/></svg>Leaderboard</div>
+        <div class="tab"><svg viewBox="0 0 24 24"><path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2"/><rect x="8" y="2" width="14" height="14" rx="2"/></svg>Gallery</div>
+        <div class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Profile</div>
+        <div class="tab"><svg viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>Admin</div>
+      </div>
+      <div class="discs"><span class="disc d1">1</span><span class="disc d2">2</span><span class="disc d3">3</span><span class="disc d4">4</span></div>
+    </div>
+    <div class="preview" id="preview"></div>
+    <div class="list" id="list"></div>
+  </div>
+  <div class="out"><div class="in"><code id="summary"></code><button id="copy">Copy picks</button></div></div>
+</div>
+<script>
+const ICONS = [{"group": "admin", "label": "Players", "lucide": "Users", "variants": [{"name": "Two players", "file": "players-1.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAIVBMVEUAAAAbEiCioqzPydj58vu8kH/ytor/6cRnWJyma9bTnNro3aT4AAAAAXRSTlMAQObYZgAAAKxJREFUeNrV00EOxCAIBVDRatH7H3hwABE1JrOcv9HwX9qEpiH8aTIFLuP8UgpsdR+/RPqlULzgus9Z9gtcQFmB9QSyXDZQFMi5gtFnOT0oxYF1EzABgHzYVLaeeM+yJ9DHn3bMQh4MIWrg/C3io0lOoKaJSJRJYBupcQB7y9xXEokzwNR3gHEBaN03KCIuoF5AtZaBXwW6egfYNoAgYWBzjd8yztUJwCE//GcfrqQMKQkoln4AAAAASUVORK5CYII="}, {"name": "Two jerseys", "file": "players-2.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAGFBMVEUAAAAbEiCioqzPydj58vtnWJyma9bTnNo6GRsEAAAAAXRSTlMAQObYZgAAAKVJREFUeNq9kuEOhSAIRgUF3v+NQ1FRo7t2f/RtjbVzQHKl9H0QEbwEvGiglQxPvOTGc2AYr6w++XYKlCm03PfQ1TDmRFRfSESwDLxyBQJWGIN+mQJrMObMNkAr7oLxhmwCVcMFcG7RhdVYJgBvgvFtByDQ6Y7PHdRI5O1IGNziKlj/Kcgi9ByCDAFmDqFfQfwfvRHGDn8L/Eog+iFQz4MA8dd/kwuKMAdn6YI4kAAAAABJRU5ErkJggg=="}, {"name": "Team list", "file": "players-3.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAM1BMVEUAAAAbEiCsdl7jmlz00J7Lys739Pr39PeioqzPydj58vtnWJyma9bTnNpDnpQ/0Kiw8MZc27IhAAAAAXRSTlMAQObYZgAAAK1JREFUeNqtj9sOhDAIBZUKWuul//+1C6LZplKM2Z2nmjPCoeveMCl9W5jnOcZoCKBIGuM06VfpwSB8hWEIIZiClgCOQz1Bhp4ljxW1ACODJ/IES7ggIlPQfyUmtARc1xUdgfNlSVcNU+A8YX/QEFLyJowoOZFWaF1BPwmYc/ZWcL7vm3em5Jt3ZuZ8c8+U3CtJT1cQltwFOvs1S5I7IUC14S4gPgh3SqE36f7DB6AZC6sGLUo3AAAAAElFTkSuQmCC"}]}, {"group": "admin", "label": "Inventory", "lucide": "Package", "variants": [{"name": "Shuttle tube", "file": "inventory-1.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAIVBMVEUAAAAbEiDLys739Pr39PdnWJyma9bTnNqioqzPydj58vvTVe3uAAAAAXRSTlMAQObYZgAAAIJJREFUeNq9k9sOgCAIQLmoUf//wWll2QJp1TobT5zJZQjwH3QGLwKGQEglOIciALUCajXYEbAmLQG24mTlfQE9AagKel5k2hFNkbFBHVMa1CLxQG8iDoWUMQXvhRhWqCswc0fgAr0S1nszhXqQj8dcllT2ZAnpltArkZwesOHLTzsDsJMFF84mqdcAAAAASUVORK5CYII="}, {"name": "Crate", "file": "inventory-2.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAD1BMVEUAAAAbEiCsdl7jmlz00J4++e13AAAAAXRSTlMAQObYZgAAAHtJREFUeNrV0ksOgDAIBFDA3v/MohT5WNoY48LZ9qUMVYB/hOqggK2MgsUNuBrBJXB6DtRYtJijgQNZSEUPgtAdDMjAugOWSU+J9RYymoV/xgzOVjQHUSSgm9EIhGJv1rzdYR3CX9J71KALD9L5NSWCQQ8Dgw/5aM2PswM/fwWXXwDuFwAAAABJRU5ErkJggg=="}, {"name": "Racket bag", "file": "inventory-3.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAIVBMVEUAAAAbEiCioqzPydj58vtnWJyma9bTnNrPl1j/wjP/96Ogp7VVAAAAAXRSTlMAQObYZgAAAI9JREFUeNrNk0EShCAMBJ3gBOT/D150AYkLuezFPqWYNqNFuW2vQ0TgxnvBUSQIEMJSkOthx6j9WHXIDiOuFswFFmKM5D0Y6Tx7onBzLWCS14av0FvYysmcc2rzKBCVfBypzZxtSAV2YN5Br9pzdeUh6A9W0D8Fnea+MH4FFvl9X+hHhuG2QLp5MSa852/8ALqsCQgKxEzVAAAAAElFTkSuQmCC"}]}, {"group": "admin", "label": "Finance", "lucide": "Wallet", "variants": [{"name": "Coin stack", "file": "finance-1.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAD1BMVEUAAAAbEiDPl1j/wjP/96Pmd/D5AAAAAXRSTlMAQObYZgAAAFpJREFUeNrtkkEOwCAIBN2F/7+5YFtMCtxMT87FxAWZRMY47IcvaFJV5Twk18zUchgU51NCsT6/fQrSnOgz5PZAZ1h7MlM4rLB3CJHj0Dn4N67nUe4Mgn9X+QKuPwLS5rtwfgAAAABJRU5ErkJggg=="}, {"name": "Peso bill", "file": "finance-2.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAGFBMVEUAAAAbEiA2nGdcy0/C54vLys739Pr39PdM7DyOAAAAAXRSTlMAQObYZgAAAIZJREFUeNrt01EOhCAMBFCZseX+N95SW8UF9AC7E3/IPAuGuG3/RLBOOcAO7JOQDIAqKfy9rJkTIAlQW/ANzi2sF4vC6w7kfKuLxQZOgC2r15dAD9q6bVD8WQKNLUbAE4hnAbQBnQDGoTUnHF8xAELk1icg7yJ6u4AejFcpF3i57vKQn/krPrzXBa1jon6OAAAAAElFTkSuQmCC"}, {"name": "Piggy bank", "file": "finance-3.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAGFBMVEUAAAAbEiDPl1j/wjP/96OxYpT/b6j/sLttJMjDAAAAAXRSTlMAQObYZgAAAKFJREFUeNq9kkEOwzAIBL12Fv7/44IbOcShHKqqe7I0E8A4rf06vaPmxxiFwX6YUNQg+6gEqphQTEER9oorrUc5gRsWfCqgxEzuGF+CiiLjerZQsXGR8TNC+IVio8hFpuAjrTKM1PPmWDW4cVdmo12QmxCm4IPPLteU3On8OtwCD2FfOaTmu5E9me8u0OS5eA/aVwJQ/BC2GGTna0pLdv5DXvKRCGTHR7cJAAAAAElFTkSuQmCC"}]}, {"group": "admin", "label": "Data", "lucide": "Database", "variants": [{"name": "Bar chart", "file": "data-1.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAIVBMVEUAAAAbEiCsdl7jmlz00J6ioqzPydj58vvPl1j/wjP/96NzLK29AAAAAXRSTlMAQObYZgAAAF5JREFUeNrV08EKwCAMA1BrtVr//4NXCnXzEhAGc7nmnWpM6b/pHgJgDFWFwPp+JqgeAqA1EYHA+nomyB4CoBRmhsD6/DHgABJAd0HcQeK5dVn1fai5h+fsCeSNT3YByzkIG1A2y2YAAAAASUVORK5CYII="}, {"name": "Floppy disk", "file": "data-2.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAIVBMVEUAAAAbEiBnWJyma9bTnNqioqzPydj58vvLys739Pr39Pf+TlcIAAAAAXRSTlMAQObYZgAAAIxJREFUeNq9k9kOxCAIRQsohf7/B1dMOyNit5mk51FOLkviNL0CVrKjPsEupALOG6XKnDER0VDIAGAJpR4S2PhH4FtC/gphC3ZrRqG7QxASOigKyU7T8lDAgBdw6RE8E1R1IEiDShQEGkR+SKidP1wl9C3oagYT9CShnNUNYCOMhcMExNChFeCQdz7uCva5DFxS07h/AAAAAElFTkSuQmCC"}, {"name": "Ledger book", "file": "data-3.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAKlBMVEUAAAAbEiBnWJyma9bTnNqsdl7jmlz00J7Pl1j/wjP/96PLys739Pr39PdX9fUWAAAAAXRSTlMAQObYZgAAAHJJREFUeNrN09EKgCAMQFHdUqKt///dzIqczIkE0n31kFPJuUmFFNT5EsQYYClDRAmCAGkZYQz0Zlg3JQG0/NgxryHfVVQB7E8EFmDmNuAcNQF/A5gA3TUAkQXOBzIvCstq8JfXFBOqoPcFawuvNuu3PQBM8griNOMjowAAAABJRU5ErkJggg=="}]}, {"group": "admin", "label": "Settings", "lucide": "Settings", "variants": [{"name": "Gear", "file": "settings-1.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAD1BMVEUAAAAbEiCioqzPydj58vt42XRtAAAAAXRSTlMAQObYZgAAAK5JREFUeNqtkwsOwyAMQ+s49z/zIBE0IbRM01xVAvmRH+11/VkigndAeQL0CcACoByF+6qCuU+htRXYfSX7iqkYaBDJ/lIOhNQcASh+BOjaA7beRYh+IWT0p5M3QMbF3OkjYL4XInwEPAKaCmBu06yjzUaZgdQGvPeUYekzEN5DGRSTKkDNfplk9EKL87a7057bXok+e2A4tso5YHu4Pfebr3oexK9/Fg9AvJ8v9QFXjQRhCSA60QAAAABJRU5ErkJggg=="}, {"name": "Wrench", "file": "settings-2.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAD1BMVEUAAAAbEiCioqzPydj58vt42XRtAAAAAXRSTlMAQObYZgAAAGJJREFUeNrNkTsOwDAIQ7Hh/mduAlKnYoYMqQeW9yR+ZpfCATNC8ogzIXn4ILi7FNyFwcIrJL4ETIJx4CVwB90MLNxzZKzn8ow/5ntvyfP+iq+i+nP/Xs2HSTC0r3sNwK7lAfeeAbuC43XAAAAAAElFTkSuQmCC"}, {"name": "Sliders", "file": "settings-3.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAKlBMVEUAAAAbEiCioqzPydj58vtnWJyma9bTnNrPl1j/wjP/96NDnpQ/0Kiw8MZKu3yXAAAAAXRSTlMAQObYZgAAAHZJREFUeNrNkjEOwCAIRUsTUUTvf91+iu0kQ2Ni+gYY/htAOY5tnDTvu4QEckahSMgGM4cCO2lBSM4QFPSO8kgEkIIhdKO1RsGa2hxdENSJBJsG6T3Tt78ooFYUioRqiEgoiFMWhOJEgi2G9H3yXx2t38S87+ACKl0FoaNX/24AAAAASUVORK5CYII="}]}, {"group": "cheer", "label": "Fierce Offense", "lucide": "Swords", "variants": [{"name": "Racket smash", "file": "fierce-offense-1.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAIVBMVEUAAAAbEiA2NkZeVnCGfIzLys739Pr39PezTl7/Wk7/pnzCpLIiAAAAAXRSTlMAQObYZgAAAIBJREFUeNrVkksOgDAIRCl2arz/hQX7SSO0XWhinOim82QoSPS6jksLe4yIASAAA0KOA3bo6xL6fQbk6YiWqfUbAFui5hfAEhrQyQX8Cl0Lmp9mEQ97KNeEvWYdfR5UMoO6jbo24C2DF8viyNN1c9w4TH6Y7I/1tU+88El2Q3/WCYXDBql/vjuwAAAAAElFTkSuQmCC"}, {"name": "Crossed swords", "file": "fierce-offense-2.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAIVBMVEUAAAAbEiCioqzPydj58vvPl1j/wjP/96OzTl7/Wk7/pnytVa6OAAAAAXRSTlMAQObYZgAAAKtJREFUeNrNk0kOwyAQBOmBMU7+/+CMwUCzmEOUQ3xB6irNIrBzf/KJYB9KCJMhwbcMYTKMc9nJGPhkTDwZreeCm+F9MZacjAdejUeeDdnwbPgNt/K+jfqVYP23LdJ8kIWhvD+kXLRWEZH3L4Yq3XdU2j8bzC07DnpBl9Hzq97B70PiwN15donqGwMHyLD66AzjVrcaqT9e6Hkz7vmacXOLwIfDkC+uH7/4Lz/p3gLRdJE5jAAAAABJRU5ErkJggg=="}, {"name": "Fast shuttle", "file": "fierce-offense-3.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAGFBMVEUAAAAbEiCzTl7/Wk7/pnzLys739Pr39PcTDn53AAAAAXRSTlMAQObYZgAAALBJREFUeNq9k8EOAyEIRJ01A///x0XQxrropofWgzHhDQwQS/nm1F8SdXrgSUpiT7QY5ZCDSqpwT1h6qi7AbNAAUNYa9e3O1XdgEGZAg2BODAMJUCpHfr+SNry/IecHEenR7E8EMgOIIfFWo3qDEkgnllFBRFQ6Qi+32AztQCx8XWsjgKvpyGV2NdlYZ+BxybeOoTdXm60b8wC0sYqcgYjvAUR8D5RoGIcP1KaC8qfzAt+3BRSdwLtVAAAAAElFTkSuQmCC"}]}, {"group": "cheer", "label": "Iron Defense", "lucide": "Shield", "variants": [{"name": "Shield", "file": "iron-defense-1.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAGFBMVEUAAAAbEiBbd7ZPo/+G0//Lys739Pr39PcHXzoqAAAAAXRSTlMAQObYZgAAAJ1JREFUeNrV00sOwyAMBFBsgrn/jesxoUHxhHbRTS1FipgXYT4p5celqrKND69HMuJHcsVHrTWRGXsPCnAn82vtvTetWSzAvgWaAKYHsHjJANOjzFo0QoBN0PyhwANDjiIAw++cgNHkmUWtQOYOdwCs8X6sMoEB5NzF2J0ALD/FBciBywronXGhZIWrYAtkYnNt5UMeQvY/hkj5w3oBwgwFKIplDj8AAAAASUVORK5CYII="}, {"name": "Brick wall", "file": "iron-defense-2.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAGFBMVEUAAAAbEiCioqzPydj58vuQSEfQYD/gnXQSdebbAAAAAXRSTlMAQObYZgAAAF5JREFUeNrtkzEOACEIBOWS1f//+BqRRTHR2Fi41cZMwUhI6Y58s4gCpQXUCwzIGlDPAQAGwAA03A2wJ3A3YMkCo4sfEqOLA3j+2nuLwMVbBC7ydrG9i8OvlmkuucsfORILCdX+YdMAAAAASUVORK5CYII="}, {"name": "Helmet", "file": "iron-defense-3.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAIVBMVEUAAAAbEiBbd7ZPo/+G0/82NkZeVnCGfIyzTl7/Wk7/pnzo8wkBAAAAAXRSTlMAQObYZgAAAIRJREFUeNrV0sEOwiAQhGFmdleJ7//AlWqxDBTiwYNz/b+EQJvSl8v4MSAfmZhkL8AvyDP7C7iNSMkVmGHcP0DFu+/A9skpK3B0Zz5AKypw1i6A/dD0uy7OooCbbAWiByETEDEHo1ucAMoLWDu9pwKye8kpwOAA+VqLntB1/esgmUh/tA3A7wZykyTNNQAAAABJRU5ErkJggg=="}], "checks": ["problem: [close] indices 6 and 7 touch in 20 place(s) but look almost the same (Oklab distance 0.004)", "style: [flat] large flat area of index 3: 58 interior pixels in box (7,20)-(23,26)"]}, {"group": "cheer", "label": "Smooth Technique", "lucide": "Target", "variants": [{"name": "Target", "file": "smooth-technique-1.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAIVBMVEUAAAAbEiDLys739Pr39PdnWJyma9bTnNrPl1j/wjP/96NN+2l6AAAAAXRSTlMAQObYZgAAANpJREFUeNq1k+EOhDAIgy0T1Pd/4WMgE+Zpcj+uiYlJv7VMt2X5o7DvO96J45gAMiFloLqrKxgsSACZY9I3mO/Pubzbm4uotdwUy7dL1AgzYD53bSJCKAmnz2wzMgujZ9z8cxNtZTBngoZvm1BHM5gmgMec2k+cgRFgfu834CIiwOe0/hqRAF61/x1o9AbIsJ4AsU85A/Dx9AcVf9qnaL31m1+/gwPSI0I1QDs0XWzC7Oez15zgYVdfS6I/NPk9ohA0A3p89S9Ttm9XBpT17UYBwQBPNw6u3+7wB/15CHn84tykAAAAAElFTkSuQmCC"}, {"name": "Gem", "file": "smooth-technique-2.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAD1BMVEUAAAAbEiBnWJyma9bTnNoLT++sAAAAAXRSTlMAQObYZgAAAH9JREFUeNrtklEOwCAIQy1w/zNPQZGp+L9k/VHTF6lIKZ8SEYFUdcHBF6mOSF+Q+7phxuYvwJuYV1eHDYg5PNuQbZ1AKieWK8Z51kAIZxFo6QWYhQNAW6/g6dkqbJ1yIvGVmABOv4VeHYmvr8XNb4QCyGcCDcBtamJ/M6L8OukBOAQCbSJI6foAAAAASUVORK5CYII="}, {"name": "Feather", "file": "smooth-technique-3.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAD1BMVEUAAAAbEiBnWJyma9bTnNoLT++sAAAAAXRSTlMAQObYZgAAAGRJREFUeNrF00EOgDAIRFEYuP+ZrVbjik9SNbJ9QJtCzb4MZ5aEGUq5Nw4t1HnG8CgTlEmu6eUBg2d9kfDUr/tRg1e8Srjr13zO72jfOcw/YIvUuJ3vS85Luu8X7aijtj/k99gAJnIB3qPmec0AAAAASUVORK5CYII="}], "checks": ["ok: no problems found"]}, {"group": "cheer", "label": "Swift Movement", "lucide": "Wind", "variants": [{"name": "Sneaker", "file": "swift-movement-1.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAGFBMVEUAAAAbEiBDnpQ/0Kiw8MbLys739Pr39PeSyiDAAAAAAXRSTlMAQObYZgAAAHRJREFUeNrtkkkOwCAMA0li2v//uIRNERBQbz10rh7ZQSKEn/ewQpscgAgdCsSvSO2JzQZDG+BtsF6QN2i9Ds3zxmyUFK1hfkjP9ZWZ4VIeYgXWYZsYurIU7C0sp4Z62Eg32KUI8XapwuXShOhRBNrwja/+AFclBKv87yGsAAAAAElFTkSuQmCC"}, {"name": "Wind", "file": "swift-movement-2.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAD1BMVEUAAAAbEiBDnpQ/0Kiw8MYaMphoAAAAAXRSTlMAQObYZgAAAGpJREFUeNrNklEKwCAMQ5v2/nee9cPFWTPYz3yIIA02NZr9gzt0PSKUJutoSwnQtr0AgElBd8ktfCVdYDL1BJh7LthpeI0eMxkS1LBkE0nEy3uowLpH13/iTrSaDRwZjznuBB3qGE+M9DsXN3ICAUqkHEUAAAAASUVORK5CYII="}, {"name": "Winged shoe", "file": "swift-movement-3.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAGFBMVEUAAAAbEiDLys739Pr39PdDnpQ/0Kiw8MbIIFLdAAAAAXRSTlMAQObYZgAAAJ5JREFUeNrVk0sShSAMBJ0Ayf1v/AhBhfCrt7SrXKUZBtTr+gbAySCivYMY416huFd0HmIICwVlfShgXYFoZ4CQH5VWRfSgMCkpg5bzySRRGH59LZkdkTECCFmgQp7rVn4PWE3L1wDGrKbIKwzGM65beOOOfxOYfY/0GMKGO0tqZ9XoUpIfa0Qv8MCfAp+EKeg/yxG0L3wG2ruccv7xfuW4BzmU3JC8AAAAAElFTkSuQmCC"}]}, {"group": "cheer", "label": "Good Sport", "lucide": "Handshake", "variants": [{"name": "Thumbs up", "file": "good-sport-1.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAGFBMVEUAAAAbEiDPl1j/wjP/96O8kH/ytor/6cS5AS29AAAAAXRSTlMAQObYZgAAAHNJREFUeNq9k0EOgCAMBCnY7f9/bBAVhLZoYphrJ9sFQgirYSZ/LPAFwVRwV7BMEl4IgLvjBwG+wAWyb/Fk1GJGGtCdNm4pxce4a/JFYNaqVoHpRhcwScCFLbgJR3mvQ8lWE1IW0GALVkJ+izocBNJY+F13gEsGqBmXjvQAAAAASUVORK5CYII="}, {"name": "Handshake", "file": "good-sport-2.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAIVBMVEUAAAAbEiDPl1j/wjP/96Nbd7ZPo/+G0/+8kH/ytor/6cTjW/1CAAAAAXRSTlMAQObYZgAAAJNJREFUeNrt0AsOxCAIBNCOvwXvf+ACfgrb9gS7kzRpnIcaj+OfkTSCd1BKyTkbIAu+gdRZdyDqGuqRTJCslo9AzJ5MMIaxBOMBXOPktzCQwrgJqhpxaZ+wS9ae6qe1FoATBqQfO+g7GVjjEWCks63zjAMzu/K9B4j1HchRdAWwPgBHIMtPYF9Yf2tbD/USOPwDOQHE7wjeQ16b5wAAAABJRU5ErkJggg=="}, {"name": "Smiley", "file": "good-sport-3.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAD1BMVEUAAAAbEiDPl1j/wjP/96Pmd/D5AAAAAXRSTlMAQObYZgAAAKZJREFUeNq9k9EShSAIRFvW///mMkAFZeY+3GlfsvaIQHhd30pUKN1mOjLDVWHbHn0yBkl2B0jUAJkAsdT0yWfRgXmI+QDk9fsiEAHgAOQI8ABYhktkXxjxK9AseXoVG2DlTyWAux8ASe4CQFMMxPO6TIb1TypfAf+oThwtNHr9pjx7GGkHrf8715dnFwc/zlzv/miw2nlsUZ4/gwwGKO6OV/nfC3sDL5wGMDGHV+sAAAAASUVORK5CYII="}], "checks": ["style: [flat] large flat area of index 4: 84 interior pixels in box (3,4)-(22,22)"]}, {"group": "cheer", "label": "Solid Effort", "lucide": "BicepsFlexed", "variants": [{"name": "Flexed arm", "file": "solid-effort-1.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAGFBMVEUAAAAbEiC8kH/ytor/6cReeraPlv+ry/+4juXTAAAAAXRSTlMAQObYZgAAAKZJREFUeNqtk0kCxCAIBG1w9P8/DgZiMCpepo9WubVJSn8KSRDxLGGEnCWI5jdjtwsZDwS+eSQo3wl4+PamOHDt6cwjIXdhbUoR7aJ4OstYCHrMTadWhE3n+VlUML4q1QvMscC91d8djAKzE2otpYSC8GcFG3OYqE4CiDqdBG2YfAbBHov6dFnIC/ga/BGSHe9doW1RnDDuvhAS5tTyNrn+UDXH//oChQ8F9SfpNPEAAAAASUVORK5CYII="}, {"name": "Sweat drop", "file": "solid-effort-2.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAGFBMVEUAAAAbEiBeeraPlv+ry//Lys739Pr39PfIuaZYAAAAAXRSTlMAQObYZgAAAHBJREFUeNqt0+EKwCAIBGBPpfd/5BWbrEF6wfLvfRxJJXJ8wIASoU6Boc43QCV6zoFbvog2UhEgq4icg0QoBe1eYoCVmAp+AUuB+gRWoocacQZ8H+gC4FuwOqXVuYCBtyLJBdAYJPf9EBSPEmMO/+YL7BQDRbvr0yEAAAAASUVORK5CYII="}, {"name": "Dumbbell", "file": "solid-effort-3.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAGFBMVEUAAAAbEiCioqzPydj58vteeraPlv+ry//BNGjuAAAAAXRSTlMAQObYZgAAAFxJREFUeNrtkUEOgCAMBEGz2///2ErQUGmNB7gQ58Z2wkKa0s8NlPwWgeRTMJGe0AtXdF7mC7UFDAXhUAGbQRxhb/CEbJAJj4wFLYwEHX3ZRW3phDYqH7OCEy3NAX5VBKVqQeMUAAAAAElFTkSuQmCC"}], "checks": ["ok: no problems found"]}, {"group": "cheer", "label": "Great Teammate", "lucide": "HeartHandshake", "variants": [{"name": "Heart", "file": "great-teammate-1.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAD1BMVEUAAAAbEiCxYpT/b6j/sLssgnt5AAAAAXRSTlMAQObYZgAAAG5JREFUeNrtktEOgCAIRbng/39z4jQJCJ/bOi85z1lMi+hLcAdhaXRTdN8sjW+LqaWDNJCWBdt3s7yYIby1Mh8xkAccAnkPcArGKypPcI7DZQLew1/2neR6z+HsU62CufSjKP0sUP02OHg9DP1kXM23A29KwSiPAAAAAElFTkSuQmCC"}, {"name": "Two hearts", "file": "great-teammate-2.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAGFBMVEUAAAAbEiBeeraPlv+ry/+xYpT/b6j/sLud1CCUAAAAAXRSTlMAQObYZgAAAJJJREFUeNrVkkESxCAIBB3IsP//8YIkFVyNe85cqLIb1NLWXhjxoNSJHxH0qooHfmhynWek4EifhdhcNFMEehCCfCJplGOyL6MhuZkEvoXkYbBjM8qK+/pZjRTgZ4PeadcE1gvw5m7Yg2A1I2+Y+Si4sedujJjzKwG1ffXO15Bl+2mQW96NLU8D2w+JP9yN9s58AY6GBiRff/qPAAAAAElFTkSuQmCC"}, {"name": "Linked rings", "file": "great-teammate-3.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAGFBMVEUAAAAbEiBeeraPlv+ry/+xYpT/b6j/sLud1CCUAAAAAXRSTlMAQObYZgAAAKNJREFUeNrtkksSxCAIRNP8vP+N02i0JNbU7KemVwjPFkKu668iTyEjSeEot4hozV3EVNWsIiw7KELB2xQh7HWWe0BgvJMI9vqIRCZARNcrHjMSFfd1mMBmwNawCExiN0AO9LbYAPkGGI5j7+ET8AyKNlMwTlFaPsfU04AXYyYJ6GnQiZF2AvKstKwLPtRcHpnWdeYH9BgrZTl93n8Eumr0O7oBmvcDRvHS5uEAAAAASUVORK5CYII="}], "checks": ["style: [flat] large flat area of index 3: 78 interior pixels in box (6,7)-(25,19)"]}, {"group": "award", "label": "Most Sessions Joined", "lucide": "CalendarCheck", "variants": [{"name": "Calendar tick", "file": "most-sessions-joined-1.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAKlBMVEUAAAAbEiDLys739Pr39PfPl1j/wjP/96OioqzPydj58vs2nGdcy0/C54uOQWI0AAAAAXRSTlMAQObYZgAAAJlJREFUeNq9k9EShCAIRVMWdXb4/+9NMhSQ9mmn89DcuKeynI7jRVqK838EZL4NJyMvC2utPKw3nEspSuhn2K7hxchohYKzv7MRMCLZRf4SsoeI+lEJHwEY7mMBVh8Kpgcv9CtM74U8pquPBL7v7EOBVL+vgYQMoQDZ917Qz9+F+YbShwLIt9gFMMiWeWHbUy3kiCWkB176Z0/iBgn4NJWP+AAAAABJRU5ErkJggg=="}, {"name": "Ticket stack", "file": "most-sessions-joined-2.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAIVBMVEUAAAAbEiCioqzPydj58vvPl1j/wjP/96Osdl7jmlz00J7UIWwMAAAAAXRSTlMAQObYZgAAAJ9JREFUeNrNk9sKxCAMBWPTE6P//8GrwVs1uy/70oFCYcZLCiV6EZdHWIN7h5l/BUXz9UfA7Af85Ah2/wwORgAj7mB8h9PFKCJ+gK4FboAMJyAaHjnBtIjde0zRdc5JgeaJwhyzLDOdkqqi+RW7dkq5BhAnsGOh2rx4G9RDVFsgznrbAWgBFt0Hq7OXp7/OCSAOZ4CdNYDHDMIX3vNPfgCiTwoDhSzKmAAAAABJRU5ErkJggg=="}, {"name": "Punch card", "file": "most-sessions-joined-3.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAIVBMVEUAAAAbEiDLys739Pr39PfPl1j/wjP/96OioqzPydj58vt/XSk5AAAAAXRSTlMAQObYZgAAAHVJREFUeNrVk0sOwCAIRBVsg97/wLU1Kn4mLLppZzEm8CKToM79RAeSr8AJZAHqBmuElYGQGhC0uGoPMAMgH4GzcbcF4HfAMH0f0gJUnYqBDJSSUDEExBuIGBDJvccUMGYrGSCgwAYsnXmbU30DGO/BQ33k3101YAc9lXTYQgAAAABJRU5ErkJggg=="}]}, {"group": "award", "label": "Attendance Streak", "lucide": "Flame", "variants": [{"name": "Flame", "file": "attendance-streak-1.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAGFBMVEUAAAAbEiC+bVf/ijz/yYnPl1j/wjP/96OU5hPjAAAAAXRSTlMAQObYZgAAAIhJREFUeNqt00kWhDAMQ0GkTPe/cdtOWBFh+gFLfmHCkOP4/EDSWfEOsNaCBNwK7w+AFtENSPEcEAlQwgGLAFh9hOBV2Bl6H40C1Dmgdwmij9H3I+YDZCB6byb4P8AC/QSbRdqNvSuAskAzwN2rZgZihGfRTcDK7OpzO4nr9V/pBPc7A/h6N/8AiIEEJt/qDqoAAAAASUVORK5CYII="}, {"name": "Chain", "file": "attendance-streak-2.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAGFBMVEUAAAAbEiCioqzPydj58vvPl1j/wjP/96PXIQRRAAAAAXRSTlMAQObYZgAAAINJREFUeNrtUEESxCAIk0jg/z8uirhup8cemwsiIUPS2odXAUBGJSlnv8faVQHSzZ1c/aYg3gHEbFQzzr532QIp6ylPyypFgOaDi4B1Ry02LGZtltKPcFdw+9+UTbBnhWLCkrCVtFyEIQx4GAzMIAJHEJEB+vTOcalUf2Q5Pp/qh/dwAQNtAmGz+AOWAAAAAElFTkSuQmCC"}, {"name": "Campfire", "file": "attendance-streak-3.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAIVBMVEUAAAAbEiC+bVf/ijz/yYnPl1j/wjP/96Osdl7jmlz00J5Eu2XiAAAAAXRSTlMAQObYZgAAALtJREFUeNqtj0kCAyEIBAU38P8PDohOnIySQ+JNuiybEP5+4EuOCX4DMKUIfp6iRyjgKXruKRRAARCcvGI8KlDzmvGkMEEpHiCCWkSBO2IKjgAMQckZt0CQh12gwL6DlCuOIEBURT4DQQI8CIh0BO9zzUbeWlvvmlJjvibALNeLsZR5eQJAOlFGU42FvjWRf9mYfgjguQiZpX+3S8n8A7t3DrMV9R0HdFtzprOPudY1P1oZs675bLWb7c4LzA8HAVyOtjcAAAAASUVORK5CYII="}]}, {"group": "award", "label": "Registration Early Bird", "lucide": "Bird", "variants": [{"name": "Bird", "file": "registration-early-bird-1.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAKlBMVEUAAAAbEiBDnpQ/0Kiw8MbPl1j/wjP/96PLys739Pr39Pesdl7jmlz00J75O1cJAAAAAXRSTlMAQObYZgAAAKxJREFUeNrNkm0PgyAMhLkDJ+L//78rxYFKwQ/Lkl1iQnJPX2zr3H+KIsz8IPKY+p5+SGg8Qa54Al4LhhWkRAYWoG9ffRFXww5F6rMVwNVW4DIJfTb7AE7ppSEIwKoMnMsjBwSmQzHylsGV3rmlLSvS9wB0OsW3AGiPTNlW/wbIG9p69X2/7xJnJ/j8ihKlAetggDYIwtxjRTC8JuyAfJNzRN2drf0JgPsW+I3ekkgEfQ9EdkQAAAAASUVORK5CYII="}, {"name": "Sunrise", "file": "registration-early-bird-2.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAGFBMVEUAAAAbEiDPl1j/wjP/96Osdl7jmlz00J5/X17NAAAAAXRSTlMAQObYZgAAAGRJREFUeNrtj0ESwCAMAoX4/zdXrWMl0c705qEcYSOY0nkijgUeG1iisHBIfSsQ9F1Qg3FLLectzFPkKnetvzLinM3wmhdAiFYq90XN61WAADYATFOpcQHcULp8B9geiEL69UUXMBUCQFizFkEAAAAASUVORK5CYII="}, {"name": "Alarm clock", "file": "registration-early-bird-3.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAKlBMVEUAAAAbEiDPl1j/wjP/96M2NkZeVnCGfIysdl7jmlz00J7Lys739Pr39Pd0o0qSAAAAAXRSTlMAQObYZgAAAMRJREFUeNqtkEEWwyAIRAMmfSjk/tctamIEte2is9KZ7yhu23+EKvhg4L7vIayNug24NH4AQhYiXUKsRgNqnDpl5Hkm5Lz4tSClGJOZA+pxorOIKKrMnNBi5hsh8zGU6mkG4FNEmKLLR8A03AUFkAww9UArMEBHtIIO4CkgXwD5Dmgia0AeOQDyFOJzO2cPMLsCrdCvt4At0IpIbOTyUkF97IFMNIQmuV5iNeTbcQC0FA6Y5HrPJV29YJKbNzkDhsrRWegNjMsR03y4ITgAAAAASUVORK5CYII="}], "checks": ["style: [flat] large flat area of index 4: 40 interior pixels in box (7,14)-(19,21)", "problem: [close] indices 2 and 9 touch in 3 place(s) but look almost the same (Oklab distance 0.035)"]}, {"group": "award", "label": "Win Streak", "lucide": "Zap", "variants": [{"name": "Lightning", "file": "win-streak-1.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAD1BMVEUAAAAbEiDPl1j/wjP/96Pmd/D5AAAAAXRSTlMAQObYZgAAAF1JREFUeNrd0jEOwDAIA0Bj+P+bG0rHyB6iLPV6VkARwI2Qob10gZXOZaFdTfBepQrtqjCe0nMVkm9it9+E3G0ak68h9nBe2vsB6TPh4KdB46vgbsUdm3GcOgK/zQOspgF1AwlPhgAAAABJRU5ErkJggg=="}, {"name": "Rocket", "file": "win-streak-2.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAKlBMVEUAAAAbEiC+bVf/ijz/yYnPl1j/wjP/96PLys739Pr39PdnWJyma9bTnNqgrPbwAAAAAXRSTlMAQObYZgAAAJtJREFUeNqtk8sSgzAIACEVQh79/98toerFANOZ7nXXxAQF+DeEia+MSVAx8RwtoRss/IKYSXEDuvAKuXCD3pduQSBvJVhB/VT8YD0/5xh+MM1HgXk/ENPDewfSU5p3jkEatPOmdndJlXozVrAZGPEZyD7QSdO9gzwHhsY9LGPznuWL/8Hg8VKCAEriAdWHAZTEA2YBZB4Qf/2dP9sXBoOqhpUAAAAAAElFTkSuQmCC"}, {"name": "Three stars", "file": "win-streak-3.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAIVBMVEUAAAAbEiCioqzPydj58vusdl7jmlz00J7Pl1j/wjP/96NjwoFIAAAAAXRSTlMAQObYZgAAAJtJREFUeNrlkksOwzAIRDP4B9z/wJ0QN7UbV6qUXTsLZJsHDJK37ReFu4A67gHqbp8JVebdTJcIInsAu64QMAJYbQezPU8AuCwcN7VQL58AyQiXA1Dak4CI5JQYPcYzFKrVyhgQMkWABjgd4bFRtedJJErg3Rw4A5Uqpw0hwMdzKA+FwMumCORtc7YfGmAvn4gyPS32xne/54/0ADnRBF7RZLEFAAAAAElFTkSuQmCC"}], "checks": ["problem: [close] indices 9 and 10 touch in 5 place(s) but look almost the same (Oklab distance 0.004)"]}, {"group": "award", "label": "Against the Odds", "lucide": "Dices", "variants": [{"name": "Dice", "file": "against-the-odds-1.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAD1BMVEUAAAAbEiDLys739Pr39Pd57/21AAAAAXRSTlMAQObYZgAAAHxJREFUeNq9k0sOwCAIBYXn/c/camP4iGi68G2ZiA5SyuWwDc1AlQAIAeZRRngCE/EBACyB1gLIgCr1vwBSoGcCRF1X8BHapPPXgfZcDWh/EWD8zcNy/iLA+HvpEatn3H7lr7VJ/W2BtIXynwNGjwJwBGSfHZttIJfb6/oAKRwEuZIHUroAAAAASUVORK5CYII="}, {"name": "Slingshot", "file": "against-the-odds-2.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAIVBMVEUAAAAbEiCsdl7jmlz00J6zTl7/Wk7/pnyioqzPydj58vu2NV5DAAAAAXRSTlMAQObYZgAAAHxJREFUeNrtkksOwCAIBUUMgd7/wH0Q2yZVSRdddFE25jHjJ2op36laKYmPBKEkxhSRK4mMKzChXVQ1Ro83oXlHNzOj7k8FcF0JbpDFHkiDQC16hAo+HBIGH7OmHAZ3Y8FPY8nDqDXh3Ug4DKyQcX+SnD8Q+BfiruPDvFs7FEICFoG3i84AAAAASUVORK5CYII="}, {"name": "Clover", "file": "against-the-odds-3.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAD1BMVEUAAAAbEiA2nGdcy0/C54s/1p6oAAAAAXRSTlMAQObYZgAAAJ9JREFUeNrdk8EOwyAMQ3GS///mEVxgDZ42abf6gKz4qRBLbe1Zsi4Ud8sjhekcMk8inXdB5hF0Hbjfws/6PhSQ03EO9wEwnyqLgFfkfjMvmw5iTCFzErwX5wv4DO7eE9P51Q7M4nji2xqzyUqs/nw6k006ywoXgMfqKFwC7KcHusndH4mzyTWFUUeTawoNNKS2E10W3r8R9jcA/PZDvQA40AQBO1ePcAAAAABJRU5ErkJggg=="}], "checks": ["ok: no problems found"]}];
+const KEY = 'pixicons-picks-v2';
+const SHORT = {'Fierce Offense':'Off','Iron Defense':'Def','Smooth Technique':'Tech','Swift Movement':'Move','Good Sport':'Sport','Solid Effort':'Effort','Great Teammate':'Team','Most Sessions Joined':'Joined','Attendance Streak':'Streak','Registration Early Bird':'Early','Win Streak':'Wins','Against the Odds':'Odds'};
+const picks = JSON.parse(localStorage.getItem(KEY) || '{}');
+let mode = 'colour';
+const app = document.getElementById('app');
+const imgs = {};
+
+function load(v) {
+  if (imgs[v.file]) return imgs[v.file];
+  const im = new Image(); im.src = 'data:image/png;base64,' + v.png; imgs[v.file] = im; return im;
+}
+function cssColour(el) { return getComputedStyle(el).color; }
+
+// Draw a sprite at an integer scale. "One colour" keeps dark and mid pixels in the text colour and drops light ones.
+function paint(cv, v, size, colourEl) {
+  const im = load(v);
+  const go = () => {
+    cv.width = 32; cv.height = 32; cv.style.width = size + 'px'; cv.style.height = size + 'px';
+    const g = cv.getContext('2d'); g.clearRect(0, 0, 32, 32); g.drawImage(im, 0, 0);
+    if (mode === 'mono') {
+      const d = g.getImageData(0, 0, 32, 32), p = d.data;
+      const probe = document.createElement('canvas').getContext('2d');
+      probe.fillStyle = cssColour(colourEl || cv); probe.fillRect(0, 0, 1, 1);
+      const [r, gg, b] = probe.getImageData(0, 0, 1, 1).data;
+      for (let i = 0; i < p.length; i += 4) {
+        if (!p[i + 3]) continue;
+        const L = 0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2];
+        if (L > 150) { p[i + 3] = 0; } else { p[i] = r; p[i + 1] = gg; p[i + 2] = b; p[i + 3] = 255; }
+      }
+      g.putImageData(d, 0, 0);
+    }
+  };
+  im.complete ? go() : im.addEventListener('load', go, { once: true });
+}
+function chosen(it) { return it.variants[picks[it.label] ?? 0]; }
+function icon(it, size, el) { const cv = document.createElement('canvas'); cv.className = 'px'; el.prepend(cv); paint(cv, chosen(it), size, el); }
+
+function renderList() {
+  const g = document.getElementById('group').value;
+  const list = document.getElementById('list'); list.innerHTML = '';
+  for (const it of ICONS.filter(i => i.group === g)) {
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = `<div><div class="name">${it.label}</div><div class="was">Now: ${it.lucide}</div></div><div class="opts" role="radiogroup" aria-label="${it.label}"></div>`;
+    const opts = row.querySelector('.opts');
+    it.variants.forEach((v, k) => {
+      const b = document.createElement('button'); b.className = 'opt'; b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', String((picks[it.label] ?? 0) === k));
+      b.innerHTML = `<span>${v.name}</span>`;
+      const cv = document.createElement('canvas'); cv.className = 'px'; b.prepend(cv); paint(cv, v, 64, b);
+      b.onclick = () => { picks[it.label] = k; localStorage.setItem(KEY, JSON.stringify(picks)); renderAll(); };
+      opts.append(b);
+    });
+    list.append(row);
+  }
+}
+
+function renderPreview() {
+  const g = document.getElementById('group').value;
+  const box = document.getElementById('preview'); box.innerHTML = '';
+  const items = ICONS.filter(i => i.group === g);
+  const h = document.createElement('h2'); box.append(h);
+  if (g === 'nav') {
+    h.textContent = 'Tab bar (Leaderboard open)';
+    const bar = document.createElement('div'); bar.className = 'tabbar';
+    for (const it of items) {
+      const t = document.createElement('div'); t.className = 'tab' + (it.label === 'Leaderboard' ? ' on' : '');
+      t.append(it.label); icon(it, 32, t); bar.append(t);
+    }
+    box.append(bar);
+  } else if (g === 'admin') {
+    h.textContent = 'Admin menu';
+    const m = document.createElement('div'); m.className = 'menu';
+    for (const it of items) { const r = document.createElement('div'); r.append(it.label); icon(it, 32, r); m.append(r); }
+    box.append(m);
+  } else {
+    h.textContent = g === 'cheer' ? 'Cheers picker (first one open)' : 'Awards picker (first one open)';
+    const p = document.createElement('div'); p.className = 'picker';
+    items.forEach((it, k) => {
+      const c = document.createElement('div'); c.className = 'pick' + (k === 0 ? ' on' : '');
+      c.append(SHORT[it.label] || it.label); icon(it, 32, c); p.append(c);
+    });
+    box.append(p);
+    const first = items[0];
+    const b = document.createElement('div'); b.className = 'board';
+    [['1','Ging',12],['2','Jaz',9],['3','Ron',7]].forEach(([r,n,v]) => {
+      const row = document.createElement('div');
+      row.innerHTML = `<span class="disc d${r}" style="width:28px;height:28px;font-size:13px">${r}</span><span>${n}</span><b>${v}</b>`;
+      b.append(row);
+    });
+    const h3 = document.createElement('h2'); h3.style.marginTop = '14px'; h3.textContent = first.label + ' board (rank discs kept)';
+    box.append(h3); icon(first, 32, h3); h3.style.display='flex'; h3.style.alignItems='center'; h3.style.gap='8px'; box.append(b);
+  }
+}
+function renderSummary() {
+  document.getElementById('summary').textContent = ICONS.map(i => `${i.label}: ${chosen(i).name}`).join(' · ');
+}
+function renderAll() { renderPreview(); renderList(); renderSummary(); }
+
+{ const sel = document.getElementById('group'); const have = new Set(ICONS.map(i => i.group));
+  [...sel.options].forEach(o => { if (!have.has(o.value)) o.remove(); }); sel.value = sel.options[0].value; }
+document.getElementById('group').onchange = renderAll;
+document.querySelectorAll('[data-theme-btn]').forEach(b => b.onclick = () => {
+  app.dataset.theme = b.dataset.themeBtn;
+  document.querySelectorAll('[data-theme-btn]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  renderAll();
+});
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  renderAll();
+});
+document.getElementById('copy').onclick = () => navigator.clipboard.writeText(ICONS.map(i => `${i.label}: ${chosen(i).name}`).join('\n'));
+renderAll();
+</script>
+</body>
+</html>

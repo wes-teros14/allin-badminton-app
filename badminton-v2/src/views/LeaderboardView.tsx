@@ -460,7 +460,7 @@ function CheersLeaderboard({ view }: { view: SeasonView }) {
                     className={pickerClassName(isOn)}
                     style={pickerStyle(category.emoji)}
                   >
-                    <GlyphIcon emoji={category.emoji} size={16} />
+                    <GlyphIcon emoji={category.emoji} size={32} />
                     {category.short}
                   </button>
                 )
@@ -524,7 +524,7 @@ function AwardsLeaderboard({ view }: { view: SeasonView }) {
                     className={pickerClassName(isOn)}
                     style={pickerStyle(award.emoji)}
                   >
-                    <GlyphIcon emoji={award.emoji} size={16} />
+                    <GlyphIcon emoji={award.emoji} size={32} />
                     {award.short}
                   </button>
                 )

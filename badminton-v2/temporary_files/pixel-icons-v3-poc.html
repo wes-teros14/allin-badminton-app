@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel icons — pick one per icon</title>
+<style>
+  .app { --bg:#0E0D11; --card:#17161B; --muted:#211F26; --border:#2A2830; --fg:#F4F2F6; --mfg:#A29DAA; --ink:#D8B4F0; --gold:#FFB200;
+         background:var(--bg); color:var(--fg); min-height:100vh; }
+  .app[data-theme=light] { --bg:#F6F5F3; --card:#FFFFFF; --muted:#EFEDEA; --border:#E3E0DB; --fg:#19171C; --mfg:#66616B; --ink:#6F3E87; --gold:#B87A00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: Geist, system-ui, -apple-system, "Segoe UI", sans-serif; font-size:15px; }
+  .wrap { max-width:640px; margin:0 auto; padding:20px 16px 120px; }
+  h1 { font-size:22px; font-weight:650; letter-spacing:-0.02em; margin:0 0 14px; }
+  .bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:18px; }
+  select { color-scheme: dark; font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--border); border-radius:10px; padding:8px 10px; }
+  .app[data-theme=light] select { color-scheme: light; }
+  .sw { display:inline-flex; border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .sw button { font:inherit; font-size:13px; background:transparent; color:var(--mfg); border:0; padding:8px 12px; cursor:pointer; }
+  .sw button[aria-pressed=true] { background:var(--muted); color:var(--fg); box-shadow: inset 0 -2px 0 var(--ink); }
+  .list { border-top:1px solid var(--border); }
+  .row { display:grid; grid-template-columns: 120px 1fr; gap:12px; padding:14px 0; border-bottom:1px solid var(--border); align-items:center; }
+  .name { font-weight:600; font-size:15px; line-height:1.25; }
+  .was { color:var(--mfg); font-size:12px; margin-top:3px; }
+  .opts { display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; }
+  .opt { font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--border); border-radius:12px; padding:10px 4px 8px; cursor:pointer;
+         display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .opt[aria-checked=true] { border-color:var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+  .opt span { font-size:12px; color:var(--mfg); }
+  .opt[aria-checked=true] span { color:var(--fg); font-weight:600; }
+  canvas.px { image-rendering: pixelated; display:block; }
+  .preview { margin:22px 0 8px; }
+  .preview h2 { font-size:13px; font-weight:600; color:var(--mfg); text-transform:uppercase; letter-spacing:0.06em; margin:0 0 8px; }
+  .tabbar { display:flex; background:var(--card); border:1px solid var(--border); border-radius:14px; overflow:hidden; }
+  .tab { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:9px 0 8px; font-size:11px; color:var(--mfg); position:relative; }
+  .tab.on { color:var(--fg); }
+  .tab.on::before { content:""; position:absolute; top:0; left:25%; right:25%; height:2px; background:var(--ink); }
+  .picker { display:grid; grid-template-columns: repeat(3,1fr); border:1px solid var(--border); border-radius:12px; overflow:hidden; background:var(--card); }
+  .pick { display:flex; align-items:center; justify-content:center; gap:6px; min-height:44px; font-size:15px; font-weight:500; color:var(--mfg);
+          border-right:1px solid var(--border); border-bottom:1px solid var(--border); }
+  .pick:nth-child(3n) { border-right:0; }
+  .pick.on { color:var(--fg); background:var(--muted); box-shadow: inset 0 -2px 0 var(--ink); }
+  .baseline svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+  .baseline .tab.on svg { stroke-width:2.3; }
+  .discs { display:flex; gap:10px; margin-top:10px; }
+  .disc { display:grid; place-items:center; width:34px; height:34px; border-radius:50%; font-weight:650; font-size:15px; font-variant-numeric:tabular-nums; color:#1B1220; }
+  .d1 { background:var(--gold); } .d2 { background:#B8B2C0; } .d3 { background:#C98A55; } .d4 { background:var(--muted); color:var(--fg); }
+  .board { background:var(--card); border:1px solid var(--border); border-radius:14px; margin-top:10px; }
+  .board div { display:flex; align-items:center; gap:12px; padding:9px 14px; border-bottom:1px solid var(--border); font-size:15px; }
+  .board div:last-child { border-bottom:0; }
+  .board b { margin-left:auto; font-variant-numeric:tabular-nums; }
+  .menu { background:var(--card); border:1px solid var(--border); border-radius:14px; }
+  .menu div { display:flex; align-items:center; gap:12px; padding:11px 14px; border-bottom:1px solid var(--border); }
+  .menu div:last-child { border-bottom:0; }
+  .out { position:fixed; left:0; right:0; bottom:0; background:var(--card); border-top:1px solid var(--border); padding:10px 16px; }
+  .out .in { max-width:640px; margin:0 auto; display:flex; gap:10px; align-items:center; }
+  .out code { flex:1; font-size:12px; color:var(--mfg); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .out button { font:inherit; font-size:13px; font-weight:600; background:#6F3E87; color:#fff; border:0; border-radius:10px; padding:9px 14px; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="app" id="app" data-theme="dark">
+  <div class="wrap">
+    <h1>Pixel icons</h1>
+    <div class="bar">
+      <select id="group" aria-label="Icon group">
+        <option value="admin">Admin menu</option>
+        <option value="cheer">Leaderboard: cheers</option>
+        <option value="award">Leaderboard: awards</option>
+      </select>
+      <div class="sw" role="group" aria-label="Theme">
+        <button data-theme-btn="dark" aria-pressed="true">Dark</button><button data-theme-btn="light" aria-pressed="false">Light</button>
+      </div>
+      <div class="sw" role="group" aria-label="Colour">
+        <button data-mode="colour" aria-pressed="true">Colour</button><button data-mode="mono" aria-pressed="false">One colour</button>
+      </div>
+    </div>
+    <div class="preview"><h2>Baseline: kept as they are</h2>
+      <div class="tabbar baseline">
+        <div class="tab"><svg viewBox="0 0 24 24"><path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/></svg>Sessions</div>
+        <div class="tab on"><svg viewBox="0 0 24 24"><path d="M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978M14 14.66v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978M18 9h1.5a1 1 0 0 0 0-5H18M4 22h16M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1zM6 9H4.5a1 1 0 0 1 0-5H6"/></svg>Leaderboard</div>
+        <div class="tab"><svg viewBox="0 0 24 24"><path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2"/><rect x="8" y="2" width="14" height="14" rx="2"/></svg>Gallery</div>
+        <div class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Profile</div>
+        <div class="tab"><svg viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>Admin</div>
+      </div>
+      <div class="discs"><span class="disc d1">1</span><span class="disc d2">2</span><span class="disc d3">3</span><span class="disc d4">4</span></div>
+    </div>
+    <div class="preview" id="preview"></div>
+    <div class="list" id="list"></div>
+  </div>
+  <div class="out"><div class="in"><code id="summary"></code><button id="copy">Copy picks</button></div></div>
+</div>
+<script>
+const ICONS = [{"group": "award", "label": "Attendance Streak", "lucide": "Flame", "variants": [{"name": "Court (app shape)", "file": "attendance-streak-1.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAGFBMVEUAAAAbEiA2nGdcy0/C54vLys739Pr39PdM7DyOAAAAAXRSTlMAQObYZgAAAGJJREFUeNrdk1EOwBAQRDGN+x9ZtAZN1kjri/dD1iN2LefOICh8FqLgEYod28YaKsKV4cgpACUAKwJMoUbvha8Cc+uEV5qkEwaFGp3AqohLYlWALYR/gvncs36YdJSX7PGxEmnoCAksG0CcAAAAAElFTkSuQmCC"}, {"name": "Court with net", "file": "attendance-streak-2.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAIVBMVEUAAAAbEiA2nGdcy0/C54vLys739Pr39Pc2NkZeVnCGfIx34EFnAAAAAXRSTlMAQObYZgAAAHlJREFUeNq900sOgCAMBFDKKLH3v7CpgLaRj4JxNlDyQgSLc79npVmw3YE3YTalcB90mE0ZQdLh2uFcSmCRHKOANAXQAsAMQBHEVQEYAPmYCphj5ihQuajaDvlWGh+JWYAy8KOg8Lt7/dDpKDJhtvWTrn75Log+f607SJEI/XtaElsAAAAASUVORK5CYII="}, {"name": "Court + shuttle", "file": "attendance-streak-3.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAIVBMVEUAAAAbEiA2nGdcy0/C54vLys739Pr39PezTl7/Wk7/pnzqqHBlAAAAAXRSTlMAQObYZgAAALFJREFUeNrVk+EOwyAIhMsxxPd/4nFYN91o//fSRMx9IBh7HE+WfCIUMsCNATG0Xe6tibkbNwM4087VzU3CZYUJvCiucNAlYAYtgHSTqIBIP/OvACcg+f0DsQNHGPkXADgabfkB5piaSBYI4jvmFFQ1CBYQ6dVFaRLsIdrt20XRGQCP6bzutjapC6AIPwA2UQMK5m+AFoDdABGarWNuwBho+Cjfwxq26kVtIiC3esYv9gYYcAjbCWUrMwAAAABJRU5ErkJggg=="}]}, {"group": "award", "label": "Win Streak", "lucide": "Zap", "variants": [{"name": "Scoreboard", "file": "win-streak-1.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAM1BMVEUAAAAbEiCioqzPydj58vs2NkZeVnCGfIzPl1j/wjP/96OzTl7/Wk7/pnw2nGdcy0/C54tXyhWDAAAAAXRSTlMAQObYZgAAAIZJREFUeNrVkusKwCAIhbsZCEHv/7Zbl00rWxv7MXYI4dhXGqnUP2Tm0gVws31bAeMnMgQA9JspQwCE0BEQIzwBliUqsYey6gF+AyLkUFa2AwAngDKABKAElDRd4rsmqbjYg2fti69Y/sXngF2MnE5KjumwbHKdbga5tbmOvrB3gKbeYF9pA7f1C6L8z/aXAAAAAElFTkSuQmCC"}, {"name": "Wooden sign", "file": "win-streak-2.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAGFBMVEUAAAAbEiCLWELAej7Srn+sdl7jmlz00J75GQHyAAAAAXRSTlMAQObYZgAAAHRJREFUeNrt0t0KgCAMBWCPcdb7v3HqQOffqsugwzLUj4xWCN8I94GCcx0R8UDaFr4BpA5a6RoAAUoetMp0AqwACjgANIAV0OX2EAvKcfXw+g4dSLNc5maAbNIDrxdy0yyYlFWTqfUxRrj/Rjx+8AgsP6+fC0vFCAVcAunFAAAAAElFTkSuQmCC"}, {"name": "Whiteboard", "file": "win-streak-3.png", "png": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAKlBMVEUAAAAbEiCioqzPydj58vvLys739Pr39PdnWJyma9bTnNqzTl7/Wk7/pnxL2b8mAAAAAXRSTlMAQObYZgAAAIlJREFUeNrNklkKwCAMRE1shEDvf96isVUTl0p/Oogw41Pj4twvhGOBAMdo3GcAw0C4AxBJJ01sDRAzpU5asgagB+A+wAXgHiBxWUQXWTbv1hCq8runiFErcw+nEu2u8P0tpoBffBhIirbods3Hqx00TgCY2RcAqgQ8uMWMTQANoPawRasILJCjC/n7Cplda27LAAAAAElFTkSuQmCC"}]}];
+const KEY = 'pixicons-picks-v2';
+const SHORT = {'Fierce Offense':'Off','Iron Defense':'Def','Smooth Technique':'Tech','Swift Movement':'Move','Good Sport':'Sport','Solid Effort':'Effort','Great Teammate':'Team','Most Sessions Joined':'Joined','Attendance Streak':'Streak','Registration Early Bird':'Early','Win Streak':'Wins','Against the Odds':'Odds'};
+const picks = JSON.parse(localStorage.getItem(KEY) || '{}');
+let mode = 'colour';
+const app = document.getElementById('app');
+const imgs = {};
+
+function load(v) {
+  if (imgs[v.file]) return imgs[v.file];
+  const im = new Image(); im.src = 'data:image/png;base64,' + v.png; imgs[v.file] = im; return im;
+}
+function cssColour(el) { return getComputedStyle(el).color; }
+
+// Draw a sprite at an integer scale. "One colour" keeps dark and mid pixels in the text colour and drops light ones.
+function paint(cv, v, size, colourEl) {
+  const im = load(v);
+  const go = () => {
+    cv.width = 32; cv.height = 32; cv.style.width = size + 'px'; cv.style.height = size + 'px';
+    const g = cv.getContext('2d'); g.clearRect(0, 0, 32, 32); g.drawImage(im, 0, 0);
+    if (mode === 'mono') {
+      const d = g.getImageData(0, 0, 32, 32), p = d.data;
+      const probe = document.createElement('canvas').getContext('2d');
+      probe.fillStyle = cssColour(colourEl || cv); probe.fillRect(0, 0, 1, 1);
+      const [r, gg, b] = probe.getImageData(0, 0, 1, 1).data;
+      for (let i = 0; i < p.length; i += 4) {
+        if (!p[i + 3]) continue;
+        const L = 0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2];
+        if (L > 150) { p[i + 3] = 0; } else { p[i] = r; p[i + 1] = gg; p[i + 2] = b; p[i + 3] = 255; }
+      }
+      g.putImageData(d, 0, 0);
+    }
+  };
+  im.complete ? go() : im.addEventListener('load', go, { once: true });
+}
+function chosen(it) { return it.variants[picks[it.label] ?? 0]; }
+function icon(it, size, el) { const cv = document.createElement('canvas'); cv.className = 'px'; el.prepend(cv); paint(cv, chosen(it), size, el); }
+
+function renderList() {
+  const g = document.getElementById('group').value;
+  const list = document.getElementById('list'); list.innerHTML = '';
+  for (const it of ICONS.filter(i => i.group === g)) {
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = `<div><div class="name">${it.label}</div><div class="was">Now: ${it.lucide}</div></div><div class="opts" role="radiogroup" aria-label="${it.label}"></div>`;
+    const opts = row.querySelector('.opts');
+    it.variants.forEach((v, k) => {
+      const b = document.createElement('button'); b.className = 'opt'; b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', String((picks[it.label] ?? 0) === k));
+      b.innerHTML = `<span>${v.name}</span>`;
+      const cv = document.createElement('canvas'); cv.className = 'px'; b.prepend(cv); paint(cv, v, 64, b);
+      b.onclick = () => { picks[it.label] = k; localStorage.setItem(KEY, JSON.stringify(picks)); renderAll(); };
+      opts.append(b);
+    });
+    list.append(row);
+  }
+}
+
+function renderPreview() {
+  const g = document.getElementById('group').value;
+  const box = document.getElementById('preview'); box.innerHTML = '';
+  const items = ICONS.filter(i => i.group === g);
+  const h = document.createElement('h2'); box.append(h);
+  if (g === 'nav') {
+    h.textContent = 'Tab bar (Leaderboard open)';
+    const bar = document.createElement('div'); bar.className = 'tabbar';
+    for (const it of items) {
+      const t = document.createElement('div'); t.className = 'tab' + (it.label === 'Leaderboard' ? ' on' : '');
+      t.append(it.label); icon(it, 32, t); bar.append(t);
+    }
+    box.append(bar);
+  } else if (g === 'admin') {
+    h.textContent = 'Admin menu';
+    const m = document.createElement('div'); m.className = 'menu';
+    for (const it of items) { const r = document.createElement('div'); r.append(it.label); icon(it, 32, r); m.append(r); }
+    box.append(m);
+  } else {
+    h.textContent = g === 'cheer' ? 'Cheers picker (first one open)' : 'Awards picker (first one open)';
+    const p = document.createElement('div'); p.className = 'picker';
+    items.forEach((it, k) => {
+      const c = document.createElement('div'); c.className = 'pick' + (k === 0 ? ' on' : '');
+      c.append(SHORT[it.label] || it.label); icon(it, 32, c); p.append(c);
+    });
+    box.append(p);
+    const first = items[0];
+    const b = document.createElement('div'); b.className = 'board';
+    [['1','Ging',12],['2','Jaz',9],['3','Ron',7]].forEach(([r,n,v]) => {
+      const row = document.createElement('div');
+      row.innerHTML = `<span class="disc d${r}" style="width:28px;height:28px;font-size:13px">${r}</span><span>${n}</span><b>${v}</b>`;
+      b.append(row);
+    });
+    const h3 = document.createElement('h2'); h3.style.marginTop = '14px'; h3.textContent = first.label + ' board (rank discs kept)';
+    box.append(h3); icon(first, 32, h3); h3.style.display='flex'; h3.style.alignItems='center'; h3.style.gap='8px'; box.append(b);
+  }
+}
+function renderSummary() {
+  document.getElementById('summary').textContent = ICONS.map(i => `${i.label}: ${chosen(i).name}`).join(' · ');
+}
+function renderAll() { renderPreview(); renderList(); renderSummary(); }
+
+{ const sel = document.getElementById('group'); const have = new Set(ICONS.map(i => i.group));
+  [...sel.options].forEach(o => { if (!have.has(o.value)) o.remove(); }); sel.value = sel.options[0].value; }
+document.getElementById('group').onchange = renderAll;
+document.querySelectorAll('[data-theme-btn]').forEach(b => b.onclick = () => {
+  app.dataset.theme = b.dataset.themeBtn;
+  document.querySelectorAll('[data-theme-btn]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  renderAll();
+});
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  renderAll();
+});
+document.getElementById('copy').onclick = () => navigator.clipboard.writeText(ICONS.map(i => `${i.label}: ${chosen(i).name}`).join('\n'));
+renderAll();
+</script>
+</body>
+</html>

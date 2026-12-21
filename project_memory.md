@@ -611,9 +611,16 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   cards, emoji for icons, neon glow, arrow on every link, glass panels. Audit + approved POC:
   `temporary_files/ai-pattern-ban-review-poc.html`.
 - **Emoji are data keys, not icons.** Cheer types and award boards keep their `emoji` field (stored,
-  used in toast text); on screen they render through `components/GlyphIcon.tsx` (lucide, one stroke,
-  category colour via `--glyph`, darkened in light theme by `.glyph-ink` in `index.css`). An unmapped
-  emoji falls back to itself, so a new award needs a `BY_EMOJI` entry to get an icon.
+  used in toast text); on screen they render through `components/GlyphIcon.tsx` as 32 px pixel-art PNGs
+  (`src/assets/pixel-icons/`, since 2026-12-21; `.glyph-ink` removed, `--glyph` only tints the swatch). An unmapped
+  emoji falls back to itself, so a new award needs a `BY_EMOJI` entry (and a sprite) to get an icon.
+- **Pixel icons (owner, 2026-12-21).** Cheers, awards and the 5 admin-menu pages use pixelcreator sprites; Admin home
+  row uses the owner's Admin tab art. Source: `badminton-v2/scripts/pixel-icons/` (generators `gen_v1-3.py`,
+  `build.py v1|v2|v3`, README with the 17 picks); sprites + POCs in `temporary_files/pixel-icons*/`.
+  **The style baseline is the owner's own 32 px pixel art: tab-bar icons `src/assets/nav/` and the place bunnies in
+  `RankDisc` — never change those.** The 17 were drawn against stale lucide/plain-disc references (this PC had not
+  fetched), so they may not match the owner art yet. Show at a multiple of 32 px for hard edges (picker, cheers panel,
+  admin menu); smaller sizes (profile 24, toast 20) scale smoothly. Rejected: v1 shaded "game item" look.
 - Medals are `components/RankDisc.tsx` (numbered gold/silver/bronze disc, sizes sm/md/lg) on every board,
   Today, profile and the celebration card — never 🥇🥈🥉. `RankedBoard` is a ruled list (`divide-y`), podium
   rows taller (no tint band since 2026-12-21), tied rows each show the same disc (1, 1, 2), no "N tied" header.

@@ -106,7 +106,7 @@ export function CheersPanel({
             onClick={() => handleCheer(ct.id)}
             className="flex min-h-[52px] w-full items-center gap-3.5 border-b border-border px-0.5 py-2.5 text-left text-body font-medium transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none disabled:opacity-50"
           >
-            <GlyphIcon emoji={ct.emoji} swatch />
+            <GlyphIcon emoji={ct.emoji} size={32} swatch />
             <span className="flex min-w-0 flex-col">
               <span>{ct.name}</span>
               <span className="mt-0.5 text-small font-normal leading-snug text-muted-foreground text-pretty">

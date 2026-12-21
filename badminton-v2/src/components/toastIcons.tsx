@@ -14,6 +14,6 @@ export const awardToastIcon = <Trophy className="h-[18px] w-[18px] text-gold-ink
 /** A single cheer shows that cheer's own icon; a batch (no slug) shows the generic cheer icon. */
 export function cheerToastIcon(slug?: string) {
   return slug
-    ? <GlyphIcon emoji={cheerEmoji(slug)} size={18} />
+    ? <GlyphIcon emoji={cheerEmoji(slug)} size={20} />
     : <Megaphone className="h-[18px] w-[18px] text-primary-ink" aria-hidden="true" />
 }
