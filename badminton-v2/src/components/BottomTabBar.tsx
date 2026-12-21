@@ -12,7 +12,7 @@
  */
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { Check, Database, Package, Settings, Shield, Users, Wallet } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useNotifications } from '@/contexts/NotificationContext'
 import { isUnder } from '@/lib/navMatch'
@@ -23,14 +23,23 @@ import homeArt from '@/assets/nav/home.png'
 import galleryArt from '@/assets/nav/gallery.png'
 import profileArt from '@/assets/nav/profile.png'
 import adminArt from '@/assets/nav/admin.png'
+import pixelPlayers from '@/assets/pixel-icons/players.png'
+import pixelInventory from '@/assets/pixel-icons/inventory.png'
+import pixelFinance from '@/assets/pixel-icons/finance.png'
+import pixelData from '@/assets/pixel-icons/data.png'
+import pixelSettings from '@/assets/pixel-icons/settings.png'
 
+/**
+ * Admin pages in the sheet, each with a 32 px pixel icon. Admin home uses the Admin tab art; the other pages
+ * use the icons drawn with pixelcreator (scripts/pixel-icons/).
+ */
 const ADMIN_PAGES = [
-  { label: 'Admin home', href: '/admin', icon: Shield, match: ['/admin', '/session'] },
-  { label: 'Players', href: '/players', icon: Users, match: ['/players'] },
-  { label: 'Inventory', href: '/inventory', icon: Package, match: ['/inventory'] },
-  { label: 'Finance', href: '/finance', icon: Wallet, match: ['/finance'] },
-  { label: 'Data', href: '/data', icon: Database, match: ['/data'] },
-  { label: 'Settings', href: '/settings', icon: Settings, match: ['/settings'] },
+  { label: 'Admin home', href: '/admin', icon: adminArt, match: ['/admin', '/session'] },
+  { label: 'Players', href: '/players', icon: pixelPlayers, match: ['/players'] },
+  { label: 'Inventory', href: '/inventory', icon: pixelInventory, match: ['/inventory'] },
+  { label: 'Finance', href: '/finance', icon: pixelFinance, match: ['/finance'] },
+  { label: 'Data', href: '/data', icon: pixelData, match: ['/data'] },
+  { label: 'Settings', href: '/settings', icon: pixelSettings, match: ['/settings'] },
 ] as const
 
 /**
@@ -133,7 +142,7 @@ export function BottomTabBar() {
       {role === 'admin' && (
         <BottomSheet open={menuOpen} onOpenChange={setMenuOpen} title="Admin pages" showTitle={false}>
           <ul className="divide-y divide-border">
-            {ADMIN_PAGES.map(({ label, href, icon: Icon, match }) => {
+            {ADMIN_PAGES.map(({ label, href, icon, match }) => {
               const active = match.some((m) => isUnder(pathname, m))
               return (
                 <li key={href}>
@@ -145,7 +154,7 @@ export function BottomTabBar() {
                       active ? 'font-semibold text-foreground' : 'font-medium'
                     }`}
                   >
-                    <Icon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                    <img src={icon} alt="" aria-hidden="true" width={32} height={32} draggable={false} className="shrink-0 select-none [image-rendering:pixelated]" />
                     {label}
                     {active && <Check className="ml-auto h-4 w-4 text-primary-ink" aria-hidden="true" />}
                   </button>

@@ -76,7 +76,7 @@ export function CheerSignature({ stats }: { stats: CheerStatsRow | null; scope?:
       <SectionHeader title="Cheered for" />
       <div className="space-y-2.5">
         <div className="flex items-center gap-2.5">
-          <GlyphIcon emoji={signature.emoji} size={18} />
+          <GlyphIcon emoji={signature.emoji} size={24} />
           <p className="min-w-0 flex-1 truncate text-body font-semibold">{signature.name}</p>
           <p className="shrink-0 text-small text-muted-foreground tabular-nums">
             <b className="text-body font-semibold text-foreground">{cheerSharePct(signature.of(stats), stats.cheers_received)}%</b>
@@ -130,7 +130,7 @@ function BadgeList({ badges }: { badges: Badge[] }) {
     <ul className="divide-y divide-border border-y border-border">
       {badges.map((a) => (
         <li key={a.label} className="flex min-h-12 items-center gap-3 py-2">
-          <GlyphIcon emoji={a.emoji} size={18} />
+          <GlyphIcon emoji={a.emoji} size={24} />
           <span className="text-body font-medium">{a.label}</span>
         </li>
       ))}

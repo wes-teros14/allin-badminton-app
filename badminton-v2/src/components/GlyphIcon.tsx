@@ -1,40 +1,38 @@
 /**
- * Drawn icons for the app's cheer types and awards, in place of their emoji.
+ * Pixel-art icons for the app's cheer types and awards, in place of their emoji.
  *
  * The emoji stays the data key (it is stored on cheer types and award boards, and toasts still use it as
- * text); this component is what puts a picture on screen. One icon set and one stroke weight, so a cheer
- * looks the same in the picker, on the profile and on the leaderboard. An emoji with no mapping falls back
+ * text); this component puts a picture on screen. The pictures are 32 × 32 palette PNGs drawn with
+ * pixelcreator (source: scripts/pixel-icons/, picks in its README). An emoji with no mapping falls back
  * to itself, so a new cheer type or award never renders blank.
  */
 
 import type { CSSProperties } from 'react'
-import type { LucideIcon } from 'lucide-react'
-import {
-  BicepsFlexed,
-  CalendarCheck,
-  Dices,
-  Flame,
-  Handshake,
-  HeartHandshake,
-  Shield,
-  Swords,
-  Target,
-  Wind,
-  Bird,
-  Zap,
-} from 'lucide-react'
 import { CHEER_CATEGORIES } from '@/lib/cheerTypes'
+import cheerOffense from '@/assets/pixel-icons/cheer-offense.png'
+import cheerDefense from '@/assets/pixel-icons/cheer-defense.png'
+import cheerTechnique from '@/assets/pixel-icons/cheer-technique.png'
+import cheerMovement from '@/assets/pixel-icons/cheer-movement.png'
+import cheerGoodSport from '@/assets/pixel-icons/cheer-good-sport.png'
+import cheerSolidEffort from '@/assets/pixel-icons/cheer-solid-effort.png'
+import cheerGreatTeammate from '@/assets/pixel-icons/cheer-great-teammate.png'
+import awardJoined from '@/assets/pixel-icons/award-joined.png'
+import awardAttendanceStreak from '@/assets/pixel-icons/award-attendance-streak.png'
+import awardEarlyBird from '@/assets/pixel-icons/award-early-bird.png'
+import awardWinStreak from '@/assets/pixel-icons/award-win-streak.png'
+import awardAgainstTheOdds from '@/assets/pixel-icons/award-against-the-odds.png'
 
-type Glyph = { Icon: LucideIcon; color: string }
+/** `src` is the picture; `color` tints the swatch behind it. */
+type Glyph = { src: string; color: string }
 
-const CHEER_ICONS: Partial<Record<string, LucideIcon>> = {
-  offense: Swords,
-  defense: Shield,
-  technique: Target,
-  movement: Wind,
-  good_sport: Handshake,
-  solid_effort: BicepsFlexed,
-  great_teammate: HeartHandshake,
+const CHEER_ICONS: Partial<Record<string, string>> = {
+  offense: cheerOffense,
+  defense: cheerDefense,
+  technique: cheerTechnique,
+  movement: cheerMovement,
+  good_sport: cheerGoodSport,
+  solid_effort: cheerSolidEffort,
+  great_teammate: cheerGreatTeammate,
 }
 
 /** Strip the emoji variation selector so '⚔️' and '⚔' are the same key. */
@@ -42,15 +40,15 @@ const norm = (emoji: string) => emoji.replace(/️/g, '')
 
 const BY_EMOJI = new Map<string, Glyph>()
 for (const c of CHEER_CATEGORIES) {
-  const Icon = CHEER_ICONS[c.slug]
-  if (Icon) BY_EMOJI.set(norm(c.emoji), { Icon, color: c.color })
+  const src = CHEER_ICONS[c.slug]
+  if (src) BY_EMOJI.set(norm(c.emoji), { src, color: c.color })
 }
 // Award boards (lib/awardBoards.ts). Colours sit in the same family as the cheer colours.
-BY_EMOJI.set('📅', { Icon: CalendarCheck, color: '#8A8FE0' })
-BY_EMOJI.set('🔥', { Icon: Flame, color: '#E0574B' })
-BY_EMOJI.set('🐦', { Icon: Bird, color: '#48B39B' })
-BY_EMOJI.set('⚡', { Icon: Zap, color: '#E8B33C' })
-BY_EMOJI.set('🎲', { Icon: Dices, color: '#C77DD8' })
+BY_EMOJI.set('📅', { src: awardJoined, color: '#8A8FE0' })
+BY_EMOJI.set('🔥', { src: awardAttendanceStreak, color: '#E0574B' })
+BY_EMOJI.set('🐦', { src: awardEarlyBird, color: '#48B39B' })
+BY_EMOJI.set('⚡', { src: awardWinStreak, color: '#E8B33C' })
+BY_EMOJI.set('🎲', { src: awardAgainstTheOdds, color: '#C77DD8' })
 
 export function glyphFor(emoji: string): Glyph | null {
   return BY_EMOJI.get(norm(emoji)) ?? null
@@ -78,9 +76,9 @@ export function pickerStyle(emoji: string): CSSProperties {
 }
 
 /**
- * The icon for a cheer or award emoji, in its own colour. `swatch` sets it on a tinted square, used where the
- * icon leads a tappable row. The colour is darkened in the light theme (`.glyph-ink` in index.css) — the
- * palette was tuned on the dark card, and the yellow and teal drop below 3:1 on white.
+ * The pixel icon for a cheer or award emoji. `swatch` sets it on a square tinted with the icon's colour, used
+ * where the icon leads a tappable row. A size that is a multiple of 32 keeps hard pixel edges; a smaller size
+ * scales smoothly, because a pixel grid shrunk to, say, 20 px gets uneven pixels.
  */
 export function GlyphIcon({
   emoji,
@@ -101,15 +99,16 @@ export function GlyphIcon({
       </span>
     )
   }
-  const { Icon, color } = glyph
+  const { src, color } = glyph
   const icon = (
-    <Icon
+    <img
+      src={src}
+      alt=""
       aria-hidden="true"
       width={size}
       height={size}
-      strokeWidth={2}
-      className={`glyph-ink shrink-0 ${swatch ? '' : className}`}
-      style={{ ['--glyph' as string]: color }}
+      draggable={false}
+      className={`shrink-0 select-none ${size % 32 === 0 ? '[image-rendering:pixelated]' : ''} ${swatch ? '' : className}`}
     />
   )
   if (!swatch) return icon
@@ -117,7 +116,7 @@ export function GlyphIcon({
     <span
       aria-hidden="true"
       className={`glyph-swatch grid shrink-0 place-items-center rounded-lg ${className}`}
-      style={{ ['--glyph' as string]: color, width: size + 14, height: size + 14 }}
+      style={{ ['--glyph' as string]: color, width: size + 8, height: size + 8 }}
     >
       {icon}
     </span>
