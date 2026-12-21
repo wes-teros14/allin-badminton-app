@@ -90,3 +90,4 @@
 - Before measuring contrast in a POC, remove any `transition` on colour/background. `getComputedStyle` right after a theme switch returns the mid-transition colour; my first audit reported ~100 false failures.
 - Before proposing a dev-data fix for an e2e test, check which backend the test's dev server actually reads (the [WebServer] log's PGRST errors). I recommended a Neon dev row for S1 Alex; the e2e app reported `no_cheer_players` missing, though Neon dev has it.
 - When the owner names something "in prod" or "current" as a baseline, `git fetch` and look at origin first. This PC was 5 commits behind; I matched 17 icons to stale lucide tab icons instead of the owner's pixel art already in prod.
+- Never assume the venue is shared across sessions. I hoisted it to the list header ("same for every card") and the owner said it usually differs. Ask, or check prod `sessions.venue` first, before removing a per-card fact.

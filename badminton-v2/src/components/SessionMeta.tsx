@@ -17,6 +17,15 @@ export function MetaItem({ icon, children }: { icon: string; children: ReactNode
   )
 }
 
+/** The venue on its own line, with its pixel icon. A long name cuts with an ellipsis. */
+export function VenueLine({ venue, className = '' }: { venue: string; className?: string }) {
+  return (
+    <p className={`flex min-w-0 text-[14px] leading-snug text-foreground ${className}`}>
+      <MetaItem icon={placeIcon}>{venue}</MetaItem>
+    </p>
+  )
+}
+
 /**
  * The facts of a session in one muted line that wraps: length, price, courts, place. The date and the start time
  * are not here: the DateTile beside it shows them. `hideCost` drops price and courts (live session headers, owner rule).
@@ -27,6 +36,7 @@ export function SessionMeta({
   courtCount,
   venue,
   hideCost = false,
+  columns = false,
   className = '',
 }: {
   duration?: string | number | null
@@ -34,6 +44,8 @@ export function SessionMeta({
   courtCount?: number | null
   venue?: string | null
   hideCost?: boolean
+  /** One line of time, price and courts with an even 16 px gap. The caller shows the venue on its own line. */
+  columns?: boolean
   className?: string
 }) {
   const timeText = duration ? `${duration} hrs` : null
@@ -41,16 +53,20 @@ export function SessionMeta({
   const showCourts = !hideCost && courtCount != null
   if (!timeText && !showPrice && !showCourts && !venue) return null
   return (
-    <p className={`flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13.5px] leading-snug text-muted-foreground tabular-nums ${className}`}>
-      {timeText && <MetaItem icon={timeIcon}>{timeText}</MetaItem>}
-      {showPrice && <MetaItem icon={priceIcon}>{price}</MetaItem>}
+    <p
+      className={`text-[13.5px] leading-snug text-muted-foreground tabular-nums ${
+        columns ? 'flex items-center gap-x-4' : 'flex flex-wrap items-center gap-x-3 gap-y-0.5'
+      } ${className}`}
+    >
+      {timeText ? <MetaItem icon={timeIcon}>{timeText}</MetaItem> : null}
+      {showPrice ? <MetaItem icon={priceIcon}>{price}</MetaItem> : null}
       {showCourts && (
         <MetaItem icon={courtsIcon}>
           {courtCount}
           <span className="sr-only"> {courtCount === 1 ? 'court' : 'courts'}</span>
         </MetaItem>
       )}
-      {venue && <MetaItem icon={placeIcon}>{venue}</MetaItem>}
+      {venue && !columns && <MetaItem icon={placeIcon}>{venue}</MetaItem>}
     </p>
   )
 }
