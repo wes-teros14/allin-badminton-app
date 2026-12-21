@@ -19,9 +19,15 @@ const SIZE = {
   lg: { box: 'w-16', art: 'h-16 w-16', disc: 'h-[52px] w-[52px] text-2xl' },
 } as const
 
-export function RankDisc({ rank, size = 'sm', className = '' }: { rank: number; size?: keyof typeof SIZE; className?: string }) {
+export function RankDisc({ rank, size = 'sm', plain = false, className = '' }: {
+  rank: number
+  size?: keyof typeof SIZE
+  /** Always the numbered disc, also for 1st–3rd: for lists where a place is no honour (Toughest opponents). */
+  plain?: boolean
+  className?: string
+}) {
   const s = SIZE[size]
-  const medal = rank >= 1 && rank <= 3
+  const medal = !plain && rank >= 1 && rank <= 3
   return (
     <span className={`grid shrink-0 place-items-center ${s.box} ${className}`} role="img" aria-label={`Rank ${rank}`}>
       {medal ? (
