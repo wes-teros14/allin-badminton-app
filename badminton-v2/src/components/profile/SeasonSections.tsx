@@ -1,5 +1,5 @@
 /**
- * One player's season: big stats first, then Cheered for, Awards, Best partners and Toughest opponents. My Profile
+ * One player's season: big stats first, then Cheered for and Awards. My Profile
  * passes the current season and the year page passes a past one; there is no second layout to keep in sync.
  * Ruled lists, no card inside the page (redesign 2026-12-21, temporary_files/modern-ui-whole-app.html).
  */
@@ -12,7 +12,6 @@ import { ordinal } from '@/lib/celebrationLabels'
 import { cheerSharePct } from '@/lib/cheerShare'
 import { CHEER_CATEGORIES, signatureCheer } from '@/lib/cheerTypes'
 import { GlyphIcon } from '@/components/GlyphIcon'
-import { RankDisc } from '@/components/RankDisc'
 import type { CheerStatsRow } from '@/lib/leaderboardData'
 import type { Badge } from '@/lib/seasonBadges'
 import type { SeasonBadgesLoad, SeasonStatsLoad } from '@/hooks/useSeasonStats'
@@ -54,33 +53,6 @@ function StatFigure({ value, label }: { value: string; label: string }) {
       </p>
       <p className="mt-0.5 text-small text-muted-foreground">{label}</p>
     </div>
-  )
-}
-
-function RankList({ label, items, subLabel, plainRanks = false }: {
-  label: string
-  /** Numbered discs only, no bunnies (owner, 2026-12-21: not for Toughest opponents). */
-  plainRanks?: boolean
-  items: Array<{ nameSlug: string; count: number }>
-  subLabel: (count: number) => string
-}) {
-  return (
-    <section>
-      <SectionHeader title={label} />
-      {items.length === 0 ? (
-        <p className="border-y border-border py-3 text-sm text-muted-foreground">None yet</p>
-      ) : (
-        <ul className="divide-y divide-border border-y border-border">
-          {items.map((item, i) => (
-            <li key={i} className="flex min-h-12 items-center gap-3 py-2">
-              <RankDisc rank={i + 1} plain={plainRanks} />
-              <span className="min-w-0 flex-1 truncate text-body font-medium">{item.nameSlug}</span>
-              <span className="shrink-0 text-small text-muted-foreground tabular-nums">{subLabel(item.count)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   )
 }
 
@@ -240,28 +212,12 @@ export function SeasonSections({
   afterStats?: ReactNode
   statsTitle?: string
 }) {
-  const s = stats.error ? null : stats.stats
   return (
     <>
       <BigStats title={statsTitle ?? `${scope.season.id} season`} stats={stats} lead={lead} />
       {afterStats}
       <CheerSignature stats={stats.error ? null : stats.cheers} />
       <Awards scope={scope} badges={badges} />
-      {s && (
-        <>
-          <RankList
-            label="Best partners"
-            items={s.bestPartners.map((p) => ({ nameSlug: p.nameSlug, count: p.wins }))}
-            subLabel={(w) => `${w} win${w !== 1 ? 's' : ''} together`}
-          />
-          <RankList
-            label="Toughest opponents"
-            plainRanks
-            items={s.toughestOpponents.map((o) => ({ nameSlug: o.nameSlug, count: o.losses }))}
-            subLabel={(l) => `Lost ${l}×`}
-          />
-        </>
-      )}
     </>
   )
 }

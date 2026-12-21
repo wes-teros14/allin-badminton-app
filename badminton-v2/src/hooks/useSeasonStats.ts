@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { supabase } from '@/lib/supabase'
-import { formatDisplayName } from '@/lib/formatDisplayName'
 import { pastSeasons, seasonWindow, type BoardScope, type Season } from '@/lib/season'
 import { fetchAttendance, fetchSeasonCheers, fetchSeasonMatches } from '@/lib/seasonData'
 import { winRatePct } from '@/lib/matchResults'
-import { countSessions, tallyCheers, tallyHeadToHead, tallyPlayerGames } from '@/lib/seasonTally'
+import { countSessions, tallyCheers, tallyPlayerGames } from '@/lib/seasonTally'
 import { fetchSeasonBadges, type Badge } from '@/lib/seasonBadges'
 import {
   fetchCheerLeaderboard,
@@ -20,8 +18,6 @@ export interface SeasonStats {
   gamesPlayed: number
   wins: number
   winRate: number
-  bestPartners: Array<{ nameSlug: string; wins: number }>
-  toughestOpponents: Array<{ nameSlug: string; losses: number }>
 }
 
 // --- A load that can fail, be retried, and never shows another key's result ---
@@ -82,29 +78,9 @@ const scopeKey = (scope: BoardScope) => `${scope.season.id}|${scope.asOf}`
 
 // --- Stats -----------------------------------------------------------------------
 
-/** The three highest counts, ties broken by name so the order never depends on row order. */
-function topThree(counts: Map<string, number>, names: Map<string, string>): Array<{ nameSlug: string; count: number }> {
-  return [...counts]
-    .filter(([, count]) => count > 0)
-    .map(([id, count]) => ({ nameSlug: names.get(id) ?? id, count }))
-    .sort((a, b) => b.count - a.count || a.nameSlug.localeCompare(b.nameSlug))
-    .slice(0, 3)
-}
-
-async function fetchDisplayNames(ids: string[]): Promise<Map<string, string>> {
-  const names = new Map<string, string>()
-  if (ids.length === 0) return names
-  const { data, error } = await supabase.from('profiles').select('id, name_slug, nickname').in('id', ids)
-  if (error) throw error
-  for (const p of data as Array<{ id: string; name_slug: string; nickname: string | null }>) {
-    names.set(p.id, formatDisplayName(p.nickname, p.name_slug))
-  }
-  return names
-}
-
 /**
- * Sessions attended counts played sessions only (a completed session with no results is not one). Games,
- * partners and opponents count every recorded game in the season, so a result entered tonight shows tonight.
+ * Sessions attended counts played sessions only (a completed session with no results is not one). Games
+ * count every recorded game in the season, so a result entered tonight shows tonight.
  */
 async function fetchSeasonStats(
   userId: string,
@@ -118,8 +94,6 @@ async function fetchSeasonStats(
   ])
 
   const games = tallyPlayerGames(matches).get(userId) ?? { games: 0, wins: 0 }
-  const { partners, opponents } = tallyHeadToHead(matches, userId)
-  const names = await fetchDisplayNames([...new Set([...partners.keys(), ...opponents.keys()])])
 
   return {
     stats: {
@@ -127,8 +101,6 @@ async function fetchSeasonStats(
       gamesPlayed: games.games,
       wins: games.wins,
       winRate: winRatePct(games.wins, games.games),
-      bestPartners: topThree(partners, names).map(({ nameSlug, count }) => ({ nameSlug, wins: count })),
-      toughestOpponents: topThree(opponents, names).map(({ nameSlug, count }) => ({ nameSlug, losses: count })),
     },
     cheers: tallyCheers(cheerRows).get(userId) ?? null,
   }
