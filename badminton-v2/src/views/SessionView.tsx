@@ -66,17 +66,18 @@ function BackToAdmin() {
  * SessionSummary and its #A84767 icon rows. `children` is an optional status line under the name.
  */
 function SessionHeader({
-  name, date, live = false, children, menu,
+  name, date, time, live = false, children, menu,
 }: {
   name: string
   date: string | null | undefined
+  time?: string | null
   live?: boolean
   children?: ReactNode
   menu: ReactNode
 }) {
   return (
     <header className="flex items-center gap-3.5 border-b border-border py-3.5 pl-5 pr-3">
-      <DateTile date={date} live={live} />
+      <DateTile date={date} time={time} live={live} />
       <div className="min-w-0 flex-1">
         <h1 className="text-lead font-[650] leading-tight tracking-[-0.01em] text-foreground">{name}</h1>
         {children}
@@ -90,7 +91,6 @@ function SessionFacts({ session }: { session: Session }) {
   return (
     <>
       <SessionMeta
-        time={session.time}
         duration={session.duration}
         price={session.price}
         courtCount={session.court_count ?? null}
@@ -486,6 +486,7 @@ export function SessionView() {
         <SessionHeader
           name={session.name}
           date={session.date}
+          time={session.time}
           menu={<AdminMoreMenu label="More session actions" items={[...editItem, backItem]} />}
         >
           <SessionFacts session={session} />
@@ -562,6 +563,7 @@ export function SessionView() {
         <SessionHeader
           name={session.name}
           date={session.date}
+          time={session.time}
           menu={<AdminMoreMenu label="More session actions" items={[backItem]} />}
         >
           <SessionFacts session={session} />

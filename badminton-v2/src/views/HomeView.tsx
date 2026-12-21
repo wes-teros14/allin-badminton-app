@@ -179,7 +179,7 @@ function NextSessionSection({ playerId }: { playerId: string }) {
         to={`/sessions/${s.id}`}
         className="flex items-start gap-3.5 px-5 py-3.5 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
-        <DateTile date={s.date} live={live} />
+        <DateTile date={s.date} time={s.time} live={live} />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <p className="text-lead font-semibold leading-tight tracking-[-0.01em]">{s.name}</p>
@@ -187,7 +187,6 @@ function NextSessionSection({ playerId }: { playerId: string }) {
           </div>
           <SessionMeta
             className="mt-1"
-            time={s.time}
             duration={s.duration}
             price={s.price}
             courtCount={s.court_count}

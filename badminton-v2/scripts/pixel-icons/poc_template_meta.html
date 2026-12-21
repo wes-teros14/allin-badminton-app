@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session meta icons &ndash; pixel art</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Geist, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; background: #FAF7FB; color: #1B1220; }
+  .wrap { max-width: 660px; margin: 0 auto; padding: 20px 14px 80px; }
+  h1 { font-size: 22px; font-weight: 650; letter-spacing: -0.02em; margin: 0 0 16px; }
+  h2 { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #6B5F73; margin: 26px 0 8px; }
+  .t { --bg: #FAF7FB; --card: #FFFFFF; --fg: #1B1220; --mfg: #6B5F73; --border: #E7E0EC; --rose: #A84767; --ink: #6F3E87;
+       background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 12px; }
+  .t[data-theme=dark] { --bg: #0F0A18; --card: #1A1025; --fg: #FFFFFF; --mfg: #B39DBB; --border: #2D1A40; --rose: #C0577A; --ink: #D8B4F0; }
+  .opt { margin-bottom: 14px; }
+  .opt-name { font-weight: 600; font-size: 15px; margin: 0 0 6px; }
+  .opt-note { color: #6B5F73; font-size: 13px; margin: 0 0 8px; }
+  .pair { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
+  .panel { padding: 12px 12px; }
+  .panel .title { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; margin: 0 0 4px; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 12px; font-size: 13.5px; line-height: 1.3; color: var(--mfg); font-variant-numeric: tabular-nums; }
+  .item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .ic { flex: none; display: block; }
+  svg.ic { color: var(--rose); }
+  img.ic { image-rendering: pixelated; }
+  span.mono { background: var(--rose); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; image-rendering: pixelated; }
+  .pick-row { display: grid; grid-template-columns: 76px 1fr; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid #E7E0EC; }
+  .pick-row b { font-size: 15px; }
+  .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .choice { font: inherit; background: #fff; color: #1B1220; border: 1px solid #E7E0EC; border-radius: 10px; padding: 8px 4px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .choice[aria-checked=true] { border-color: #6F3E87; box-shadow: 0 0 0 1px #6F3E87; }
+  .choice small { font-size: 12px; color: #6B5F73; }
+  .choice[aria-checked=true] small { color: #1B1220; font-weight: 600; }
+  .both { display: flex; gap: 6px; }
+  .both .t { padding: 6px 8px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .zoom { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; }
+  .zoom .t { padding: 8px 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .zoom small { font-size: 12px; color: var(--mfg); }
+  canvas { image-rendering: pixelated; display: block; width: 100%; max-width: 120px; height: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Session meta icons in pixel art</h1>
+
+  <h2>Whole line, three looks (light and dark)</h2>
+  <div id="sets"></div>
+
+  <h2>Or pick each icon on its own</h2>
+  <div id="picks"></div>
+  <h2>Your mix</h2>
+  <div class="pair" id="mix"></div>
+
+  <h2>Zoom 10&times; (the sprites as drawn, 16 &times; 16)</h2>
+  <div class="zoom" id="zoom"></div>
+</div>
+<script>
+const D = __DATA__;
+const NAMES = { clock: 'Length', peso: 'Price', courts: 'Courts', pin: 'Place' };
+const TEXT = { clock: '2 hrs', peso: '9999', courts: '1<span style="position:absolute;width:1px;height:1px;overflow:hidden"> court</span>', pin: 'Garden' };
+const ORDER = ['clock', 'peso', 'courts', 'pin'];
+const LUCIDE = {
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  peso: '<path d="M20 11H4"/><path d="M20 7H4"/><path d="M7 21V4a1 1 0 0 1 1-1h4a1 1 0 0 1 0 12H7"/>',
+  pin: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+};
+const SVG = (inner, vb, h, w) => `<svg class="ic" xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${w}" height="${h}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const COURT_SVG = '<rect x="1.15" y="3" width="25.7" height="18" rx="1"/><path d="M8.86 3v18"/><path d="M19.14 3v18"/><path d="M1.15 12h7.71"/><path d="M19.14 12h7.71"/>';
+
+function icon(k, style) {
+  if (style === 'old') return k === 'courts' ? SVG(COURT_SVG, '0 0 28 24', 14, 16.3) : SVG(LUCIDE[k], '0 0 24 24', 14, 14);
+  if (style === 'color') return `<img class="ic" width="16" height="16" alt="" src="data:image/png;base64,${D[k + '-color']}">`;
+  return `<span class="ic mono" style="width:16px;height:16px;-webkit-mask-image:url(data:image/png;base64,${D[k + '-mono']});mask-image:url(data:image/png;base64,${D[k + '-mono']})"></span>`;
+}
+function line(styles) {
+  return '<p class="meta">' + ORDER.map(k => `<span class="item">${icon(k, styles[k])}<span>${TEXT[k]}</span></span>`).join('') + '</p>';
+}
+function panel(theme, styles) {
+  return `<div class="t panel" data-theme="${theme}"><p class="title">Sunday play</p>${line(styles)}</div>`;
+}
+const all = s => Object.fromEntries(ORDER.map(k => [k, s]));
+const SETS = [
+  ['A. Now', 'Lucide line icons and the app court icon, rose.', 'old'],
+  ['B. Pixel, colour', 'Flat colours with an ink outline, like the cheer and award icons. Same colours in light and dark.', 'color'],
+  ['C. Pixel, one colour', 'Same shapes in rose only. Follows the light and dark rose of the app.', 'mono'],
+];
+document.getElementById('sets').innerHTML = SETS.map(([n, note, s]) =>
+  `<div class="opt"><p class="opt-name">${n}</p><p class="opt-note">${note}</p><div class="pair">${panel('light', all(s))}${panel('dark', all(s))}</div></div>`).join('');
+
+const mix = all('color');
+function renderPicks() {
+  document.getElementById('picks').innerHTML = ORDER.map(k => `
+    <div class="pick-row"><b>${NAMES[k]}</b><div class="choices" role="radiogroup" aria-label="${NAMES[k]}">
+      ${[['old', 'Now'], ['color', 'Colour'], ['mono', 'One colour']].map(([s, l]) =>
+        `<div class="choice" role="radio" tabindex="0" aria-checked="${mix[k] === s}" data-k="${k}" data-s="${s}"><div class="both"><span class="t" data-theme="light">${icon(k, s)}</span><span class="t" data-theme="dark">${icon(k, s)}</span></div><small>${l}</small></div>`).join('')}
+    </div></div>`).join('');
+  document.getElementById('mix').innerHTML = panel('light', mix) + panel('dark', mix);
+}
+document.getElementById('picks').addEventListener('click', e => {
+  const c = e.target.closest('.choice'); if (!c) return;
+  mix[c.dataset.k] = c.dataset.s; renderPicks();
+});
+document.getElementById('picks').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const c = e.target.closest('.choice'); if (!c) return;
+  e.preventDefault(); mix[c.dataset.k] = c.dataset.s; renderPicks();
+});
+renderPicks();
+
+document.getElementById('zoom').innerHTML = ORDER.flatMap(k => [[k, 'color', 'light'], [k, 'mono', 'dark']]).map(([k, s, th]) =>
+  `<div class="t" data-theme="${th}"><canvas data-src="${k}-${s}" width="160" height="160"></canvas><small>${NAMES[k]}, ${s === 'color' ? 'colour' : 'one colour'}</small></div>`).join('');
+document.querySelectorAll('canvas[data-src]').forEach(cv => {
+  const im = new Image(); im.onload = () => { const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(im, 0, 0, 160, 160); };
+  im.src = 'data:image/png;base64,' + D[cv.dataset.src];
+  if (cv.dataset.src.endsWith('mono')) cv.style.filter = 'none';
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Price icon options</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Geist, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; background: #FAF7FB; color: #1B1220; }
+  .wrap { max-width: 660px; margin: 0 auto; padding: 20px 14px 80px; }
+  h1 { font-size: 22px; font-weight: 650; letter-spacing: -0.02em; margin: 0 0 16px; }
+  h2 { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #6B5F73; margin: 26px 0 8px; }
+  .t { --bg: #FAF7FB; --fg: #1B1220; --mfg: #6B5F73; --border: #E7E0EC;
+       background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 12px; }
+  .t[data-theme=dark] { --bg: #0F0A18; --fg: #FFFFFF; --mfg: #B39DBB; --border: #2D1A40; }
+  .opt { margin-bottom: 14px; }
+  .opt-name { font-weight: 600; margin: 0 0 6px; }
+  .pair { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
+  .panel { padding: 12px; }
+  .panel .title { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; margin: 0 0 4px; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 12px; font-size: 13.5px; line-height: 1.3; color: var(--mfg); font-variant-numeric: tabular-nums; }
+  .item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  img.ic { flex: none; display: block; image-rendering: pixelated; }
+  .zoom { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; }
+  .zoom .t { padding: 8px 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .zoom small { font-size: 12px; color: var(--mfg); text-align: center; }
+  canvas { image-rendering: pixelated; display: block; width: 100%; max-width: 120px; height: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Price icon: four options</h1>
+  <h2>In the meta line (light and dark)</h2>
+  <div id="sets"></div>
+  <h2>Zoom 10&times;</h2>
+  <div class="zoom" id="zoom"></div>
+</div>
+<script>
+const D = __DATA__;
+const OPTS = [['A. Banknote', 'peso-bill'], ['B. Big peso sign', 'peso-sign'], ['C. Stack of coins', 'peso-stack'], ['D. Coin with peso sign (now)', 'peso-color']];
+const REST = [['clock-color', '2 hrs'], null, ['courts-color', '1'], ['pin-color', 'Garden']];
+const img = k => `<img class="ic" width="16" height="16" alt="" src="data:image/png;base64,${D[k]}">`;
+const line = pk => '<p class="meta">' + [['clock-color', '2 hrs'], [pk, '9999'], ['courts-color', '1'], ['pin-color', 'Garden']]
+  .map(([k, t]) => `<span class="item">${img(k)}<span>${t}</span></span>`).join('') + '</p>';
+const panel = (th, pk) => `<div class="t panel" data-theme="${th}"><p class="title">Sunday play</p>${line(pk)}</div>`;
+document.getElementById('sets').innerHTML = OPTS.map(([n, k]) =>
+  `<div class="opt"><p class="opt-name">${n}</p><div class="pair">${panel('light', k)}${panel('dark', k)}</div></div>`).join('');
+document.getElementById('zoom').innerHTML = OPTS.flatMap(([n, k]) => [[n, k, 'light'], [n, k, 'dark']]).map(([n, k, th]) =>
+  `<div class="t" data-theme="${th}"><canvas data-src="${k}" width="160" height="160"></canvas><small>${n.split('.')[0]}</small></div>`).join('');
+document.querySelectorAll('canvas[data-src]').forEach(cv => {
+  const im = new Image(); im.onload = () => { const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(im, 0, 0, 160, 160); };
+  im.src = 'data:image/png;base64,' + D[cv.dataset.src];
+});
+</script>
+</body>
+</html>

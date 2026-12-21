@@ -37,12 +37,11 @@ export function PlayerScheduleHeader({
   return (
     <div className="border-b border-border">
       <div className="mx-auto flex max-w-sm items-center gap-3.5 px-5 py-4 sm:max-w-md md:max-w-lg">
-        <DateTile date={sessionDate} live={live} size="sm" />
+        <DateTile date={sessionDate} time={sessionTime} live={live} size="sm" />
         <div className="min-w-0 flex-1">
           <h1 className="text-title font-[650] leading-tight tracking-[-0.02em]">{sessionName}</h1>
           <SessionMeta
             className="mt-1"
-            time={sessionTime}
             duration={sessionDuration}
             price={price}
             courtCount={courtCount}
