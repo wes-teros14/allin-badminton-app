@@ -3,7 +3,7 @@
  *
  *   Sessions · Leaderboard · [rabbit → Home] · Gallery · Profile   (+ Admin for staff)
  *
- * The rabbit sits raised in the middle (52 px, back since 2026-12-21) and goes home.
+ * The rabbit (owner pixel art) sits raised in the middle at 64 px and goes home.
  * Admin: tapping Admin opens a sheet of the five admin pages. A moderator has only the Admin page,
  * so their Admin tab goes straight there. Profile keeps the unread-notification dot.
  *
@@ -12,12 +12,17 @@
  */
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { CalendarDays, Check, Database, Images, Package, Settings, Shield, Trophy, UserRound, Users, Wallet } from 'lucide-react'
+import { Check, Database, Package, Settings, Shield, Users, Wallet } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useNotifications } from '@/contexts/NotificationContext'
 import { isUnder } from '@/lib/navMatch'
 import { BottomSheet } from '@/components/BottomSheet'
-import appLogo from '@/assets/logo-nav.png'
+import sessionsArt from '@/assets/nav/sessions.png'
+import leaderboardArt from '@/assets/nav/leaderboard.png'
+import homeArt from '@/assets/nav/home.png'
+import galleryArt from '@/assets/nav/gallery.png'
+import profileArt from '@/assets/nav/profile.png'
+import adminArt from '@/assets/nav/admin.png'
 
 const ADMIN_PAGES = [
   { label: 'Admin home', href: '/admin', icon: Shield, match: ['/admin', '/session'] },
@@ -39,14 +44,18 @@ const tabClass = (active: boolean, accent = false) =>
       : accent ? 'font-medium text-gold-ink' : 'font-medium text-muted-foreground hover:text-foreground'
   }`
 
-function TabIcon({ Icon, active, accent = false }: { Icon: typeof Trophy; active: boolean; accent?: boolean }) {
+/**
+ * Owner pixel art (2026-12-21), 32 px. Pixel art renders only at whole multiples with `pixelated`,
+ * so tab icons are 32 px and the raised Home button is 64 px.
+ */
+function TabIcon({ art, active, accent = false }: { art: string; active: boolean; accent?: boolean }) {
   return (
     <span
-      className={`flex h-7 w-14 items-center justify-center rounded-full transition-colors duration-200 ${
+      className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-200 ${
         active ? (accent ? 'bg-gold/20' : 'bg-primary-subtle') : ''
       }`}
     >
-      <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.3 : 1.9} aria-hidden="true" />
+      <img src={art} alt="" aria-hidden="true" draggable={false} className="h-8 w-8 [image-rendering:pixelated]" />
     </span>
   )
 }
@@ -62,9 +71,9 @@ export function BottomTabBar() {
   const staff = role === 'admin' || role === 'moderator'
   const adminActive = ADMIN_PAGES.some((p) => p.match.some((m) => isUnder(pathname, m)))
 
-  const tab = (label: string, href: string, Icon: typeof Trophy, active: boolean, badge = false) => (
+  const tab = (label: string, href: string, art: string, active: boolean, badge = false) => (
     <Link to={href} className={tabClass(active)} aria-current={active ? 'page' : undefined}>
-      <TabIcon Icon={Icon} active={active} />
+      <TabIcon art={art} active={active} />
       {label}
       {badge && <span className="absolute top-1 left-1/2 ml-3 h-2 w-2 rounded-full bg-gold ring-2 ring-card" aria-label="unread notifications" />}
     </Link>
@@ -77,8 +86,8 @@ export function BottomTabBar() {
         className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
       >
         <div className="mx-auto flex h-16 max-w-lg items-stretch px-1">
-          {tab('Sessions', '/sessions', CalendarDays, isUnder(pathname, '/sessions') || isUnder(pathname, '/match-schedule') || isUnder(pathname, '/today'))}
-          {tab('Leaderboard', '/leaderboard', Trophy, isUnder(pathname, '/leaderboard'))}
+          {tab('Sessions', '/sessions', sessionsArt, isUnder(pathname, '/sessions') || isUnder(pathname, '/match-schedule') || isUnder(pathname, '/today'))}
+          {tab('Leaderboard', '/leaderboard', leaderboardArt, isUnder(pathname, '/leaderboard'))}
 
           <Link
             to="/"
@@ -86,18 +95,19 @@ export function BottomTabBar() {
             aria-current={pathname === '/' ? 'page' : undefined}
             className={`${tabClass(pathname === '/')} justify-end pb-1.5`}
           >
-            <span
-              className={`-mt-6 mb-0.5 block h-[52px] w-[52px] overflow-hidden rounded-full border-[3px] bg-primary shadow-[0_4px_12px_rgba(15,10,24,0.3)] transition-colors ${
-                pathname === '/' ? 'border-primary-ink' : 'border-card'
+            <img
+              src={homeArt}
+              alt=""
+              draggable={false}
+              className={`-mt-9 block h-16 w-16 rounded-full drop-shadow-[0_4px_6px_rgba(15,10,24,0.35)] transition-shadow [image-rendering:pixelated] ${
+                pathname === '/' ? 'ring-[3px] ring-primary-ink' : ''
               }`}
-            >
-              <img src={appLogo} alt="" className="h-full w-full object-cover" />
-            </span>
+            />
             Home
           </Link>
 
-          {tab('Gallery', '/gallery', Images, isUnder(pathname, '/gallery'))}
-          {tab('Profile', '/profile', UserRound, isUnder(pathname, '/profile'), unreadCount > 0)}
+          {tab('Gallery', '/gallery', galleryArt, isUnder(pathname, '/gallery'))}
+          {tab('Profile', '/profile', profileArt, isUnder(pathname, '/profile'), unreadCount > 0)}
 
           {staff &&
             (role === 'admin' ? (
@@ -108,12 +118,12 @@ export function BottomTabBar() {
                 aria-expanded={menuOpen}
                 className={tabClass(adminActive, true)}
               >
-                <TabIcon Icon={Shield} active={adminActive} accent />
+                <TabIcon art={adminArt} active={adminActive} accent />
                 Admin
               </button>
             ) : (
               <Link to="/admin" className={tabClass(adminActive, true)} aria-current={adminActive ? 'page' : undefined}>
-                <TabIcon Icon={Shield} active={adminActive} accent />
+                <TabIcon art={adminArt} active={adminActive} accent />
                 Admin
               </Link>
             ))}

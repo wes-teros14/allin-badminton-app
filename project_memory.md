@@ -652,6 +652,13 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   with purple day/month, tab bar pill behind active icon + raised 52 px rabbit, purple active tab labels (Leaderboard,
   session detail, Data), gold band on the viewer's own leaderboard row always (`RankedBoard` `isOwnRow`; shimmer is now
   `sweepOwnRow`). Rejected: tokens only (option B), grey (A). Layout, type scale, components of the redesign stay.
+- **Owner pixel art (2026-12-21), all 32 px PNG.** Assets: imported art in `badminton-v2/src/assets/` (hashed by Vite;
+  put new sprites here, grouped by use), fixed-URL files in `public/` (favicon, PWA icons, `/bunny-thumbsup.png`).
+  `assets/ranks/rank-{1-gold,2-silver,3-bronze}.png` replace the medal fills in `RankDisc` (every place badge: boards,
+  session Leaderboard tab, profile lists incl. Toughest opponents, celebration card). `assets/nav/*.png` = the 6 tab-bar
+  icons (Home art has its own purple circle; raised 64 px, `ring-primary-ink` when active). Rule: render pixel art only at
+  whole multiples (32 / 64 px) with `[image-rendering:pixelated]`; 24/34/52 px smears it. 4th+ keep the numbered disc.
+  `assets/logo-nav.png` is now unused.
 - **Built 2026-12-21** (phase 0a commit 1151ac8, then all screens). Shared pieces: `DateTile`, `SessionMeta`/`MetaItem`,
   `PaymentStatusLine`, `BeforeGamesChecklist`, `AdminMoreMenu` (⋯ with two-tap confirm), `ListGroup`/`SectionHead`;
   `lib/nextSession.ts` (Home's one-shot read), `lib/sessionStamp.ts` `dateTileParts`/`formatSessionTime`.
