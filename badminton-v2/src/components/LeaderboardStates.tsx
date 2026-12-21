@@ -10,22 +10,17 @@ import type { BoardScope, Season } from '@/lib/season'
 import { pendingLine, viewerProgress } from '@/lib/seasonCopy'
 
 /**
- * "**2027 season** · ranked by win rate · …", or for a past season
- * "**2026 season** · final · Mar 22 – Nov 15" over the rule line.
+ * The rule line over a board, one compact muted line: "**2027 season** · ranked by win rate · …", or for a
+ * past season "**2026 season** · final · Mar 22 – Nov 15 · ranked by …". The rule stays on screen (no
+ * Rules sheet): players read it to know why they are not on the board yet.
  */
 export function SeasonCaption({ scope, range, rule }: { scope: BoardScope; range: string | null; rule: string }) {
-  const name = <b className="font-bold text-foreground">{scope.season.id} season</b>
+  const name = <b className="font-semibold text-foreground">{scope.season.id} season</b>
   return (
-    <p className="text-xs text-muted-foreground text-center pb-1">
-      {scope.isCurrent ? (
-        <>{name} · {rule}</>
-      ) : (
-        <>
-          {name} · final{range !== null && <> · {range}</>}
-          <br />
-          {rule.charAt(0).toUpperCase() + rule.slice(1)}
-        </>
-      )}
+    <p className="text-small text-muted-foreground text-pretty">
+      {name}
+      {!scope.isCurrent && <> · final{range !== null && <> · {range}</>}</>}
+      {' · '}{rule}
     </p>
   )
 }
@@ -36,7 +31,7 @@ function PastSeasonLink({ season, onShow }: { season: Season; onShow: (id: strin
     <button
       type="button"
       onClick={() => onShow(season.id)}
-      className="mt-2 inline-flex min-h-11 items-center rounded text-sm font-semibold text-primary-ink underline decoration-primary-ink/40 underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="mt-2 inline-flex min-h-11 items-center rounded-md text-body font-semibold text-primary-ink underline decoration-primary-ink/40 underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       See the {season.id} final standings
     </button>
@@ -47,7 +42,7 @@ function PastSeasonLink({ season, onShow }: { season: Season; onShow: (id: strin
 function StateBlock({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="pt-2">
-      <h2 className="text-[17px] font-bold tracking-[-0.01em] text-foreground text-balance">{title}</h2>
+      <h2 className="text-lead font-semibold text-foreground text-balance">{title}</h2>
       {children}
     </div>
   )
@@ -88,7 +83,7 @@ export function NobodyYetCard({
 }) {
   return (
     <StateBlock title={title}>
-      {note && <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{note}</p>}
+      {note && <p className="mt-1 text-body text-muted-foreground text-pretty">{note}</p>}
       {progress && (
         <>
           <div className="mt-3 mb-1 flex gap-1.5" aria-hidden="true">
@@ -99,8 +94,8 @@ export function NobodyYetCard({
               />
             ))}
           </div>
-          <p className="text-[13px] text-muted-foreground">
-            <b className="font-bold text-foreground">{viewerProgress(progress.sessions, progress.floor)}</b> {progress.unit}
+          <p className="text-small text-muted-foreground">
+            <b className="font-semibold text-foreground">{viewerProgress(progress.sessions, progress.floor)}</b> {progress.unit}
           </p>
         </>
       )}
@@ -112,8 +107,8 @@ export function NobodyYetCard({
 /** A failed read. Never rendered as an empty board. */
 export function BoardError({ onRetry }: { onRetry: () => void }) {
   return (
-    <div role="alert" className="rounded-2xl border border-border bg-card px-4 py-5 text-center">
-      <p className="text-[15px] font-bold text-foreground">Couldn’t load this board</p>
+    <div role="alert" className="pt-2">
+      <p className="text-lead font-semibold text-foreground">Couldn’t load this board</p>
       <Button variant="outline" onClick={onRetry} className="mt-3 min-h-11 px-5">
         Retry
       </Button>
@@ -131,10 +126,10 @@ export function PendingFooter({
 }) {
   if (!pending || pending.waiting === 0) return null
   return (
-    <p className="mt-3 text-center text-[11.5px] text-muted-foreground">
+    <p className="mt-3 text-small text-muted-foreground">
       {pendingLine(pending.waiting, floor)}
       {pending.viewerSessions !== null && (
-        <> <b className="font-bold text-foreground">{viewerProgress(pending.viewerSessions, floor)}</b></>
+        <> <b className="font-semibold text-foreground">{viewerProgress(pending.viewerSessions, floor)}</b></>
       )}
     </p>
   )

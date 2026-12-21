@@ -17,7 +17,7 @@ import { formatPeso } from '@/utils/formatPeso'
 import { ManualAllocationEditor } from '@/components/ManualAllocationEditor'
 import { ManualBatchPickerDialog } from '@/components/ManualBatchPickerDialog'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { PRESS, SectionHead } from '@/components/ListGroup'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -293,26 +293,26 @@ export default function FinanceDetailView() {
   }
 
   const allocationTable = hasUsage ? (
-    <div className="space-y-2">
-      <p className="text-sm font-semibold">Batch allocation</p>
+    <div className="space-y-1 border-t border-border pt-3">
+      <p className="text-small font-semibold text-muted-foreground">Batch allocation</p>
       <Table>
         <TableHeader>
-          <TableRow>
-            <TableHead>Tube ID</TableHead>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="pl-0">Tube ID</TableHead>
             <TableHead>Brand</TableHead>
             <TableHead className="text-right">Shuttles</TableHead>
-            <TableHead className="text-right">Cost</TableHead>
+            <TableHead className="pr-0 text-right">Cost</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {finance.usageAllocations.map((allocation) => (
             <TableRow key={allocation.batchId}>
-              <TableCell className="text-sm font-mono">
+              <TableCell className="pl-0 text-sm text-muted-foreground">
                 {allocation.tubeId !== null ? `T-${allocation.tubeId}` : 'T-?'}
               </TableCell>
-              <TableCell className="text-sm">{allocation.brand}</TableCell>
+              <TableCell className="text-sm font-medium whitespace-normal">{allocation.brand}</TableCell>
               <TableCell className="text-sm text-right">{allocation.shuttlesUsed}</TableCell>
-              <TableCell className="text-sm text-right">
+              <TableCell className="pr-0 text-sm text-right">
                 {formatPeso(allocation.shuttlesUsed * (allocation.costPerTube / 12))}
               </TableCell>
             </TableRow>
@@ -322,93 +322,95 @@ export default function FinanceDetailView() {
     </div>
   ) : null
 
-  return (
-    <div className="p-6 mx-auto max-w-5xl space-y-6">
-      <div>
-        <Link
-          to="/finance"
-          className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ChevronLeft className="size-4" />
-          Back to Finance
-        </Link>
-      </div>
+  const fieldClass = 'h-11 text-base'
+  const btn = `h-11 px-4 ${PRESS}`
+  const modeOptions = [['auto', 'Auto'], ['manual', 'Manual']] as const
 
-      <div className="space-y-1">
-        <h1 className="text-lg font-semibold text-primary">Session Finance</h1>
+  return (
+    <div className="mx-auto max-w-lg lg:max-w-2xl px-4 pt-4 pb-8">
+      <Link
+        to="/finance"
+        className="-ml-1 inline-flex min-h-11 items-center gap-1 px-1 text-body font-medium text-primary-ink hover:underline"
+      >
+        <ChevronLeft className="size-4" aria-hidden="true" />
+        Back to Finance
+      </Link>
+
+      <div className="mt-1">
+        <h1 className="text-display font-[650] tracking-[-0.025em]">Session Finance</h1>
         {formattedDate && (
-          <p className="text-sm text-muted-foreground">{formattedDate}</p>
+          <p className="text-body text-muted-foreground tabular-nums">{formattedDate}</p>
         )}
       </div>
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-start justify-between gap-3">
-            <div className="space-y-1">
-              <CardTitle className="text-sm font-semibold">Shuttle Usage</CardTitle>
-              <p className="text-xs text-muted-foreground">
-                Choose whether this session uses the current automatic flow or manual batch allocation.
-              </p>
+      <section>
+        <SectionHead
+          action={
+            // Auto / Manual stay buttons (finance-allocation spec clicks them by role).
+            <div role="group" aria-label="Shuttle count mode" className="inline-flex overflow-hidden rounded-md border border-input">
+              {modeOptions.map(([mode, label], i) => {
+                const on = finance.allocationMode === mode
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={on}
+                    disabled={finance.isLoading || finance.isSavingAllocationMode}
+                    onClick={() => void handleModeChange(mode)}
+                    className={`min-h-11 min-w-16 px-3.5 text-small font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-50 ${
+                      i > 0 ? 'border-l border-input' : ''
+                    } ${on ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+                  >
+                    {label}
+                  </button>
+                )
+              })}
             </div>
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant={finance.allocationMode === 'auto' ? 'default' : 'outline'}
-                disabled={finance.isLoading || finance.isSavingAllocationMode}
-                onClick={() => void handleModeChange('auto')}
-              >
-                Auto
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant={finance.allocationMode === 'manual' ? 'default' : 'outline'}
-                disabled={finance.isLoading || finance.isSavingAllocationMode}
-                onClick={() => void handleModeChange('manual')}
-              >
-                Manual
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
+          }
+          className="items-center"
+        >
+          Shuttle usage
+        </SectionHead>
+        <div className="space-y-4 rounded-box border border-border bg-card p-3.5">
           {finance.isLoading ? (
             <>
-              <div className="h-10 bg-muted rounded animate-pulse" />
-              <div className="h-10 bg-muted rounded animate-pulse" />
+              <div className="h-11 bg-muted rounded-md animate-pulse" />
+              <div className="h-11 bg-muted rounded-md animate-pulse" />
             </>
           ) : (
             <>
               {hasUsage && (
-                <p className="text-sm text-muted-foreground">
+                <p className="text-body font-semibold tabular-nums">
                   {finance.totalShuttlesLogged} shuttles logged
                 </p>
               )}
               {finance.allocationMode === 'auto' ? (
                 <>
                   <form onSubmit={handleUsageSubmit} className="space-y-3">
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <Label htmlFor="totalShuttles">Total Shuttles Used</Label>
                       <Input
                         id="totalShuttles"
                         type="number"
+                        inputMode="numeric"
                         placeholder="e.g. 20"
+                        className={fieldClass}
                         aria-invalid={!!usageForm.formState.errors.totalShuttles}
                         {...usageForm.register('totalShuttles', { valueAsNumber: true })}
                       />
                       {usageForm.formState.errors.totalShuttles && (
-                        <p className="text-xs text-destructive mt-1">
+                        <p className="text-small text-destructive">
                           {usageForm.formState.errors.totalShuttles.message}
                         </p>
                       )}
                     </div>
                     <div className="flex gap-2">
-                      <Button type="submit" disabled={finance.isSavingUsage}>
+                      <Button type="submit" className={`flex-1 ${btn}`} disabled={finance.isSavingUsage}>
                         {finance.isSavingUsage ? 'Saving...' : hasUsage ? 'Update Usage' : 'Save Usage'}
                       </Button>
                       <Button
                         type="button"
+                        className={btn}
                         variant={clearArmed ? 'destructive' : 'outline'}
                         disabled={finance.isClearingUsage || finance.isSavingUsage || !hasUsage}
                         onClick={() => void handleClearUsageClick()}
@@ -421,23 +423,25 @@ export default function FinanceDetailView() {
                 </>
               ) : (
                 <div className="space-y-4">
-                  <div className="flex flex-col gap-3 rounded-lg border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-3">
                     <div className="space-y-1">
-                      <p className="text-sm font-semibold">Manual batch allocation</p>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-body font-semibold">Manual batch allocation</p>
+                      <p className="text-small text-muted-foreground">
                         Add batches from inventory, enter per-batch counts, and save the current manual allocation.
                       </p>
                     </div>
-                    <div className="flex flex-col gap-2 sm:flex-row">
+                    <div className="grid grid-cols-2 gap-2 sm:flex">
                       <Button
                         type="button"
                         variant="outline"
+                        className={btn}
                         onClick={() => setPickerOpen(true)}
                       >
                         Add batch
                       </Button>
                       <Button
                         type="button"
+                        className={btn}
                         disabled={finance.isSavingUsage || !manualValidation.isValid}
                         onClick={() => void handleManualSave()}
                       >
@@ -445,6 +449,7 @@ export default function FinanceDetailView() {
                       </Button>
                       <Button
                         type="button"
+                        className={`col-span-2 ${btn}`}
                         variant={clearArmed ? 'destructive' : 'outline'}
                         disabled={finance.isClearingUsage || finance.isSavingUsage || !hasUsage}
                         onClick={() => void handleClearUsageClick()}
@@ -465,74 +470,72 @@ export default function FinanceDetailView() {
               )}
             </>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm font-semibold">Court Cost</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <section>
+        <SectionHead>Court cost</SectionHead>
+        <div className="rounded-box border border-border bg-card p-3.5">
           {finance.isLoading ? (
-            <div className="h-10 bg-muted rounded animate-pulse" />
+            <div className="h-11 bg-muted rounded-md animate-pulse" />
           ) : (
             <form onSubmit={handleCourtCostSubmit} className="space-y-3">
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="courtCost">Total Court Cost (PHP)</Label>
                 <Input
                   id="courtCost"
                   type="number"
+                  inputMode="decimal"
                   placeholder="e.g. 400"
+                  className={fieldClass}
                   defaultValue={finance.courtCost ?? undefined}
                   aria-invalid={!!courtForm.formState.errors.courtCost}
                   {...courtForm.register('courtCost', { valueAsNumber: true })}
                 />
                 {courtForm.formState.errors.courtCost && (
-                  <p className="text-xs text-destructive mt-1">
+                  <p className="text-small text-destructive">
                     {courtForm.formState.errors.courtCost.message}
                   </p>
                 )}
               </div>
-              <Button type="submit" disabled={finance.isSavingCourtCost}>
+              <Button type="submit" className={`w-full ${btn}`} disabled={finance.isSavingCourtCost}>
                 {finance.isSavingCourtCost ? 'Saving...' : 'Save Cost'}
               </Button>
             </form>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm font-semibold">Your Share</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <section>
+        <SectionHead>Your share</SectionHead>
+        <div className="space-y-3 rounded-box border border-border bg-card p-3.5">
           {finance.isLoading ? (
-            <div className="space-y-2">
-              <div className="h-10 bg-muted rounded animate-pulse" />
-            </div>
+            <div className="h-11 bg-muted rounded-md animate-pulse" />
           ) : (
             <>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-small text-muted-foreground">
                 Optional manual deduction if you also paid part of the session costs.
               </p>
               <form onSubmit={handlePersonalShareSubmit} className="space-y-3">
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label htmlFor="personalShare">Your Share (PHP)</Label>
                   <Input
                     id="personalShare"
                     type="number"
                     step="0.01"
+                    inputMode="decimal"
                     placeholder="e.g. 120"
+                    className={fieldClass}
                     aria-invalid={!!personalShareForm.formState.errors.personalShare}
                     {...personalShareForm.register('personalShare', { valueAsNumber: true })}
                   />
                   {personalShareForm.formState.errors.personalShare && (
-                    <p className="text-xs text-destructive mt-1">
+                    <p className="text-small text-destructive">
                       {personalShareForm.formState.errors.personalShare.message}
                     </p>
                   )}
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label htmlFor="personalShareNote">What it was for</Label>
                   <textarea
                     id="personalShareNote"
@@ -540,27 +543,28 @@ export default function FinanceDetailView() {
                     maxLength={PERSONAL_SHARE_NOTE_MAX}
                     placeholder="e.g. Court booking 300 + 1 tube of shuttles"
                     aria-invalid={!!personalShareForm.formState.errors.personalShareNote}
-                    className="w-full min-w-0 resize-y rounded-lg border border-input bg-transparent px-2.5 py-2 text-base leading-snug transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
+                    className="w-full min-w-0 resize-y rounded-lg border border-input bg-transparent px-2.5 py-2 text-base leading-snug transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
                     {...personalShareForm.register('personalShareNote')}
                   />
                   {personalShareForm.formState.errors.personalShareNote && (
-                    <p className="text-xs text-destructive mt-1">
+                    <p className="text-small text-destructive">
                       {personalShareForm.formState.errors.personalShareNote.message}
                     </p>
                   )}
                   {finance.personalShareNoteError && (
-                    <p role="alert" className="text-xs text-destructive mt-1">
+                    <p role="alert" className="text-small text-destructive">
                       Couldn’t load your saved note. Saving now would replace it.
                     </p>
                   )}
                 </div>
                 <div className="flex gap-2">
-                  <Button type="submit" disabled={finance.isSavingPersonalShare}>
+                  <Button type="submit" className={`flex-1 ${btn}`} disabled={finance.isSavingPersonalShare}>
                     {finance.isSavingPersonalShare ? 'Saving...' : 'Save Share'}
                   </Button>
                   <Button
                     type="button"
                     variant="outline"
+                    className={btn}
                     disabled={finance.isSavingPersonalShare || (finance.personalShareOverride === null && !finance.personalShareNote)}
                     onClick={() => void onResetPersonalShare()}
                   >
@@ -569,74 +573,73 @@ export default function FinanceDetailView() {
                 </div>
               </form>
               {finance.personalShareOverride !== null && (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-small text-muted-foreground">
                   Manual share active and deducted from net profit.
                 </p>
               )}
             </>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm font-semibold">Net Cash Summary</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <section>
+        <SectionHead>Net cash summary</SectionHead>
+        <div className="rounded-box border border-border bg-card px-3.5">
           {finance.isLoading ? (
-            <div className="space-y-2">
-              <div className="h-6 bg-muted rounded animate-pulse" />
-              <div className="h-6 bg-muted rounded animate-pulse" />
-              <div className="h-6 bg-muted rounded animate-pulse" />
+            <div className="space-y-2 py-3.5">
+              <div className="h-6 bg-muted rounded-md animate-pulse" />
+              <div className="h-6 bg-muted rounded-md animate-pulse" />
+              <div className="h-6 bg-muted rounded-md animate-pulse" />
             </div>
           ) : !pnlComplete ? (
-            <p className="text-sm text-muted-foreground text-center py-4">
+            <p className="py-3.5 text-body text-muted-foreground">
               Log shuttle usage and court cost to see P&amp;L.
             </p>
           ) : (
-            <div className="space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">Revenue</span>
-                <span className="text-sm">{formatPeso(finance.revenue)}</span>
+            <dl className="divide-y divide-border text-body tabular-nums">
+              <div className="flex min-h-11 items-center justify-between">
+                <dt className="text-muted-foreground">Revenue</dt>
+                <dd>{formatPeso(finance.revenue)}</dd>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">Shuttle Cost</span>
-                <span className="text-sm">{formatPeso(finance.shuttleCost)}</span>
+              <div className="flex min-h-11 items-center justify-between">
+                <dt className="text-muted-foreground">Shuttle Cost</dt>
+                <dd>{formatPeso(finance.shuttleCost)}</dd>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">Court Cost</span>
-                <span className="text-sm">{formatPeso(finance.courtCost ?? 0)}</span>
+              <div className="flex min-h-11 items-center justify-between">
+                <dt className="text-muted-foreground">Court Cost</dt>
+                <dd>{formatPeso(finance.courtCost ?? 0)}</dd>
               </div>
-              <div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">Your Share</span>
-                  <span className="text-sm">{formatPeso(finance.effectivePersonalShare)}</span>
+              <div className="py-2.5">
+                <div className="flex items-center justify-between">
+                  <dt className="text-muted-foreground">Your Share</dt>
+                  <dd>{formatPeso(finance.effectivePersonalShare)}</dd>
                 </div>
                 {finance.personalShareNote && (
-                  <p className="mt-0.5 whitespace-pre-line break-words text-xs text-muted-foreground">
+                  <p className="mt-0.5 whitespace-pre-line break-words text-small text-muted-foreground">
                     {finance.personalShareNote}
                   </p>
                 )}
               </div>
-              <div className="border-t border-border my-2" />
-              <div className="flex justify-between items-center">
-                <span className="text-sm font-semibold">
+              <div className="flex min-h-14 items-center justify-between">
+                <dt className="font-semibold">
                   {finance.profit >= 0 ? 'Net Cash In' : 'Net Cash Out'}
-                </span>
-                <span
-                  className={`text-lg font-semibold ${
-                    finance.profit >= 0 ? 'text-green-500' : 'text-destructive'
+                </dt>
+                <dd
+                  className={`text-title font-[650] ${
+                    finance.profit >= 0 ? 'text-foreground' : 'text-destructive'
                   }`}
                 >
                   {formatPeso(finance.profit)}
-                </span>
+                </dd>
               </div>
-            </div>
+            </dl>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
-      <RosterPanel sessionId={sessionId ?? ''} paymentOnly />
+      <div className="pt-6">
+        <RosterPanel sessionId={sessionId ?? ''} paymentOnly />
+      </div>
 
       <ManualBatchPickerDialog
         open={pickerOpen}

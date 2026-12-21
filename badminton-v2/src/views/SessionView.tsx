@@ -1,15 +1,13 @@
-import { useRef, useState, useEffect, type ComponentType, type ReactNode } from 'react'
-import { useParams, Link } from 'react-router'
-import { Calendar, Clock, FileText, MapPin, PhilippinePeso, Timer } from 'lucide-react'
-import { CourtIcon } from '@/components/CourtIcon'
+import { useRef, useState, useEffect, type ReactNode } from 'react'
+import { useParams, Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { OfflineBackupButton } from '@/components/OfflineBackupButton'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { supabase } from '@/lib/supabase'
-import { useSession } from '@/hooks/useSession'
+import { useSession, type Session } from '@/hooks/useSession'
 import { useAdminSession } from '@/hooks/useAdminSession'
 import { useRealtime } from '@/hooks/useRealtime'
 import { useAuth } from '@/hooks/useAuth'
@@ -19,131 +17,141 @@ import { MatchGeneratorPanel } from '@/components/MatchGeneratorPanel'
 import { CourtTabs } from '@/components/CourtTabs'
 import { LiveIndicator } from '@/components/LiveIndicator'
 import { EditSessionDialog } from '@/components/EditSessionDialog'
+import { AdminMoreMenu, type AdminMenuItem } from '@/components/AdminMoreMenu'
+import { DateTile } from '@/components/DateTile'
+import { SessionMeta } from '@/components/SessionMeta'
 
 const STATUS_STEP: Record<string, number> = {
   setup: 0, registration_open: 1, registration_closed: 2,
   schedule_locked: 3, in_progress: 4, complete: 5,
 }
 
-// "Closed" is a display step, not a status: it lights when closed_at is set.
-function SessionStepper({ status, closedAt = null }: { status: string; closedAt?: string | null }) {
-  const steps = ['Setup', 'Reg Open', 'Reg Closed', 'Locked', 'Live', 'Finished', 'Closed']
+const STEP_LABELS = [
+  'Setup', 'Registration open', 'Registration closed', 'Schedule locked', 'Live', 'Finished', 'Closed',
+]
+
+// A 7-part bar plus "Step N of 7 · Label". It replaces the dot stepper that needed ~470 px and scrolled
+// sideways at 375 px. "Closed" is a display step, not a status: it lights when closed_at is set.
+function SessionSteps({ status, closedAt = null }: { status: string; closedAt?: string | null }) {
   const current = status === 'complete' && closedAt ? 6 : (STATUS_STEP[status] ?? 0)
   return (
-    <div className="flex items-center gap-1 overflow-x-auto pb-1">
-      {steps.map((label, i) => (
-        <div key={i} className="flex items-center gap-1 shrink-0">
-          <div className="flex flex-col items-center gap-1">
-            <div
-              className={`w-4 h-4 rounded-full ${
-                i === current
-                  ? 'bg-primary ring-2 ring-primary/30 ring-offset-2 ring-offset-background'
-                  : i < current
-                  ? 'bg-primary/50'
-                  : 'bg-muted-foreground/30'
-              }`}
-            />
-            <span className={`text-xs ${i === current ? 'text-primary font-semibold' : 'text-muted-foreground'}`}>{label}</span>
-          </div>
-          {i < steps.length - 1 && (
-            <div className={`w-8 h-0.5 mb-5 ${i < current ? 'bg-primary' : 'bg-muted-foreground/30'}`} />
-          )}
-        </div>
-      ))}
+    <div className="px-5 pt-3.5">
+      <div className="grid grid-cols-7 gap-[3px]" aria-hidden="true">
+        {STEP_LABELS.map((label, i) => (
+          <span key={label} className={`h-1 rounded-full ${i <= current ? 'bg-primary-ink' : 'bg-muted'}`} />
+        ))}
+      </div>
+      <p className="mt-2 text-small text-muted-foreground tabular-nums">
+        <span className="font-semibold text-foreground">Step {current + 1} of {STEP_LABELS.length}</span>
+        {' · '}
+        {STEP_LABELS[current]}
+      </p>
     </div>
   )
 }
 
 function BackToAdmin() {
   return (
-    <Link to="/admin" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+    <Link
+      to="/admin"
+      className="inline-flex min-h-11 items-center text-body text-primary-ink underline-offset-4 hover:underline"
+    >
       Back to Admin
     </Link>
   )
 }
 
-function formatSessionDate(date: string) {
-  return new Date(date + 'T00:00:00')
-    .toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-    .replace(/^(\w{3})/, '$1.')
-}
-
-function formatSessionTime(time: string | null) {
-  return time
-    ? new Date(`1970-01-01T${time}`).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
-    : null
-}
-
-function DetailItem({
-  icon: Icon,
-  iconClassName,
-  children,
-}: {
-  icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>
-  iconClassName: string
-  children: ReactNode
-}) {
-  return (
-    <span className="inline-flex min-w-0 items-center gap-1.5">
-      <Icon className={`h-4 w-4 shrink-0 ${iconClassName}`} aria-hidden="true" />
-      <span className="truncate">{children}</span>
-    </span>
-  )
-}
-
-function SessionSummary({
-  name,
-  date,
-  time,
-  duration,
-  price,
-  courtCount,
-  venue,
-  notes,
+/**
+ * The compact session header: date tile, name, one muted line of facts and the ⋯ menu. Replaces the old
+ * SessionSummary and its #A84767 icon rows. `children` is an optional status line under the name.
+ */
+function SessionHeader({
+  name, date, live = false, children, menu,
 }: {
   name: string
-  date: string
-  time: string | null
-  duration: string | null
-  price: number | null
-  courtCount: number | null
-  venue: string | null
-  notes: string | null
+  date: string | null | undefined
+  live?: boolean
+  children?: ReactNode
+  menu: ReactNode
 }) {
-  const formattedTime = formatSessionTime(time)
-
   return (
-    <div className="min-w-0">
-      <h1 className="text-lg font-semibold text-primary-ink">{name}</h1>
-      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-        <DetailItem icon={Calendar} iconClassName="text-[#A84767]">{formatSessionDate(date)}</DetailItem>
-        {formattedTime && <DetailItem icon={Clock} iconClassName="text-[#A84767]">{formattedTime}</DetailItem>}
-        {duration && <DetailItem icon={Timer} iconClassName="text-[#A84767]">{duration} hrs</DetailItem>}
-        {price != null && <DetailItem icon={PhilippinePeso} iconClassName="text-[#A84767]">{price}</DetailItem>}
-        {courtCount != null && <DetailItem icon={CourtIcon} iconClassName="text-[#A84767]">{courtCount}<span className="sr-only"> {courtCount === 1 ? 'court' : 'courts'}</span></DetailItem>}
-      </p>
-      {venue && (
-        <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
-          <MapPin className="h-4 w-4 shrink-0 text-[#A84767]" aria-hidden="true" />
-          <span className="truncate">{venue}</span>
-        </p>
-      )}
-      {notes && (
-        <p className="mt-1 flex items-start gap-1.5 text-sm text-muted-foreground">
-          <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[#A84767]" aria-hidden="true" />
-          <span>{notes}</span>
-        </p>
-      )}
-    </div>
+    <header className="flex items-center gap-3.5 border-b border-border py-3.5 pl-5 pr-3">
+      <DateTile date={date} live={live} />
+      <div className="min-w-0 flex-1">
+        <h1 className="text-lead font-[650] leading-tight tracking-[-0.01em] text-foreground">{name}</h1>
+        {children}
+      </div>
+      {menu}
+    </header>
   )
 }
 
+function SessionFacts({ session }: { session: Session }) {
+  return (
+    <>
+      <SessionMeta
+        time={session.time}
+        duration={session.duration}
+        price={session.price}
+        courtCount={session.court_count ?? null}
+        venue={session.venue}
+        className="mt-1"
+      />
+      {session.session_notes && (
+        <p className="mt-1 line-clamp-2 text-small text-muted-foreground">{session.session_notes}</p>
+      )}
+    </>
+  )
+}
+
+/**
+ * "Split match scoring" as a square two-part switch (On / Off). Under the look it is still a real checkbox
+ * with that label, laid over the switch, so `getByLabel('Split match scoring').check()` and screen readers
+ * work as before.
+ */
+function SplitScoringSwitch({
+  checked, disabled, onChange,
+}: {
+  checked: boolean
+  disabled: boolean
+  onChange: () => void
+}) {
+  const part = 'px-3 py-1.5 transition-colors duration-150'
+  return (
+    <label
+      htmlFor="split-scoring"
+      className="flex min-h-[52px] cursor-pointer items-center gap-3 rounded-box border border-border bg-card px-4 text-body font-medium"
+    >
+      <span className="flex-1">Split match scoring</span>
+      <span className="relative inline-grid shrink-0 grid-flow-col overflow-hidden rounded-md border border-border text-small font-semibold has-[input:disabled]:opacity-50 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring">
+        <input
+          type="checkbox"
+          id="split-scoring"
+          checked={checked}
+          onChange={onChange}
+          disabled={disabled}
+          className="absolute inset-0 z-10 m-0 cursor-pointer opacity-0 disabled:cursor-not-allowed"
+        />
+        <span aria-hidden="true" className={`${part} ${checked ? 'bg-foreground text-background' : 'text-muted-foreground'}`}>On</span>
+        <span aria-hidden="true" className={`${part} ${checked ? 'text-muted-foreground' : 'bg-foreground text-background'}`}>Off</span>
+      </span>
+    </label>
+  )
+}
+
+function SectionHead({ children }: { children: ReactNode }) {
+  return <h2 className="pb-2 pt-[18px] text-small font-semibold text-muted-foreground">{children}</h2>
+}
+
+const pressable = 'transition-transform duration-150 ease-out-quint active:scale-[0.97] motion-reduce:transform-none'
+const bigButton = `h-11 w-full text-body font-semibold ${pressable}`
+
 function LiveSessionView({
-  sessionId, splitScoring, editAction, detailsVersion,
+  sessionId, splitScoring, menuItems, detailsVersion,
 }: {
   sessionId: string
   splitScoring: boolean
-  editAction: ReactNode
+  menuItems: AdminMenuItem[]
   detailsVersion: number
 }) {
   const { courts, queued, finished, sessionId: sid, sessionName, sessionDate, subPicks, isLoading, refresh } =
@@ -158,45 +166,36 @@ function LiveSessionView({
     refresh()
   }, [detailsVersion, refresh])
 
+  const onCourt = courts.filter((c) => c.current).length
+  const total = finished.length + onCourt + queued.length
+
   return (
-    <div className="space-y-4 relative">
-      <LiveIndicator status={status} onRefresh={refresh} />
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-semibold">{sessionName || 'Session'}</h1>
-          {sessionDate && (
-            <p className="text-sm text-muted-foreground">
-              {new Date(sessionDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).replace(/^(\w{3})/, '$1.')}
-            </p>
-          )}
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => window.open(`/match-schedule/session/${sessionId}`, '_blank')}
-            className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Match Schedule
-          </button>
-          <button
-            onClick={() => window.open(`/live-board/${sessionId}`, '_blank')}
-            className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Open LiveBoard
-          </button>
-          {editAction}
-          <BackToAdmin />
-        </div>
+    <div>
+      {/* Live header keeps today's rule (plan decision 7): no price and no courts. */}
+      <SessionHeader
+        name={sessionName || 'Session'}
+        date={sessionDate}
+        live
+        menu={<AdminMoreMenu label="More session actions" items={menuItems} />}
+      >
+        <p className="mt-0.5 text-small text-muted-foreground tabular-nums">
+          <span className="font-semibold text-live">Live</span>
+          {!isLoading && total > 0 && <> · {finished.length} of {total} games played</>}
+        </p>
+      </SessionHeader>
+      <div className="relative px-5">
+        <LiveIndicator status={status} onRefresh={refresh} />
+        <CourtTabs
+          courts={courts}
+          queued={queued}
+          finished={finished}
+          isLoading={isLoading}
+          sessionId={sid}
+          onDone={refresh}
+          splitScoring={splitScoring}
+          subPicks={subPicks}
+        />
       </div>
-      <CourtTabs
-        courts={courts}
-        queued={queued}
-        finished={finished}
-        isLoading={isLoading}
-        sessionId={sid}
-        onDone={refresh}
-        splitScoring={splitScoring}
-        subPicks={subPicks}
-      />
     </div>
   )
 }
@@ -368,8 +367,8 @@ function SetupCard({
             </p>
           )}
         </div>
-        <Button onClick={handleConfirm} disabled={saving} className="w-full">
-          {saving ? 'Saving...' : 'Confirm'}
+        <Button onClick={handleConfirm} disabled={saving} className={bigButton}>
+          {saving ? 'Saving…' : 'Confirm'}
         </Button>
       </CardContent>
     </Card>
@@ -402,6 +401,8 @@ export function SessionView() {
 
   const [splitScoring, setSplitScoring] = useState(session?.split_match_scoring ?? false)
   const [splitSaving, setSplitSaving] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
+  const navigate = useNavigate()
 
   useEffect(() => {
     setSplitScoring(session?.split_match_scoring ?? false)
@@ -454,7 +455,7 @@ export function SessionView() {
     }
   }
 
-  if (isLoading) return <div className="p-6">Loading...</div>
+  if (isLoading) return <div className="px-5 py-6 text-body text-muted-foreground">Loading…</div>
 
   if (!session) {
     return (
@@ -465,202 +466,207 @@ export function SessionView() {
     )
   }
 
+  const canEdit = !isModerator
+  const editItem: AdminMenuItem[] = canEdit ? [{ label: 'Edit', onSelect: () => setEditOpen(true) }] : []
+  const backItem: AdminMenuItem = { label: 'Back to Admin', onSelect: () => navigate('/admin') }
+  const editDialog = canEdit ? (
+    <EditSessionDialog
+      session={session}
+      open={editOpen}
+      onOpenChange={setEditOpen}
+      onSaved={() => { refresh(); setDetailsVersion((v) => v + 1) }}
+    />
+  ) : null
+  const page = 'mx-auto max-w-lg pb-8 lg:max-w-2xl'
+
   if (session.status === 'complete') {
     const isClosed = session.closed_at != null
     return (
-      <div className="p-6 max-w-lg lg:max-w-2xl mx-auto space-y-4">
-        <BackToAdmin />
-        <SessionStepper status={session.status} closedAt={session.closed_at} />
-        <Card>
-          <CardHeader className="flex flex-row items-start justify-between gap-3">
-            <CardTitle>{session.name}</CardTitle>
-            {!isModerator && <EditSessionDialog session={session} onSaved={refresh} />}
-          </CardHeader>
-          <CardContent className="text-sm space-y-1">
-            <p>{formatSessionDate(session.date)}</p>
-            {isClosed ? (
-              <p className="text-muted-foreground">This session has been closed.</p>
-            ) : (
-              <>
-                <p className="text-muted-foreground">
-                  <span className="font-semibold text-court2">Finished</span> — stats committed · still in your active list.
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Leaderboards, celebrations and attendance already count this night. Confirm payments below, then use
-                  <span className="font-medium"> Close</span> on the Admin page to move it to Past Sessions.
-                </p>
-              </>
-            )}
-          </CardContent>
-        </Card>
-        {!isClosed && <RosterPanel sessionId={session.id} paymentOnly />}
+      <div className={page}>
+        <SessionHeader
+          name={session.name}
+          date={session.date}
+          menu={<AdminMoreMenu label="More session actions" items={[...editItem, backItem]} />}
+        >
+          <SessionFacts session={session} />
+        </SessionHeader>
+        <SessionSteps status={session.status} closedAt={session.closed_at} />
+        <div className="space-y-4 px-5 pt-5">
+          {isClosed ? (
+            <p className="text-body text-muted-foreground">This session has been closed.</p>
+          ) : (
+            <div className="space-y-1">
+              <p className="text-body text-muted-foreground">
+                <span className="font-semibold text-success-ink">Finished</span> — stats committed · still in your active list.
+              </p>
+              <p className="text-small text-muted-foreground">
+                Leaderboards, celebrations and attendance already count this night. Confirm payments below, then use
+                <span className="font-medium text-foreground"> Close</span> on the Admin page to move it to Past Sessions.
+              </p>
+            </div>
+          )}
+          {!isClosed && <RosterPanel sessionId={session.id} paymentOnly />}
+        </div>
+        {editDialog}
       </div>
     )
   }
 
   if (session.status === 'in_progress') {
+    const liveItems: AdminMenuItem[] = [
+      { label: 'Match Schedule', onSelect: () => window.open(`/match-schedule/session/${session.id}`, '_blank') },
+      { label: 'Open LiveBoard', onSelect: () => window.open(`/live-board/${session.id}`, '_blank') },
+      ...editItem,
+      backItem,
+    ]
     return (
-      <div className="p-4 max-w-lg lg:max-w-2xl mx-auto space-y-4">
-        <SessionStepper status={session.status} />
+      <div className={page}>
         <LiveSessionView
           sessionId={session.id}
           splitScoring={session.split_match_scoring ?? false}
-          editAction={!isModerator ? <EditSessionDialog session={session} onSaved={() => { refresh(); setDetailsVersion((v) => v + 1) }} /> : null}
+          menuItems={liveItems}
           detailsVersion={detailsVersion}
         />
-        {!isModerator && (
-          <>
-            <Button
-              variant={confirmingFinish ? 'destructive' : 'default'}
-              onClick={handleFinishSession}
-              className="w-full"
-            >
-              {confirmingFinish ? 'Confirm Finish? (tap again)' : 'Finish Session'}
-            </Button>
-            <p className="text-xs text-muted-foreground text-center -mt-2">
-              Commits the night — leaderboards, celebrations, attendance. Cannot be undone. The session stays in your
-              active list until you close it from the Admin page.
-            </p>
-            <Button variant="outline" onClick={unstartSession} className="w-full text-muted-foreground">
-              Back to Schedule
-            </Button>
-          </>
-        )}
-        {/* Last on the page by design: a safety net, not a step. */}
-        <OfflineBackupButton sessionId={session.id} canIncludeLevels={!isModerator} />
+        <div className="space-y-2 px-5 pt-8">
+          {!isModerator && (
+            <>
+              <Button
+                variant={confirmingFinish ? 'destructive' : 'default'}
+                onClick={handleFinishSession}
+                className={bigButton}
+              >
+                {confirmingFinish ? 'Confirm Finish? (tap again)' : 'Finish Session'}
+              </Button>
+              <p className="pb-2 text-center text-cap text-muted-foreground">
+                Commits the night — leaderboards, celebrations, attendance. Cannot be undone. The session stays in your
+                active list until you close it from the Admin page.
+              </p>
+              <Button variant="secondary" onClick={unstartSession} className={bigButton}>
+                Back to Schedule
+              </Button>
+            </>
+          )}
+          {/* Last on the page by design: a safety net, not a step. */}
+          <div className="pt-4">
+            <OfflineBackupButton sessionId={session.id} canIncludeLevels={!isModerator} />
+          </div>
+        </div>
+        {editDialog}
       </div>
     )
   }
 
   if (isModerator) {
     return (
-      <div className="p-6 max-w-lg lg:max-w-2xl mx-auto space-y-4">
-        <BackToAdmin />
-        <SessionStepper status={session.status} />
-        <Card>
-          <CardContent className="pt-4 space-y-1">
-            <SessionSummary
-              name={session.name}
-              date={session.date}
-              time={session.time}
-              duration={session.duration}
-              price={session.price}
-              courtCount={session.court_count ?? null}
-              venue={session.venue}
-              notes={session.session_notes}
-            />
-            <p className="text-sm text-muted-foreground pt-2">Actions are available once the session is Live.</p>
-          </CardContent>
-        </Card>
-        {/* The backup is most useful just before play, so moderators get it from the moment the schedule is locked. */}
-        {session.status === 'schedule_locked' && <OfflineBackupButton sessionId={session.id} canIncludeLevels={false} />}
+      <div className={page}>
+        <SessionHeader
+          name={session.name}
+          date={session.date}
+          menu={<AdminMoreMenu label="More session actions" items={[backItem]} />}
+        >
+          <SessionFacts session={session} />
+        </SessionHeader>
+        <SessionSteps status={session.status} />
+        <div className="space-y-4 px-5 pt-5">
+          <p className="text-body text-muted-foreground">Actions are available once the session is Live.</p>
+          {/* The backup is most useful just before play, so moderators get it from the moment the schedule is locked. */}
+          {session.status === 'schedule_locked' && <OfflineBackupButton sessionId={session.id} canIncludeLevels={false} />}
+        </div>
       </div>
     )
   }
 
+  // Setup shows the full form below, so its menu has no Edit.
+  const setupItems = session.status === 'setup' ? [backItem] : [...editItem, backItem]
+
   return (
-    <div className="p-6 max-w-lg lg:max-w-2xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
-        {session.status === 'setup' ? (
-          <div />
-        ) : (
-          <SessionSummary
-            name={session.name}
-            date={session.date}
-            time={session.time}
-            duration={session.duration}
-            price={session.price}
-            courtCount={session.court_count ?? null}
-            venue={session.venue}
-            notes={session.session_notes}
-          />
+    <div className={page}>
+      <SessionHeader
+        name={session.name}
+        date={session.date}
+        menu={<AdminMoreMenu label="More session actions" items={setupItems} />}
+      >
+        {session.status !== 'setup' && <SessionFacts session={session} />}
+      </SessionHeader>
+
+      <SessionSteps status={session.status} />
+
+      <div className="px-5">
+        {session.status === 'setup' && (
+          <div className="pt-5">
+            <SetupCard
+              sessionId={session.id}
+              initialName={session.name}
+              initialDate={session.date}
+              initialVenue={session.venue ?? null}
+              initialTime={session.time ?? null}
+              initialDuration={session.duration ?? null}
+              initialPrice={session.price ?? null}
+              initialSessionNotes={session.session_notes ?? null}
+              initialRegistrationOpensAt={session.registration_opens_at ?? null}
+              initialCourtCount={session.court_count ?? 2}
+              onConfirm={openRegistration}
+            />
+          </div>
         )}
-        <div className="flex shrink-0 flex-col items-end gap-2">
-          <BackToAdmin />
-          {session.status !== 'setup' && <EditSessionDialog session={session} onSaved={refresh} />}
-        </div>
+
+        {session.status === 'registration_open' && invitation && (
+          <>
+            <SectionHead>Registration</SectionHead>
+            <RegistrationURLCard
+              invitation={invitation}
+              playerCount={playerCount}
+              sessionId={session.id}
+              courtCount={session.court_count ?? 2}
+            />
+            <SectionHead>Players</SectionHead>
+            <RosterPanel sessionId={session.id} />
+            <div className="pt-6">
+              <Button
+                variant={confirmingClose ? 'destructive' : 'default'}
+                onClick={handleCloseRegistration}
+                className={bigButton}
+              >
+                {confirmingClose ? 'Confirm Close?' : 'Close Registration'}
+              </Button>
+            </div>
+          </>
+        )}
+
+        {session.status === 'registration_closed' && (
+          <>
+            <SectionHead>Players</SectionHead>
+            <RosterPanel sessionId={session.id} editable onRosterChange={() => setRosterVersion((v) => v + 1)} />
+            <SectionHead>Schedule</SectionHead>
+            <div className="space-y-3">
+              <SplitScoringSwitch checked={splitScoring} disabled={splitSaving} onChange={handleSplitScoringChange} />
+              <MatchGeneratorPanel sessionId={session.id} sessionStatus={session.status} onLock={lockSchedule} rosterVersion={rosterVersion} courtCount={session.court_count ?? 2} />
+            </div>
+            <div className="pt-6">
+              <Button variant="secondary" onClick={reopenRegistration} className={bigButton}>Reopen Registration</Button>
+            </div>
+          </>
+        )}
+
+        {session.status === 'schedule_locked' && (
+          <>
+            <SectionHead>Schedule</SectionHead>
+            <div className="space-y-3">
+              <SplitScoringSwitch checked={splitScoring} disabled={splitSaving} onChange={handleSplitScoringChange} />
+              <MatchGeneratorPanel sessionId={session.id} sessionStatus={session.status} courtCount={session.court_count ?? 2} />
+            </div>
+            <div className="space-y-2 pt-6">
+              <Button onClick={startSession} className={bigButton}>Start Session</Button>
+              <Button variant="secondary" onClick={() => window.open(`/live-board/${session.id}`, '_blank')} className={bigButton}>Open LiveBoard</Button>
+              <Button variant="secondary" onClick={unlockSchedule} className={bigButton}>Unlock Schedule</Button>
+            </div>
+            <div className="pt-6">
+              <OfflineBackupButton sessionId={session.id} canIncludeLevels />
+            </div>
+          </>
+        )}
       </div>
-
-      <SessionStepper status={session.status} />
-
-      {session.status === 'setup' && (
-        <SetupCard
-          sessionId={session.id}
-          initialName={session.name}
-          initialDate={session.date}
-          initialVenue={session.venue ?? null}
-          initialTime={session.time ?? null}
-          initialDuration={session.duration ?? null}
-          initialPrice={session.price ?? null}
-          initialSessionNotes={session.session_notes ?? null}
-          initialRegistrationOpensAt={session.registration_opens_at ?? null}
-          initialCourtCount={session.court_count ?? 2}
-          onConfirm={openRegistration}
-        />
-      )}
-
-      {session.status === 'registration_open' && invitation && (
-        <div className="space-y-4">
-          <RegistrationURLCard
-            invitation={invitation}
-            playerCount={playerCount}
-            sessionId={session.id}
-            courtCount={session.court_count ?? 2}
-          />
-          <RosterPanel sessionId={session.id} />
-          <Button
-            variant={confirmingClose ? 'destructive' : 'outline'}
-            onClick={handleCloseRegistration}
-            className="w-full"
-          >
-            {confirmingClose ? 'Confirm Close?' : 'Close Registration'}
-          </Button>
-        </div>
-      )}
-
-      {session.status === 'registration_closed' && (
-        <div className="space-y-4">
-          <RosterPanel sessionId={session.id} editable onRosterChange={() => setRosterVersion((v) => v + 1)} />
-          <MatchGeneratorPanel sessionId={session.id} sessionStatus={session.status} onLock={lockSchedule} rosterVersion={rosterVersion} courtCount={session.court_count ?? 2} />
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="split-scoring"
-              checked={splitScoring}
-              onChange={handleSplitScoringChange}
-              disabled={splitSaving}
-              className="h-4 w-4 rounded border-input accent-primary disabled:opacity-50"
-            />
-            <Label htmlFor="split-scoring" className="cursor-pointer">
-              Split match scoring
-            </Label>
-          </div>
-          <Button variant="outline" onClick={reopenRegistration} className="w-full">Reopen Registration</Button>
-        </div>
-      )}
-
-      {session.status === 'schedule_locked' && (
-        <div className="space-y-4">
-          <MatchGeneratorPanel sessionId={session.id} sessionStatus={session.status} courtCount={session.court_count ?? 2} />
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="split-scoring"
-              checked={splitScoring}
-              onChange={handleSplitScoringChange}
-              disabled={splitSaving}
-              className="h-4 w-4 rounded border-input accent-primary disabled:opacity-50"
-            />
-            <Label htmlFor="split-scoring" className="cursor-pointer">
-              Split match scoring
-            </Label>
-          </div>
-          <Button onClick={startSession} className="w-full">Start Session</Button>
-          <Button variant="outline" onClick={() => window.open(`/live-board/${session.id}`, '_blank')} className="w-full">Open LiveBoard</Button>
-          <Button variant="outline" onClick={unlockSchedule} className="w-full">Unlock Schedule</Button>
-          <OfflineBackupButton sessionId={session.id} canIncludeLevels />
-        </div>
-      )}
+      {editDialog}
     </div>
   )
 }

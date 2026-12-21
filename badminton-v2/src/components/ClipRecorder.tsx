@@ -3,11 +3,15 @@ import { Mic, Play, Square, Trash2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { PRESS } from '@/components/ListGroup'
 import { ClipError, processClip } from '@/lib/clipAudio'
 import { clipUrl, type AnnouncerClip } from '@/hooks/useAnnouncerClips'
 
 /** Recording stops on its own after this, in case the admin forgets to tap Stop. */
 const MAX_RECORD_MS = 5000
+
+/** 44 px tap height for every clip button. */
+const BTN = cn('h-11 px-3', PRESS)
 
 type Stage =
   | { kind: 'idle' }
@@ -133,10 +137,10 @@ export function ClipRecorder({
   if (stage.kind === 'recording') {
     return (
       <div className={cn('flex flex-wrap items-center gap-2', className)}>
-        <Button type="button" variant="destructive" size="sm" onClick={() => recorderRef.current?.stop()} aria-label={`Stop recording ${label}`}>
+        <Button type="button" variant="destructive" size="sm" className={BTN} onClick={() => recorderRef.current?.stop()} aria-label={`Stop recording ${label}`}>
           <Square className="size-3.5 fill-current" /> Stop
         </Button>
-        <span className="text-xs font-medium text-destructive tabular-nums" aria-live="polite">
+        <span className="text-small font-medium text-destructive tabular-nums" aria-live="polite">
           Recording… 0:{String(Math.floor(elapsed / 1000)).padStart(2, '0')}
         </span>
       </div>
@@ -144,20 +148,20 @@ export function ClipRecorder({
   }
 
   if (stage.kind === 'processing') {
-    return <p className={cn('text-xs text-muted-foreground', className)}>Processing…</p>
+    return <p className={cn('text-small text-muted-foreground', className)}>Processing…</p>
   }
 
   if (stage.kind === 'preview' || stage.kind === 'saving') {
     const busy = stage.kind === 'saving'
     return (
       <div className={cn('flex flex-wrap items-center gap-2', className)}>
-        <Button type="button" variant="outline" size="sm" onClick={() => void new Audio(stage.url).play()} aria-label={`Play new clip for ${label}`}>
+        <Button type="button" variant="outline" size="sm" className={BTN} onClick={() => void new Audio(stage.url).play()} aria-label={`Play new clip for ${label}`}>
           <Play className="size-3.5" /> Play
         </Button>
-        <Button type="button" size="sm" onClick={() => void save()} disabled={busy}>
+        <Button type="button" size="sm" className={BTN} onClick={() => void save()} disabled={busy}>
           {busy ? 'Saving…' : 'Save'}
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={() => setStage({ kind: 'idle' })} disabled={busy}>
+        <Button type="button" variant="ghost" size="sm" className={BTN} onClick={() => setStage({ kind: 'idle' })} disabled={busy}>
           Redo
         </Button>
       </div>
@@ -167,25 +171,25 @@ export function ClipRecorder({
   return (
     <div className={cn('flex flex-wrap items-center gap-2', className)}>
       {hidden}
-      <Button type="button" variant="outline" size="sm" onClick={() => void startRecording()} aria-label={`Record ${label}`}>
+      <Button type="button" variant="outline" size="sm" className={BTN} onClick={() => void startRecording()} aria-label={`Record ${label}`}>
         <Mic className="size-3.5" /> Record
       </Button>
-      <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()} aria-label={`Upload a clip for ${label}`}>
+      <Button type="button" variant="outline" size="sm" className={BTN} onClick={() => fileRef.current?.click()} aria-label={`Upload a clip for ${label}`}>
         <Upload className="size-3.5" /> Upload
       </Button>
       {clip ? (
         <>
-          <Button type="button" variant="ghost" size="sm" onClick={() => void new Audio(clipUrl(clip)).play()} aria-label={`Play saved clip for ${label}`}>
+          <Button type="button" variant="ghost" size="sm" className={BTN} onClick={() => void new Audio(clipUrl(clip)).play()} aria-label={`Play saved clip for ${label}`}>
             <Play className="size-3.5" /> Play
           </Button>
           {onDelete && (
-            <Button type="button" variant="ghost" size="sm" onClick={() => void remove()} disabled={deleting} aria-label={`Delete recording for ${label}`}>
+            <Button type="button" variant="ghost" size="sm" className={BTN} onClick={() => void remove()} disabled={deleting} aria-label={`Delete recording for ${label}`}>
               <Trash2 className="size-3.5" /> {deleting ? 'Deleting…' : 'Delete'}
             </Button>
           )}
         </>
       ) : (
-        <span className="text-xs text-muted-foreground">No recording</span>
+        <span className="text-small text-muted-foreground">No recording</span>
       )}
     </div>
   )

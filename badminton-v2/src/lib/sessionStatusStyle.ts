@@ -9,7 +9,7 @@ const STATUS_STYLE: Record<string, { text: string }> = {
   registration_open: { text: 'text-primary-ink' },
   registration_closed: { text: 'text-muted-foreground' },
   schedule_locked: { text: 'text-gold-ink' },
-  in_progress: { text: 'text-destructive' },
+  in_progress: { text: 'text-live' },
   complete: { text: 'text-muted-foreground' },
 }
 

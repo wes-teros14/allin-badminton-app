@@ -7,7 +7,8 @@ import { listenLive } from '@/hooks/useLiveChannel'
 import { formatDisplayName } from '@/lib/formatDisplayName'
 import { useActiveSessions } from '@/hooks/useActiveSession'
 import { NoResultsYet } from '@/components/MatchBoard'
-import { RankDisc } from '@/components/RankDisc'
+import { RankedBoard, RowStat } from '@/components/RankedBoard'
+import { assignDenseRanks } from '@/lib/denseRank'
 import { Button } from '@/components/ui/button'
 import { fetchSeasonMatches } from '@/lib/seasonData'
 import { seasonBefore } from '@/lib/season'
@@ -100,18 +101,14 @@ async function fetchSessionLeaderboard(
 
 export function TodayView() {
   const { activeSessions, isLoading: sessionLoading } = useActiveSessions()
-  const [selectedIndex, setSelectedIndex] = useState(0)
+  // Keyed by id, not list position: if the list reloads in a new order, the chosen session stays chosen.
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [entries, setEntries] = useState<LeaderboardEntry[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
 
-  // Clamp selectedIndex when sessions list changes
-  const safeIndex = Math.min(selectedIndex, Math.max(activeSessions.length - 1, 0))
-  const activeSession = activeSessions[safeIndex] ?? null
-
-  useEffect(() => {
-    if (selectedIndex !== safeIndex) setSelectedIndex(safeIndex)
-  }, [safeIndex]) // eslint-disable-line react-hooks/exhaustive-deps
+  // A chosen session that is no longer active falls back to the first one.
+  const activeSession = activeSessions.find((s) => s.sessionId === selectedId) ?? activeSessions[0] ?? null
 
   // The baseline is the season *before* this session's day, so today's games never leak into it and every
   // phone compares against the same numbers, whenever it opened. It cannot move during the session, so it
@@ -171,11 +168,13 @@ export function TodayView() {
     .sort((a, b) => (b.improvement ?? 0) - (a.improvement ?? 0))
     .slice(0, 3)
 
+  const title = <h1 className="text-display font-[650] tracking-[-0.025em] text-foreground">Today</h1>
+
   if (isLoading || sessionLoading) {
     return (
       <div className="max-w-sm sm:max-w-md md:max-w-lg mx-auto px-4 pt-6 space-y-3">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="h-14 bg-muted rounded-xl animate-pulse" />
+          <div key={i} className="h-14 bg-muted rounded-lg animate-pulse" />
         ))}
       </div>
     )
@@ -183,35 +182,34 @@ export function TodayView() {
 
   if (!activeSession) {
     return (
-      <div className="h-screen flex items-center justify-center">
-        <p className="text-muted-foreground text-lg">No active session</p>
+      <div className="max-w-sm sm:max-w-md md:max-w-lg mx-auto px-4 pt-6 space-y-3">
+        {title}
+        <p className="text-body text-muted-foreground">No active session</p>
       </div>
     )
   }
 
+  const ranked = assignDenseRanks(entries, (e) => e.winRate)
+
   return (
     <div className="max-w-sm sm:max-w-md md:max-w-lg mx-auto px-4 pt-6 pb-10 space-y-6">
-      {activeSessions.length > 1 && (
-        <div className="flex flex-wrap gap-x-5 border-b border-border" role="tablist" aria-label="Sessions today">
-          {activeSessions.map((s, i) => (
-            <button
-              key={s.sessionId}
-              role="tab"
-              aria-selected={i === safeIndex}
-              onClick={() => setSelectedIndex(i)}
-              className={`min-h-11 py-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                i === safeIndex
-                  ? 'text-foreground shadow-[inset_0_-2px_0_var(--primary-ink)]'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {s.name}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <h1 className="text-[22px] font-bold tracking-[-0.02em] text-foreground">{activeSession.name}</h1>
+      <div className="space-y-3">
+        {title}
+        {activeSessions.length > 1 ? (
+          <select
+            aria-label="Session"
+            value={activeSession.sessionId}
+            onChange={(e) => setSelectedId(e.target.value)}
+            className="player-select h-11 w-full rounded-lg border border-border bg-card px-3 text-body font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {activeSessions.map((s) => (
+              <option key={s.sessionId} value={s.sessionId}>{s.name}</option>
+            ))}
+          </select>
+        ) : (
+          <p className="text-body font-medium text-muted-foreground">{activeSession.name}</p>
+        )}
+      </div>
 
       {loadError ? (
         <div role="alert" className="space-y-2">
@@ -224,39 +222,35 @@ export function TodayView() {
         <NoResultsYet />
       ) : (
         <>
-          <div className="border-t border-border">
-            {entries.map((entry, i) => (
-              <div
-                key={entry.playerId}
-                className="flex items-center gap-3 border-b border-border py-2.5"
-              >
-                <RankDisc rank={i + 1} />
-                <span className="flex-1 font-medium text-sm truncate">{entry.displayName}</span>
-                <div className="text-right shrink-0">
-                  <p className="text-sm font-bold text-primary-ink tabular-nums">{entry.winRate}%</p>
-                  <p className="text-xs text-muted-foreground">
-                    {entry.wins}W {entry.games - entry.wins}L
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
+          <RankedBoard
+            entries={ranked}
+            tiedNoun="players"
+            keyOf={(entry) => entry.playerId}
+            renderRow={(entry, variant) => (
+              <>
+                <span className={`flex-1 min-w-0 truncate ${variant === 'podium' ? 'text-lead font-semibold' : 'text-body font-medium'}`}>
+                  {entry.displayName}
+                </span>
+                <RowStat winRate={entry.winRate} wins={entry.wins} losses={entry.games - entry.wins} podium={variant === 'podium'} />
+              </>
+            )}
+          />
 
           {mostImproved.length > 0 && (
             <div>
-              <h2 className="mb-1.5 text-[17px] font-bold tracking-[-0.01em]">
+              <h2 className="pb-2 text-small font-semibold text-muted-foreground">
                 Most improved today
               </h2>
               <div className="border-t border-border">
                 {mostImproved.map((entry) => (
                   <div
                     key={entry.playerId}
-                    className="flex items-center gap-3 border-b border-border py-2.5"
+                    className="flex min-h-14 items-center gap-3 border-b border-border px-1 py-2.5"
                   >
-                    <span className="flex-1 font-medium text-sm truncate">{entry.displayName}</span>
+                    <span className="flex-1 min-w-0 truncate text-body font-medium">{entry.displayName}</span>
                     <div className="text-right shrink-0">
-                      <p className="text-sm font-bold text-green-700 dark:text-green-500 tabular-nums">+{entry.improvement}%</p>
-                      <p className="text-xs text-muted-foreground">vs {entry.seasonWinRate}% season</p>
+                      <p className="text-body font-semibold text-success-ink tabular-nums">+{entry.improvement}%</p>
+                      <p className="text-cap text-muted-foreground tabular-nums">vs {entry.seasonWinRate}% season</p>
                     </div>
                   </div>
                 ))}

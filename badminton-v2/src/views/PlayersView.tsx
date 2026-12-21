@@ -1,152 +1,79 @@
-import { useState } from 'react'
-import { Link } from 'react-router'
-import { Card, CardContent } from '@/components/ui/card'
+import { useRef, useState } from 'react'
+import { ChevronDown, ChevronRight, Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
-import { usePlayers } from '@/hooks/usePlayers'
+import { usePlayers, type Player } from '@/hooks/usePlayers'
 import { useAuth } from '@/hooks/useAuth'
 import { useAnnouncerClips, type AnnouncerClip } from '@/hooks/useAnnouncerClips'
 import { ClipRecorder } from '@/components/ClipRecorder'
+import { Avatar } from '@/components/Avatar'
+import { BottomSheet } from '@/components/BottomSheet'
+import { ListGroup, SectionHead } from '@/components/ListGroup'
 
 const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 type StatusFilter = 'all' | 'active' | 'inactive' | 'unrecorded'
 
+/** Same pin as the Settings selects: the native popup follows the theme. */
+const SELECT_CLASS =
+  'h-11 w-full appearance-none rounded-lg border border-input bg-card pl-3 pr-9 text-base text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 [color-scheme:light] dark:[color-scheme:dark]'
+
 function matchesSearch(value: string | null | undefined, query: string) {
   return (value ?? '').toLowerCase().includes(query)
 }
 
-function genderLabel(gender: 'M' | 'F' | null) {
-  if (gender === 'M') return 'Male'
-  if (gender === 'F') return 'Female'
-  return 'Unspecified'
+function displayName(player: Pick<Player, 'nickname' | 'nameSlug'>) {
+  return player.nickname ?? player.nameSlug
 }
 
-function NicknameCell({
-  id,
-  initial,
-  onSave,
-  className,
-}: {
-  id: string
-  initial: string | null
-  onSave: (id: string, val: string | null) => Promise<void>
-  className?: string
-}) {
-  const [value, setValue] = useState(initial ?? '')
-  const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
-  const dirty = value !== (initial ?? '')
-
-  async function handleBlur() {
-    if (!dirty) return
-    setSaving(true)
-    setSaved(false)
-    await onSave(id, value.trim() || null)
-    setSaving(false)
-    setSaved(true)
-    window.setTimeout(() => setSaved(false), 1200)
-  }
-
+/** A native select with a chevron drawn over it. */
+function SelectBox({ className, children, ...props }: React.ComponentProps<'select'>) {
   return (
-    <div className={cn('space-y-1', className)}>
-      <Input
-        type="text"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        onBlur={handleBlur}
-        placeholder="Add nickname"
-        disabled={saving}
-        className="h-8 min-w-0 text-sm"
-      />
-      <p className="min-h-4 text-[11px] text-muted-foreground">
-        {saving ? 'Saving...' : saved ? 'Saved' : dirty ? 'Save on blur' : '\u00A0'}
-      </p>
-    </div>
-  )
-}
-
-function GenderToggle({
-  value,
-  onChange,
-}: {
-  value: 'M' | 'F' | null
-  onChange: (value: 'M' | 'F' | null) => void
-}) {
-  return (
-    <div className="inline-flex rounded-lg border border-input bg-background p-0.5">
-      {([
-        ['M', 'Male'],
-        ['F', 'Female'],
-      ] as const).map(([code, label]) => {
-        const active = value === code
-        return (
-          <button
-            key={code}
-            type="button"
-            onClick={() => onChange(active ? null : code)}
-            className={cn(
-              'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
-              active
-                ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-            )}
-            aria-pressed={active}
-            title={label}
-          >
-            {code}
-          </button>
-        )
-      })}
+    <div className={cn('relative', className)}>
+      <select {...props} className={SELECT_CLASS}>{children}</select>
+      <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
     </div>
   )
 }
 
 /**
- * A labelled two-part switch: "Status  [Active | Inactive]". Replaced a filled pill button whose label
- * flipped between states, which read as an action rather than the current value (2026-11-24).
+ * A square two-part switch, e.g. "Status [Active | Inactive]". Each part is a button with
+ * `aria-pressed`. With `clearable`, pressing the selected part again clears the value (Gender).
  */
-function TwoWaySwitch({
+function TwoPartSwitch<T extends string | boolean>({
   label,
   value,
   options,
-  onToggle,
+  onChange,
+  clearable = false,
   title,
 }: {
   label: string
-  value: boolean
-  /** [label when true, label when false] */
-  options: readonly [string, string]
-  onToggle: () => void
+  value: T | null
+  options: ReadonlyArray<readonly [T, string]>
+  onChange: (value: T | null) => void
+  clearable?: boolean
   title?: string
 }) {
   return (
-    <div className="flex items-center justify-between gap-3" title={title}>
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
-      <div role="group" aria-label={label} className="inline-flex overflow-hidden rounded-lg border border-input">
-        {([true, false] as const).map((option, i) => {
+    <div className="flex min-h-14 items-center justify-between gap-3 px-3.5 py-1.5" title={title}>
+      <span className="text-body font-medium">{label}</span>
+      <div role="group" aria-label={label} className="inline-flex overflow-hidden rounded-md border border-input">
+        {options.map(([option, text], i) => {
           const on = value === option
           return (
             <button
               key={String(option)}
               type="button"
               aria-pressed={on}
-              onClick={() => { if (!on) onToggle() }}
-              className={cn(
-                'min-h-8 px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-                i > 0 && 'border-l border-input',
-                on ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-              )}
+              onClick={() => { if (!on) onChange(option); else if (clearable) onChange(null) }}
+              // Template string, not cn(): tailwind-merge reads text-small as a colour and would drop it.
+              className={`min-h-11 min-w-12 px-3.5 text-small font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
+                i > 0 ? 'border-l border-input' : ''
+              } ${on ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
             >
-              {options[i]}
+              {text}
             </button>
           )
         })}
@@ -155,25 +82,19 @@ function TwoWaySwitch({
   )
 }
 
-function PlayerStatusButton({ isActive, onToggle }: { isActive: boolean; onToggle: () => void }) {
-  return <TwoWaySwitch label="Status" value={isActive} options={['Active', 'Inactive']} onToggle={onToggle} />
-}
+const GENDER_OPTIONS = [['M', 'Male'], ['F', 'Female']] as const
+const STATUS_OPTIONS = [[true, 'Active'], [false, 'Inactive']] as const
+const GUEST_OPTIONS = [[true, 'Yes'], [false, 'No']] as const
 
-/** A guest still plays and shows in session views, but never on an all-time board or award. */
-function GuestButton({ isGuest, onToggle }: { isGuest: boolean; onToggle: () => void }) {
-  return (
-    <TwoWaySwitch
-      label="Guest"
-      value={isGuest}
-      options={['Yes', 'No']}
-      onToggle={onToggle}
-      title="Guests are left off all-time leaderboards and awards"
-    />
-  )
-}
-
-function PlayerCard({
+/**
+ * One player's fields in a bottom sheet. The nickname saves on Enter, on blur, and when the
+ * sheet closes: closing by Escape, backdrop or swipe unmounts the input without a blur
+ * event, so `onOpenChange(false)` flushes the draft (review H4).
+ */
+function PlayerSheet({
   player,
+  open,
+  onOpenChange,
   onSaveNickname,
   onUpdatePlayer,
   onToggleActive,
@@ -181,16 +102,9 @@ function PlayerCard({
   nameCall,
   showPrivate,
 }: {
-  player: {
-    id: string
-    nameSlug: string
-    email: string | null
-    nickname: string | null
-    gender: 'M' | 'F' | null
-    level: number | null
-    isActive: boolean
-    isGuest: boolean
-  }
+  player: Player
+  open: boolean
+  onOpenChange: (open: boolean) => void
   onSaveNickname: (id: string, nickname: string | null) => Promise<void>
   onUpdatePlayer: (id: string, updates: { gender?: 'M' | 'F' | null; level?: number | null }) => Promise<void>
   onToggleActive: (id: string, isActive: boolean) => Promise<void>
@@ -200,76 +114,154 @@ function PlayerCard({
   /** Email and level are admin only (migration 101); moderators don't receive them. */
   showPrivate: boolean
 }) {
+  const [draft, setDraft] = useState(player.nickname ?? '')
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved'>('idle')
+  /** The last value sent, so Enter, blur and close never save the same text twice. */
+  const savedRef = useRef<string | null>(player.nickname)
+  const nextValue = draft.trim() || null
+  const dirty = nextValue !== savedRef.current
+
+  async function commitNickname() {
+    if (nextValue === savedRef.current) return
+    savedRef.current = nextValue
+    setStatus('saving')
+    await onSaveNickname(player.id, nextValue)
+    setStatus('saved')
+  }
+
+  function handleOpenChange(next: boolean) {
+    if (!next) void commitNickname()
+    onOpenChange(next)
+  }
+
+  const nicknameId = `nickname-${player.id}`
+
   return (
-    <Card
-      className={cn(
-        'md:hidden',
-        player.isActive ? 'border-border bg-card' : 'border-border bg-muted/20'
-      )}
+    <BottomSheet
+      open={open}
+      onOpenChange={handleOpenChange}
+      title={displayName(player)}
+      description={
+        <>
+          {player.nameSlug}
+          {showPrivate && <> · {player.email ?? 'No email'}</>}
+        </>
+      }
     >
-      <CardContent className="space-y-4 p-4">
-        <div className="min-w-0 space-y-1">
-          <p className="truncate text-sm font-semibold text-foreground">{player.nameSlug}</p>
-          {showPrivate && <p className="truncate text-sm text-muted-foreground">{player.email ?? 'No email'}</p>}
-        </div>
-
-        <NicknameCell
-          id={player.id}
-          initial={player.nickname}
-          onSave={onSaveNickname}
-        />
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1">
-            <p className="text-xs font-medium text-muted-foreground">
-              Gender
-            </p>
-            <GenderToggle
-              value={player.gender}
-              onChange={(gender) => onUpdatePlayer(player.id, { gender })}
-            />
-            <p className="text-xs text-muted-foreground">{genderLabel(player.gender)}</p>
-          </div>
-
-          {showPrivate && <label className="space-y-1">
-            <span className="text-xs font-medium text-muted-foreground">
-              Level
-            </span>
-            <select
-              value={player.level ?? ''}
-              onChange={(e) => onUpdatePlayer(player.id, { level: e.target.value ? +e.target.value : null })}
-              className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <option value="">Not set</option>
-              {LEVELS.map((level) => (
-                <option key={level} value={level}>
-                  {level}
-                </option>
-              ))}
-            </select>
-            <p className="text-xs text-muted-foreground">1 = Beginner, 10 = Advanced</p>
-          </label>}
-        </div>
-
-        <div className="space-y-2 border-t border-border pt-3">
-          <PlayerStatusButton
-            isActive={player.isActive}
-            onToggle={() => onToggleActive(player.id, !player.isActive)}
+      <div className="space-y-4 pb-1">
+        <div className="space-y-1.5">
+          <Label htmlFor={nicknameId}>Nickname</Label>
+          <Input
+            id={nicknameId}
+            type="text"
+            value={draft}
+            onChange={(e) => { setDraft(e.target.value); setStatus('idle') }}
+            onBlur={() => void commitNickname()}
+            onKeyDown={(e) => {
+              // Do not save while an IME is still composing a word.
+              if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); void commitNickname() }
+            }}
+            placeholder="Add nickname"
+            enterKeyHint="done"
+            className="h-11 text-base"
           />
-          <GuestButton
-            isGuest={player.isGuest}
-            onToggle={() => onToggleGuest(player.id, !player.isGuest)}
-          />
+          <p className="min-h-4 text-cap text-muted-foreground" aria-live="polite">
+            {status === 'saving' ? 'Saving…' : status === 'saved' && !dirty ? 'Saved' : dirty ? 'Press Enter or close to save' : '\u00A0'}
+          </p>
         </div>
+
+        <ListGroup>
+          <TwoPartSwitch
+            label="Gender"
+            value={player.gender}
+            options={GENDER_OPTIONS}
+            clearable
+            onChange={(gender) => onUpdatePlayer(player.id, { gender })}
+          />
+          {showPrivate && (
+            <div className="flex min-h-14 items-center justify-between gap-3 px-3.5 py-1.5">
+              <label htmlFor={`level-${player.id}`} className="text-body font-medium">
+                Level
+                <span className="block text-cap font-normal text-muted-foreground">1 = Beginner, 10 = Advanced</span>
+              </label>
+              <SelectBox
+                id={`level-${player.id}`}
+                className="w-32"
+                value={player.level ?? ''}
+                onChange={(e) => onUpdatePlayer(player.id, { level: e.target.value ? +e.target.value : null })}
+              >
+                <option value="" className="bg-background text-foreground">Not set</option>
+                {LEVELS.map((level) => (
+                  <option key={level} value={level} className="bg-background text-foreground">{level}</option>
+                ))}
+              </SelectBox>
+            </div>
+          )}
+          <TwoPartSwitch
+            label="Status"
+            value={player.isActive}
+            options={STATUS_OPTIONS}
+            onChange={(v) => { if (v !== null) void onToggleActive(player.id, v) }}
+          />
+          {/* A guest still plays and shows in session views, but never on an all-time board or award. */}
+          <TwoPartSwitch
+            label="Guest"
+            value={player.isGuest}
+            options={GUEST_OPTIONS}
+            title="Guests are left off all-time leaderboards and awards"
+            onChange={(v) => { if (v !== null) void onToggleGuest(player.id, v) }}
+          />
+        </ListGroup>
 
         {nameCall && (
-          <div className="space-y-1">
-            <p className="text-xs font-medium text-muted-foreground">Name call</p>
+          <div>
+            <SectionHead as="h3" className="pt-0">Name call</SectionHead>
             {nameCall}
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </BottomSheet>
+  )
+}
+
+function PlayerRow({ player, clipState, onOpen }: {
+  player: Player
+  /** Admin only: whether the announcer has this player's name. */
+  clipState?: 'recorded' | 'missing'
+  onOpen: () => void
+}) {
+  const status = !player.isActive
+    ? { text: 'Inactive', className: 'font-semibold text-muted-foreground' }
+    : player.isGuest
+      ? { text: 'Guest', className: 'font-semibold text-gold-ink' }
+      : { text: 'Active', className: 'font-medium text-muted-foreground' }
+  const second = player.email ?? (player.nickname ? player.nameSlug : null)
+
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex min-h-16 w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      >
+        <Avatar url={null} name={displayName(player)} size={36} className={player.isActive ? '' : 'opacity-60'} />
+        <span className="min-w-0 flex-1">
+          <span className={`block truncate text-body font-semibold ${player.isActive ? '' : 'text-muted-foreground'}`}>
+            {displayName(player)}
+          </span>
+          {second && <span className="block truncate text-small text-muted-foreground">{second}</span>}
+        </span>
+        <span className="shrink-0 text-right">
+          <span className={`block text-small ${status.className}`}>{status.text}</span>
+          {clipState && (
+            <span className="block text-cap text-muted-foreground">
+              {clipState === 'recorded' ? 'Name call recorded' : 'No name call'}
+            </span>
+          )}
+        </span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </button>
+    </li>
   )
 }
 
@@ -279,11 +271,12 @@ export function PlayersView() {
   const isAdmin = role === 'admin'
   const { clips, save: saveClip, remove: removeClip, loadError: clipsError } = useAnnouncerClips()
   const unrecordedCount = players.filter((player) => player.isActive && !clips.has(player.id)).length
+  const showClips = isAdmin && !clipsError
 
-  const nameCall = (player: { id: string; nickname: string | null; nameSlug: string }, clip: AnnouncerClip | undefined) =>
-    isAdmin && !clipsError ? (
+  const nameCall = (player: Player, clip: AnnouncerClip | undefined) =>
+    showClips ? (
       <ClipRecorder
-        label={player.nickname ?? player.nameSlug}
+        label={displayName(player)}
         clip={clip}
         onSave={(wav) => saveClip(player.id, wav)}
         onDelete={() => removeClip(player.id)}
@@ -291,14 +284,25 @@ export function PlayersView() {
     ) : undefined
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [searchQuery, setSearchQuery] = useState('')
+  /** The sheet keeps its player while it slides closed; `sheetOpen` drives the animation. */
+  const [sheetId, setSheetId] = useState<string | null>(null)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  /** Bumped on every open, so the sheet's nickname draft starts from the saved value. */
+  const [openCount, setOpenCount] = useState(0)
 
   async function saveNickname(id: string, nickname: string | null) {
     await updatePlayer(id, { nickname })
   }
 
+  function openPlayer(id: string) {
+    setSheetId(id)
+    setOpenCount((n) => n + 1)
+    setSheetOpen(true)
+  }
+
   const activeCount = players.filter((player) => player.isActive).length
-  const inactiveCount = players.length - activeCount
   const normalizedQuery = searchQuery.trim().toLowerCase()
+  const sheetPlayer = sheetId ? players.find((p) => p.id === sheetId) : undefined
 
   const visiblePlayers = [...players]
     .filter((player) => {
@@ -324,196 +328,99 @@ export function PlayersView() {
     })
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-4 md:p-6">
-      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-        <div className="space-y-2">
-          <h1 className="text-2xl font-semibold text-foreground">Players</h1>
-          <p className="text-sm text-muted-foreground">
-            <span className="font-semibold text-foreground tabular-nums">{activeCount}</span> active ·{' '}
-            <span className="tabular-nums">{inactiveCount}</span> inactive. Manage player details, skill levels, and roster status.
-          </p>
+    <div className="mx-auto max-w-2xl px-4 pt-6 pb-8">
+      <div className="flex items-baseline justify-between gap-3">
+        <h1 className="text-display font-[650] tracking-[-0.025em]">Players</h1>
+        {!isLoading && <span className="text-small tabular-nums text-muted-foreground">{activeCount} active</span>}
+      </div>
+
+      <div className="mt-4 grid grid-cols-[1fr_auto] gap-2">
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search"
+            aria-label="Search by name, nickname, or email"
+            className="h-11 bg-card pl-9 text-base"
+          />
         </div>
-
-        <Link
-          to="/admin"
-          className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+        <SelectBox
+          aria-label="Filter players"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+          className="w-[8.5rem]"
         >
-          Back to Admin
-        </Link>
+          <option value="all" className="bg-background text-foreground">All</option>
+          <option value="active" className="bg-background text-foreground">Active</option>
+          <option value="inactive" className="bg-background text-foreground">Inactive</option>
+          {showClips && (
+            <option value="unrecorded" className="bg-background text-foreground">No name recording ({unrecordedCount})</option>
+          )}
+        </SelectBox>
       </div>
 
-      <div className="space-y-4">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-            <div className="flex flex-wrap gap-x-5 border-b border-border" role="tablist" aria-label="Filter players">
-              {([
-                ['all', 'All'],
-                ['active', 'Active'],
-                ['inactive', 'Inactive'],
-                ...(isAdmin && !clipsError ? [['unrecorded', `No name recording (${unrecordedCount})`] as const] : []),
-              ] as const).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="tab"
-                  aria-selected={statusFilter === value}
-                  onClick={() => setStatusFilter(value)}
-                  className={cn(
-                    'min-h-11 py-3 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    statusFilter === value
-                      ? 'text-foreground shadow-[inset_0_-2px_0_var(--primary-ink)]'
-                      : 'text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+      {isAdmin && clipsError && (
+        <p role="alert" className="mt-3 text-small text-destructive">
+          Couldn’t load name recordings: {clipsError}
+        </p>
+      )}
 
-            <Input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by name, nickname, or email"
-              className="w-full lg:max-w-sm"
-            />
-          </div>
-
-          {isAdmin && clipsError && (
-            <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-              Couldn’t load name recordings: {clipsError}
+      <div className="mt-4">
+        {isLoading ? (
+          <ListGroup>
+            {Array.from({ length: 5 }).map((_, index) => (
+              <div key={index} className="flex items-center gap-3 px-3.5 py-3">
+                <div className="size-9 animate-pulse rounded-full bg-muted" />
+                <div className="h-4 flex-1 animate-pulse rounded-md bg-muted" />
+              </div>
+            ))}
+          </ListGroup>
+        ) : players.length === 0 ? (
+          <ListGroup>
+            <p className="px-3.5 py-4 text-body text-muted-foreground">
+              <span className="block font-semibold text-foreground">No players yet.</span>
+              Players show here when they sign in for the first time.
             </p>
-          )}
-
-          {isLoading ? (
-            <div className="space-y-2">
-              {Array.from({ length: 5 }).map((_, index) => (
-                <div key={index} className="h-20 animate-pulse rounded-xl bg-muted" />
+          </ListGroup>
+        ) : visiblePlayers.length === 0 ? (
+          <ListGroup>
+            <p className="px-3.5 py-4 text-body text-muted-foreground">
+              <span className="block font-semibold text-foreground">No matching players.</span>
+              Try a different search or filter.
+            </p>
+          </ListGroup>
+        ) : (
+          <ListGroup>
+            <ul className="divide-y divide-border">
+              {visiblePlayers.map((player) => (
+                <PlayerRow
+                  key={player.id}
+                  player={player}
+                  clipState={showClips ? (clips.has(player.id) ? 'recorded' : 'missing') : undefined}
+                  onOpen={() => openPlayer(player.id)}
+                />
               ))}
-            </div>
-          ) : players.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border bg-muted/20 px-4 py-10 text-center">
-              <p className="text-sm font-medium text-foreground">No players yet.</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Players will appear here once profiles are created.
-              </p>
-            </div>
-          ) : visiblePlayers.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border bg-muted/20 px-4 py-10 text-center">
-              <p className="text-sm font-medium text-foreground">No matching players.</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Try a different search or status filter.
-              </p>
-            </div>
-          ) : (
-            <>
-              <div className="space-y-3">
-                {visiblePlayers.map((player) => (
-                  <PlayerCard
-                    key={player.id}
-                    player={player}
-                    onSaveNickname={saveNickname}
-                    onUpdatePlayer={updatePlayer}
-                    onToggleActive={setActive}
-                    onToggleGuest={setGuest}
-                    nameCall={nameCall(player, clips.get(player.id))}
-                    showPrivate={isAdmin}
-                  />
-                ))}
-              </div>
-
-              <div className="hidden md:block">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-[14%]">Player</TableHead>
-                      {isAdmin && <TableHead className="w-[16%]">Email</TableHead>}
-                      <TableHead className="w-[16%]">Nickname</TableHead>
-                      <TableHead className="w-[12%]">Gender</TableHead>
-                      {isAdmin && <TableHead className="w-[10%]">
-                        <div className="flex flex-col">
-                          <span>Level</span>
-                          <span className="text-xs font-normal text-muted-foreground">
-                            1 = Beginner, 10 = Advanced
-                          </span>
-                        </div>
-                      </TableHead>}
-                      <TableHead className="w-[12%]">Status</TableHead>
-                      {isAdmin && !clipsError && <TableHead className="w-[20%]">Name call</TableHead>}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {visiblePlayers.map((player) => (
-                      <TableRow
-                        key={player.id}
-                        className={cn(
-                          player.isActive ? 'bg-card' : 'bg-muted/20',
-                          'align-top'
-                        )}
-                      >
-                        <TableCell className="py-3">
-                          <p className="max-w-[180px] truncate font-medium text-foreground">
-                            {player.nameSlug}
-                          </p>
-                        </TableCell>
-                        {isAdmin && <TableCell className="max-w-[220px] py-3 text-muted-foreground">
-                          <span className="block truncate">{player.email ?? 'No email'}</span>
-                        </TableCell>}
-                        <TableCell className="py-3">
-                          <NicknameCell
-                            id={player.id}
-                            initial={player.nickname}
-                            onSave={saveNickname}
-                            className="max-w-[220px]"
-                          />
-                        </TableCell>
-                        <TableCell className="py-3">
-                          <div className="space-y-1">
-                            <GenderToggle
-                              value={player.gender}
-                              onChange={(gender) => updatePlayer(player.id, { gender })}
-                            />
-                            <p className="text-xs text-muted-foreground">
-                              {genderLabel(player.gender)}
-                            </p>
-                          </div>
-                        </TableCell>
-                        {isAdmin && <TableCell className="py-3">
-                          <select
-                            value={player.level ?? ''}
-                            onChange={(e) => updatePlayer(player.id, { level: e.target.value ? +e.target.value : null })}
-                            className="h-8 w-24 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-                          >
-                            <option value="">Not set</option>
-                            {LEVELS.map((level) => (
-                              <option key={level} value={level}>
-                                {level}
-                              </option>
-                            ))}
-                          </select>
-                        </TableCell>}
-                        <TableCell className="py-3">
-                          <div className="space-y-2">
-                            <PlayerStatusButton
-                              isActive={player.isActive}
-                              onToggle={() => setActive(player.id, !player.isActive)}
-                            />
-                            <GuestButton
-                              isGuest={player.isGuest}
-                              onToggle={() => setGuest(player.id, !player.isGuest)}
-                            />
-                          </div>
-                        </TableCell>
-                        {isAdmin && !clipsError && (
-                          <TableCell className="py-3">{nameCall(player, clips.get(player.id))}</TableCell>
-                        )}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </>
-          )}
+            </ul>
+          </ListGroup>
+        )}
       </div>
+
+      {sheetPlayer && (
+        <PlayerSheet
+          key={`${sheetPlayer.id}-${openCount}`}
+          player={sheetPlayer}
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+          onSaveNickname={saveNickname}
+          onUpdatePlayer={updatePlayer}
+          onToggleActive={setActive}
+          onToggleGuest={setGuest}
+          nameCall={nameCall(sheetPlayer, clips.get(sheetPlayer.id))}
+          showPrivate={isAdmin}
+        />
+      )}
     </div>
   )
 }

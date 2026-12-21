@@ -1,57 +1,86 @@
-import { Avatar } from '@/components/Avatar'
+import { RefreshCw } from 'lucide-react'
+import { DateTile } from '@/components/DateTile'
+import { SessionMeta } from '@/components/SessionMeta'
 
 interface Props {
-  nameSlug: string
-  avatarUrl?: string | null
   sessionName: string
   sessionDate: string
   sessionVenue: string | null
   sessionTime: string | null
   sessionDuration?: string | null
-  gameCount: number
-  sessionId?: string | null
+  price?: number | null
+  courtCount?: number | null
+  /** The session is in play: the date tile turns purple and price and courts drop out (owner rule). */
+  live?: boolean
+  /** Live-update state. The header says so when it is not connected, beside the refresh button. */
+  connection?: 'connected' | 'reconnecting' | 'disconnected'
+  onRefresh?: () => void
 }
 
 /**
- * The session is the headline, the player is the eyebrow.
- *
- * The previous layout gave the 24px slot to the player's own name — the one
- * fact they already know — and pushed the session identity into the small
- * type. It also separated its two secondary lines by `opacity-80` vs
- * `opacity-70` alone, which is not enough to read as a hierarchy, and ran
- * date · time · duration · venue together until a real venue name wrapped
- * raggedly at 375px.
- *
- * When and where are now two lines told apart by size and weight, not only by
- * opacity. Nothing lighter than 75% white is used: `--primary` is #6F3E87 in
- * both themes, so one measurement covers light and dark — white at 0.75 is
- * 5.16:1, at 0.70 it is 4.66:1, and by 0.65 it fails AA at 4.29:1.
+ * Session page header: small date tile, the session name, and its facts on one muted line. Redesign
+ * 2026-12-21: the full-width purple slab went, because it pushed the courts below the fold. The facts use
+ * the same SessionMeta line as the Sessions list, so both screens show a session the same way.
  */
-export function PlayerScheduleHeader({ nameSlug, avatarUrl, sessionName, sessionDate, sessionVenue, sessionTime, sessionDuration, gameCount }: Props) {
-  const formattedDate = sessionDate
-    ? new Date(sessionDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).replace(/^(\w{3})/, '$1.')
-    : ''
-  // Joined rather than conditionally rendered: every part is nullable, and a
-  // separator only belongs between two parts that both exist.
-  const whenLine = [formattedDate, sessionTime, sessionDuration ? `${sessionDuration} hrs` : null, `${gameCount} ${gameCount === 1 ? 'game' : 'games'}`]
-    .filter(Boolean)
-    .join(' · ')
-
+export function PlayerScheduleHeader({
+  sessionName,
+  sessionDate,
+  sessionVenue,
+  sessionTime,
+  sessionDuration,
+  price,
+  courtCount,
+  live = false,
+  connection = 'connected',
+  onRefresh,
+}: Props) {
   return (
-    <div className="bg-primary text-primary-foreground px-4 py-5">
-      {/* `Avatar` rather than a plain initial disc: it already falls back to a
-          hue derived from the name, so two players without a photo do not both
-          render as the same blank circle. 20px is the smallest size at which a
-          real photo is still recognisable next to 12px text. */}
-      <div className="mb-1.5 flex items-center gap-1.5">
-        <Avatar url={avatarUrl ?? null} name={nameSlug} size={20} />
-        <span className="text-xs font-semibold opacity-90">{nameSlug}</span>
+    <div className="border-b border-border">
+      <div className="mx-auto flex max-w-sm items-center gap-3.5 px-5 py-4 sm:max-w-md md:max-w-lg">
+        <DateTile date={sessionDate} live={live} size="sm" />
+        <div className="min-w-0 flex-1">
+          <h1 className="text-title font-[650] leading-tight tracking-[-0.02em]">{sessionName}</h1>
+          <SessionMeta
+            className="mt-1"
+            time={sessionTime}
+            duration={sessionDuration}
+            price={price}
+            courtCount={courtCount}
+            venue={sessionVenue}
+            hideCost={live}
+          />
+        </div>
+        {connection !== 'connected' && (
+          <span className={`shrink-0 text-cap font-semibold ${connection === 'reconnecting' ? 'text-gold-ink' : 'text-muted-foreground'}`}>
+            {connection === 'reconnecting' ? 'Reconnecting…' : 'Offline'}
+          </span>
+        )}
+        {onRefresh && (
+          <button
+            type="button"
+            onClick={onRefresh}
+            aria-label="Refresh"
+            className="-mr-2.5 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted-foreground transition-[background-color,color,transform] duration-150 ease-out-quint hover:bg-muted hover:text-foreground active:scale-[0.97] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <RefreshCw className="h-5 w-5" aria-hidden="true" />
+          </button>
+        )}
       </div>
+    </div>
+  )
+}
 
-      <p className="text-[23px] font-bold leading-[1.2] tracking-[-0.02em]">{sessionName}</p>
-
-      {whenLine && <p className="mt-2 text-[13.5px] font-medium opacity-90">{whenLine}</p>}
-      {sessionVenue && <p className="mt-0.5 text-[12.5px] opacity-75">{sessionVenue}</p>}
+/** Same shape as the header while the schedule loads, so the page does not jump. */
+export function PlayerScheduleHeaderSkeleton() {
+  return (
+    <div className="border-b border-border" aria-hidden="true">
+      <div className="mx-auto flex max-w-sm items-center gap-3.5 px-5 py-4 sm:max-w-md md:max-w-lg">
+        <div className="h-[52px] w-10 shrink-0 rounded-md bg-muted animate-pulse" />
+        <div className="flex-1 space-y-2">
+          <div className="h-5 w-2/3 rounded bg-muted animate-pulse" />
+          <div className="h-3.5 w-1/2 rounded bg-muted animate-pulse" />
+        </div>
+      </div>
     </div>
   )
 }

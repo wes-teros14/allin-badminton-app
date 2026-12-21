@@ -1,29 +1,37 @@
-import { useTheme } from '@/contexts/ThemeContext'
+import { useTheme, type Theme } from '@/contexts/ThemeContext'
+
+const OPTIONS: ReadonlyArray<{ value: Theme; label: string }> = [
+  { value: 'dark', label: 'Dark' },
+  { value: 'light', label: 'Light' },
+]
 
 /**
- * One object in two states, not two icons crossfading: `.theme-orb` in
- * `index.css` grows the crescent into a full disc and throws eight rays out of
- * the same element, so nothing pops in or out mid-transition.
- *
- * The orb shows the theme you are *in*, so the action lives in `aria-label`
- * rather than the icon. `currentColor` is deliberate — dropped onto the purple
- * nav bar this has to inherit white, not `--foreground`.
+ * The theme choice on My Profile: "Dark | Light", a square two-part switch (the rule for every two-option choice,
+ * same look as SeasonSwitcher). Each part is a button with `aria-pressed`. The buttons look 28 px tall but keep a
+ * 44 px hit area.
  */
 export function ThemeToggle() {
-  const { theme, toggleTheme } = useTheme()
-  const isDark = theme === 'dark'
+  const { theme, setTheme } = useTheme()
 
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={isDark}
-      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      onClick={toggleTheme}
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-    >
-      <span className="theme-orb" aria-hidden="true" />
-    </button>
+    <div role="group" aria-label="Theme" className="inline-flex shrink-0 overflow-hidden rounded-md border border-border">
+      {OPTIONS.map(({ value, label }, i) => {
+        const isOn = theme === value
+        return (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={isOn}
+            onClick={() => setTheme(value)}
+            className={`relative whitespace-nowrap px-3 py-1.5 text-small font-semibold transition-colors after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
+              i > 0 ? 'border-l border-border' : ''
+            } ${isOn ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            {label}
+          </button>
+        )
+      })}
+    </div>
   )
 }
 

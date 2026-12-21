@@ -1,8 +1,8 @@
 import { useRef, useState, useEffect } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
+import { ChevronDown, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { supabase } from '@/lib/supabase'
 import { RECEIPTS_BUCKET } from '@/lib/receipts'
 import { useSessionList } from '@/hooks/useSessionList'
@@ -10,22 +10,41 @@ import type { Session } from '@/hooks/useSession'
 import { compareSessionsByScheduledDate } from '@/views/MySessionsView'
 import { sessionStatusStyle } from '@/lib/sessionStatusStyle'
 import { ShareSessionDialog } from '@/components/ShareSessionDialog'
+import { DateTile } from '@/components/DateTile'
+import { SessionMeta } from '@/components/SessionMeta'
+import { AdminMoreMenu, type AdminMenuItem } from '@/components/AdminMoreMenu'
+import { EditSessionDialog } from '@/components/EditSessionDialog'
+import { useAuth } from '@/hooks/useAuth'
 
+// Sentence case, as on the player Sessions list. "Live" matches the live date tile and the player screens.
 const STATUS_LABELS: Record<string, string> = {
   setup: 'Setup',
-  registration_open: 'Registration Open',
-  registration_closed: 'Registration Closed',
-  schedule_locked: 'Schedule Locked',
-  in_progress: 'Playing',
+  registration_open: 'Registration open',
+  registration_closed: 'Registration closed',
+  schedule_locked: 'Schedule locked',
+  in_progress: 'Live',
   complete: 'Finished',
 }
 
-function SessionCard({ session, onClose, onDelete }: { session: Session; onClose: () => void; onDelete: () => void }) {
-  const navigate = useNavigate()
+function statusLabel(session: Session) {
+  const label = STATUS_LABELS[session.status] ?? session.status
+  return session.status === 'complete' && session.closed_at == null ? `${label} · not closed` : label
+}
+
+function SessionRow({
+  session, canEdit, onClose, onDelete, onSaved,
+}: {
+  session: Session
+  canEdit: boolean
+  onClose: () => void
+  onDelete: () => void
+  onSaved: () => void
+}) {
   const [closing, setClosing] = useState(false)
   const [confirmClose, setConfirmClose] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
   const deleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -47,8 +66,8 @@ function SessionCard({ session, onClose, onDelete }: { session: Session; onClose
     setClosing(false)
   }
 
-  function handleCloseClick(e: React.MouseEvent) {
-    e.stopPropagation()
+  // Two taps, in the menu: the first changes the item to "Confirm close?" and keeps the menu open.
+  function handleCloseClick() {
     if (!confirmClose) {
       setConfirmClose(true)
       closeTimerRef.current = setTimeout(() => setConfirmClose(false), 5000)
@@ -59,8 +78,7 @@ function SessionCard({ session, onClose, onDelete }: { session: Session; onClose
     }
   }
 
-  function handleDeleteClick(e: React.MouseEvent) {
-    e.stopPropagation()
+  function handleDeleteClick() {
     if (!confirmDelete) {
       setConfirmDelete(true)
       deleteTimerRef.current = setTimeout(() => setConfirmDelete(false), 3000)
@@ -69,6 +87,15 @@ function SessionCard({ session, onClose, onDelete }: { session: Session; onClose
       setConfirmDelete(false)
       handleDelete()
     }
+  }
+
+  // A closed menu forgets a half-done confirm, so the next open starts from the plain labels.
+  function handleMenuOpenChange(open: boolean) {
+    if (open) return
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
+    if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current)
+    setConfirmClose(false)
+    setConfirmDelete(false)
   }
 
   async function handleDelete() {
@@ -101,61 +128,62 @@ function SessionCard({ session, onClose, onDelete }: { session: Session; onClose
     setDeleting(false)
   }
 
+  const live = session.status === 'in_progress'
+  const items: AdminMenuItem[] = []
+  if (session.status === 'complete' && session.closed_at == null) {
+    items.push({
+      label: confirmClose ? 'Confirm close?' : 'Close',
+      onSelect: handleCloseClick,
+      keepOpen: !confirmClose,
+      disabled: closing,
+    })
+  }
+  if (canEdit) items.push({ label: 'Edit', onSelect: () => setEditOpen(true) })
+  items.push({
+    label: confirmDelete ? 'Confirm delete?' : 'Delete',
+    onSelect: handleDeleteClick,
+    keepOpen: !confirmDelete,
+    destructive: true,
+    disabled: deleting,
+  })
+
   return (
-    <Card
-      className="cursor-pointer hover:bg-muted/40 transition-colors"
-      onClick={() => navigate(`/session/${session.id}`)}
-    >
-      <CardContent className="pt-4 pb-4 flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <p className="font-semibold truncate">{session.name}</p>
-          <p className="text-sm text-muted-foreground">
-            {new Date(session.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).replace(/^(\w{3})/, '$1.')}
-            {session.time && <span> · {session.time}</span>}
-            {session.duration && <span> · {session.duration} hrs</span>}
-          </p>
-          {session.venue && (
-            <p className="text-sm text-muted-foreground truncate">{session.venue}</p>
-          )}
-          {(session.price != null || session.session_notes) && (
-            <p className="text-xs text-muted-foreground mt-0.5 truncate">
-              {session.price != null && <span>₱{session.price}</span>}
-              {session.price != null && session.session_notes && <span> · </span>}
-              {session.session_notes && <span>{session.session_notes}</span>}
-            </p>
-          )}
-          <span
-            className={`mt-1 inline-block whitespace-nowrap text-xs font-semibold ${sessionStatusStyle(session.status).text}`}
-          >
-            {STATUS_LABELS[session.status] ?? session.status}
+    <li className="flex items-center gap-2 border-b border-border pr-3">
+      <Link
+        to={`/session/${session.id}`}
+        className="flex min-w-0 flex-1 items-center gap-3.5 py-3.5 pl-5 outline-none transition-colors hover:bg-muted/40 focus-visible:bg-muted/40"
+      >
+        <DateTile date={session.date} live={live} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-body font-semibold leading-snug">{session.name}</span>
+          <span className={`mt-0.5 block text-small font-semibold ${sessionStatusStyle(session.status).text}`}>
+            {statusLabel(session)}
           </span>
-        </div>
-        <div className="flex gap-2 shrink-0">
-          {/* Only once the games exist and before play starts: earlier there is
-              no "first on court", later those games are already over. */}
-          {session.status === 'schedule_locked' && <ShareSessionDialog session={session} />}
-          {session.status === 'complete' && session.closed_at == null && (
-            <Button variant={confirmClose ? 'destructive' : 'outline'} size="sm" disabled={closing} onClick={handleCloseClick}>
-              {confirmClose ? 'Confirm?' : 'Close'}
-            </Button>
-          )}
-          <Button
-            variant={confirmDelete ? 'destructive' : 'ghost'}
-            size="sm"
-            disabled={deleting}
-            onClick={handleDeleteClick}
-          >
-            {confirmDelete ? 'Confirm?' : 'Delete'}
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+          <SessionMeta
+            time={session.time}
+            duration={session.duration}
+            price={session.price}
+            venue={session.venue}
+            hideCost={live}
+            className="mt-0.5"
+          />
+        </span>
+      </Link>
+      {/* Only once the games exist and before play starts: earlier there is
+          no "first on court", later those games are already over. */}
+      {session.status === 'schedule_locked' && <ShareSessionDialog session={session} />}
+      <AdminMoreMenu label={`More actions for ${session.name}`} items={items} onOpenChange={handleMenuOpenChange} />
+      {canEdit && <EditSessionDialog session={session} onSaved={onSaved} open={editOpen} onOpenChange={setEditOpen} />}
+    </li>
   )
 }
 
 export function AdminView() {
   const navigate = useNavigate()
   const { sessions, isLoading, refresh } = useSessionList()
+  const { role } = useAuth()
+  // Moderators cannot edit session details on the session page either.
+  const canEdit = role === 'admin'
   const [showPast, setShowPast] = useState(false)
   const [creating, setCreating] = useState(false)
 
@@ -185,42 +213,62 @@ export function AdminView() {
     .filter((s) => s.closed_at != null)
     .sort((a, b) => b.date.localeCompare(a.date))
 
+  const row = (s: Session) => (
+    <SessionRow key={s.id} session={s} canEdit={canEdit} onClose={refresh} onDelete={refresh} onSaved={refresh} />
+  )
+
   return (
-    <div className="p-6 max-w-lg mx-auto space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-primary">Admin</h1>
-        <Button onClick={handleCreateSession} disabled={creating} size="sm">
-          {creating ? 'Creating…' : 'Create Session'}
+    <div className="mx-auto max-w-lg pb-8">
+      <div className="flex items-center gap-3 px-5 pb-3 pt-6">
+        <h1 className="text-display font-[650] leading-tight tracking-[-0.025em] text-foreground">Admin</h1>
+        <Button
+          onClick={handleCreateSession}
+          disabled={creating}
+          className="ml-auto h-11 gap-1.5 px-3.5 text-body font-semibold transition-transform duration-150 ease-out-quint active:scale-[0.97] motion-reduce:transform-none"
+        >
+          <Plus className="size-4" aria-hidden="true" />
+          {creating ? 'Creating…' : 'New session'}
         </Button>
       </div>
 
-      {/* Active sessions */}
-      <div className="space-y-3">
-        <h2 className="text-[17px] font-bold tracking-[-0.01em]">Sessions</h2>
-        {isLoading ? (
-          Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-20 bg-muted rounded-xl animate-pulse" />
-          ))
-        ) : activeSessions.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No active sessions.</p>
-        ) : (
-          activeSessions.map((s) => <SessionCard key={s.id} session={s} onClose={refresh} onDelete={refresh} />)
-        )}
-      </div>
+      <h2 className="px-5 pb-2 pt-[18px] text-small font-semibold text-muted-foreground">Active</h2>
+      {isLoading ? (
+        <div className="border-t border-border" aria-busy="true">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-3.5 border-b border-border px-5 py-3.5">
+              <div className="h-[66px] w-[50px] animate-pulse rounded-lg bg-muted" />
+              <div className="flex-1 space-y-2">
+                <div className="h-4 w-2/3 animate-pulse rounded-md bg-muted" />
+                <div className="h-3 w-1/3 animate-pulse rounded-md bg-muted" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : activeSessions.length === 0 ? (
+        <p className="border-y border-border px-5 py-4 text-body text-muted-foreground">No active sessions.</p>
+      ) : (
+        <ul className="border-t border-border">{activeSessions.map(row)}</ul>
+      )}
 
       {/* Past sessions (collapsed by default) */}
       {!isLoading && pastSessions.length > 0 && (
-        <div className="space-y-3">
-          <button
-            onClick={() => setShowPast((p) => !p)}
-            className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-          >
-            {showPast ? '▾' : '▸'} Past Sessions ({pastSessions.length})
-          </button>
-          {showPast && pastSessions.map((s) => (
-            <SessionCard key={s.id} session={s} onClose={refresh} onDelete={refresh} />
-          ))}
-        </div>
+        <>
+          <div className="px-5 pt-4">
+            <Button
+              variant="secondary"
+              aria-expanded={showPast}
+              onClick={() => setShowPast((p) => !p)}
+              className="h-11 gap-1.5 px-3.5 text-body transition-transform duration-150 ease-out-quint active:scale-[0.97] motion-reduce:transform-none"
+            >
+              Past sessions ({pastSessions.length})
+              <ChevronDown
+                className={`size-4 text-muted-foreground transition-transform duration-200 ease-out-quint ${showPast ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
+            </Button>
+          </div>
+          {showPast && <ul className="mt-3 border-t border-border">{pastSessions.map(row)}</ul>}
+        </>
       )}
     </div>
   )

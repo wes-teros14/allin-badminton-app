@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
+import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
+import { ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { ListGroup, PRESS, SectionHead } from '@/components/ListGroup'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { supabase } from '@/lib/supabase'
@@ -15,9 +17,27 @@ import { useAuth } from '@/hooks/useAuth'
 
 const MAX_QR_BYTES = 5 * 1024 * 1024
 
+/** One section shows at a time; `?section=` keeps the choice. Payments is the default. */
+const SECTIONS = [
+  { id: 'payments', label: 'Payments' },
+  { id: 'cheers', label: 'Cheers' },
+  { id: 'announcer', label: 'Announcer' },
+  { id: 'warmups', label: 'Warmups' },
+  { id: 'cooldown', label: 'Cool-down' },
+] as const
+
+type SectionId = (typeof SECTIONS)[number]['id']
+
+/** An unknown or missing `?section=` falls back to Payments. */
+function toSection(value: string | null): SectionId {
+  return SECTIONS.find((s) => s.id === value)?.id ?? 'payments'
+}
+
 export function SettingsView() {
   const { phoneNumber, qrCodeUrl, isLoading } = usePaymentSettings()
   const { user } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const section = toSection(searchParams.get('section'))
   const [phone, setPhone] = useState('')
   const [qrPreviewUrl, setQrPreviewUrl] = useState<string | null>(null)
   const [pendingFile, setPendingFile] = useState<File | null>(null)
@@ -85,103 +105,108 @@ export function SettingsView() {
     }
   }
 
-  if (isLoading) {
-    return (
-      <div className="max-w-sm mx-auto px-4 py-8">
-        <div className="h-48 rounded-2xl bg-muted animate-pulse" />
-      </div>
-    )
-  }
-
-  return (
-    <div className="max-w-sm mx-auto px-4 py-8 space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
-
-      <SectionHeading>Payments</SectionHeading>
-      <p className="text-sm text-muted-foreground">
-        Shown to registered players who haven't paid yet, on their session detail screen.
-      </p>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Phone Number</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <Label htmlFor="payment-phone">GCash / payment number</Label>
-          <Input
-            id="payment-phone"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="e.g. 0917 123 4567"
-          />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">QR Code</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {qrPreviewUrl ? (
-            <img src={qrPreviewUrl} alt="Payment QR code" className="w-48 h-48 object-contain rounded-lg border border-border mx-auto" />
-          ) : (
-            <div className="w-48 h-48 rounded-lg border border-dashed border-border mx-auto flex items-center justify-center text-xs text-muted-foreground">
-              No QR code uploaded
-            </div>
-          )}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleFileChange}
-            className="sr-only"
-            aria-label="Upload QR code image"
-          />
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            {qrPreviewUrl ? 'Change QR code image' : 'Upload QR code image'}
-          </Button>
-        </CardContent>
-      </Card>
-
-      <Button onClick={handleSave} disabled={saving} className="w-full">
-        {saving ? 'Saving…' : 'Save'}
-      </Button>
-
-      {/* Below Save on purpose: this list saves on every change, and above the
-          button it would read as waiting for Save like the fields above. */}
-      <div className="pt-4">
-        <PaymentExemptCard />
-      </div>
-
-      <SectionHeading>Cheers</SectionHeading>
-      <CheerLaterCard />
-      <div className="pt-4">
-        <NoCheersCard />
-      </div>
-
-      <SectionHeading>Announcer</SectionHeading>
-      <AnnouncerPhrasesCard />
-
-      <SectionHeading>Warmups</SectionHeading>
-      <WarmupsCard routine="warmup" />
-
-      <SectionHeading>Cool-down</SectionHeading>
-      <WarmupsCard routine="cooldown" />
+  const sectionSelect = (
+    <div className="relative mt-3">
+      {/* color-scheme pinned so the native popup follows the theme. */}
+      <select
+        value={section}
+        onChange={(e) => setSearchParams({ section: e.target.value }, { replace: true })}
+        aria-label="Settings section"
+        className="h-12 w-full appearance-none rounded-lg border border-input bg-card pl-3.5 pr-10 text-base font-medium text-foreground [color-scheme:light] dark:[color-scheme:dark]"
+      >
+        {SECTIONS.map((s) => (
+          <option key={s.id} value={s.id} className="bg-background text-foreground">{s.label}</option>
+        ))}
+      </select>
+      <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
     </div>
   )
-}
 
-/** A small caps label with a rule running to the right edge, grouping the cards below it. */
-function SectionHeading({ children }: { children: string }) {
   return (
-    <h2 className="flex items-center gap-2 pt-4 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground after:h-px after:flex-1 after:bg-border">
-      {children}
-    </h2>
+    <div className="max-w-sm mx-auto px-4 pt-6 pb-8">
+      <h1 className="text-display font-[650] tracking-[-0.025em]">Settings</h1>
+      {sectionSelect}
+
+      {/* Every section stays mounted and the others are hidden: unsaved Payments
+          fields must survive a switch to another section and back. */}
+      <div hidden={section !== 'payments'}>
+        <SectionHead>Shown to registered players who did not pay yet</SectionHead>
+        {isLoading ? (
+          <div className="h-48 rounded-box bg-muted animate-pulse" />
+        ) : (
+          <>
+            <ListGroup>
+              <div className="space-y-1.5 p-3.5">
+                <Label htmlFor="payment-phone">GCash / payment number</Label>
+                <Input
+                  id="payment-phone"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="e.g. 0917 123 4567"
+                  inputMode="tel"
+                  className="h-11 text-base"
+                />
+              </div>
+              <div className="space-y-3 p-3.5">
+                <p className="text-sm font-medium">QR code</p>
+                {qrPreviewUrl ? (
+                  <img src={qrPreviewUrl} alt="Payment QR code" className="w-48 h-48 object-contain rounded-lg border border-border mx-auto" />
+                ) : (
+                  <div className="w-48 h-48 rounded-lg border border-dashed border-border mx-auto flex items-center justify-center text-small text-muted-foreground">
+                    No QR code uploaded
+                  </div>
+                )}
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileChange}
+                  className="sr-only"
+                  aria-label="Upload QR code image"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  className={`h-11 w-full ${PRESS}`}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {qrPreviewUrl ? 'Change QR code image' : 'Upload QR code image'}
+                </Button>
+              </div>
+            </ListGroup>
+
+            <Button onClick={handleSave} disabled={saving} className={`mt-3 h-11 w-full ${PRESS}`}>
+              {saving ? 'Saving…' : 'Save'}
+            </Button>
+          </>
+        )}
+
+        {/* Below Save on purpose: this list saves on every change, and above the
+            button it would read as waiting for Save like the fields above. */}
+        <div className="pt-6">
+          <PaymentExemptCard />
+        </div>
+      </div>
+
+      <div hidden={section !== 'cheers'} className="pt-5">
+        <CheerLaterCard />
+        <div className="pt-6">
+          <NoCheersCard />
+        </div>
+      </div>
+
+      <div hidden={section !== 'announcer'} className="pt-5">
+        <AnnouncerPhrasesCard />
+      </div>
+
+      <div hidden={section !== 'warmups'} className="pt-5">
+        <WarmupsCard routine="warmup" />
+      </div>
+
+      <div hidden={section !== 'cooldown'} className="pt-5">
+        <WarmupsCard routine="cooldown" />
+      </div>
+    </div>
   )
 }
 

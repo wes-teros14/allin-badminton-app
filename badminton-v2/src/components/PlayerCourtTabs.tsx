@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { MatchupBand } from '@/components/MatchBoard'
+import { useAuth } from '@/hooks/useAuth'
 import { elapsedSecondsFromStartedAt, formatElapsed } from '@/utils/matchTiming'
 import type { CourtSlot } from '@/lib/courts'
 import type { CourtMatchDisplay } from '@/hooks/useCourtState'
@@ -14,9 +15,10 @@ import type { CourtMatchDisplay } from '@/hooks/useCourtState'
  * only the court chip on their own card, and once their game finished they saw
  * no court at all.
  *
- * A live court renders through `MatchupBand` — the same card the All matches
- * board uses for "On court now" — so a court looks identical wherever it
- * appears, and the viewer's own game needs no separate card of its own.
+ * A live court renders through `MatchupBand` — the same scoreboard card the All
+ * matches board uses for "On court now" — so a court looks identical wherever it
+ * appears, and the viewer's own game needs no separate card of its own. The
+ * signed-in player's pair is tinted, so they find their own game at a glance.
  */
 export function PlayerCourtTabs({
   courts,
@@ -25,6 +27,8 @@ export function PlayerCourtTabs({
   courts: CourtSlot<CourtMatchDisplay>[]
   isLoading: boolean
 }) {
+  const { user } = useAuth()
+  const viewerId = user?.id ?? null
   const [elapsedByCourt, setElapsedByCourt] = useState<Record<number, number>>({})
 
   useEffect(() => {
@@ -43,14 +47,15 @@ export function PlayerCourtTabs({
     return (
       <div className="space-y-2.5">
         {courts.map((court) => (
-          <div key={court.courtNumber} className="h-[168px] rounded-2xl bg-muted animate-pulse" />
+          <div key={court.courtNumber} className="h-[124px] rounded-box bg-muted animate-pulse motion-reduce:animate-none" />
         ))}
       </div>
     )
   }
 
   return (
-    <div>
+    <section>
+      <h2 className="mb-2 text-small font-semibold text-muted-foreground">On court</h2>
       {courts.map((court) => {
         if (court.current) {
           return (
@@ -67,6 +72,7 @@ export function PlayerCourtTabs({
                 team2: court.current.team2,
               }}
               elapsed={formatElapsed(elapsedByCourt[court.courtNumber] ?? 0)}
+              viewerId={viewerId}
             />
           )
         }
@@ -76,24 +82,28 @@ export function PlayerCourtTabs({
         return (
           <div
             key={court.courtNumber}
-            className="mb-2.5 rounded-2xl border border-border bg-card p-3"
+            className="mb-2.5 overflow-hidden rounded-box border border-border bg-card"
           >
-            <div className="mb-2 flex items-center gap-2">
-              <span className="shrink-0 rounded-md bg-muted px-2 py-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
-                {court.label}
-              </span>
+            <div className="flex items-stretch gap-2.5 px-3.5 pb-[9px] pt-[11px] text-small">
+              <span
+                aria-hidden="true"
+                className={`w-[3px] shrink-0 rounded-full ${court.courtNumber === 2 ? 'bg-court2' : 'bg-primary-ink'} opacity-40`}
+              />
+              <span className="font-[650] text-foreground">{court.label}</span>
             </div>
-            {court.next ? (
-              <p className="text-xs text-muted-foreground">
-                Next in queue — <span className="font-semibold text-foreground">Game {court.next.gameNumber}</span>
-                {' · '}{court.next.t1p1} &amp; {court.next.t1p2} vs {court.next.t2p1} &amp; {court.next.t2p2}
-              </p>
-            ) : (
-              <p className="text-xs text-muted-foreground">No match on this court.</p>
-            )}
+            <p className="border-t border-border px-3.5 py-[11px] text-sm text-muted-foreground">
+              {court.next ? (
+                <>
+                  Next in queue — <span className="font-semibold text-foreground tabular-nums">Game {court.next.gameNumber}</span>
+                  {' · '}{court.next.t1p1} &amp; {court.next.t1p2} vs {court.next.t2p1} &amp; {court.next.t2p2}
+                </>
+              ) : (
+                'No match on this court.'
+              )}
+            </p>
           </div>
         )
       })}
-    </div>
+    </section>
   )
 }

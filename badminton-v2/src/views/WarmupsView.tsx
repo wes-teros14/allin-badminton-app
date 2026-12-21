@@ -11,25 +11,26 @@ import { SectionError } from '@/components/profile/SeasonSections'
 import { WarmupText } from '@/components/WarmupDose'
 import { ROUTINES, doseSpoken, exerciseCountText, fetchWarmups, type Routine, type WarmupExercise } from '@/lib/warmups'
 
-function PlayDisc({ linked }: { linked: boolean }) {
+/** The play mark: 40 px, the whole row is the link. A row without a video keeps the space so the text lines up. */
+function PlayMark({ linked }: { linked: boolean }) {
   return linked ? (
-    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-subtle text-primary-ink" aria-hidden="true">
+    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-primary-ink" aria-hidden="true">
       <Play className="ml-0.5 h-4 w-4 fill-current" strokeWidth={0} />
     </span>
   ) : (
-    <span className="h-9 w-9 shrink-0 rounded-full border border-dashed border-border" aria-hidden="true" />
+    <span className="h-10 w-10 shrink-0" aria-hidden="true" />
   )
 }
 
 function ExerciseRow({ exercise, index }: { exercise: WarmupExercise; index: number }) {
   const body = (
     <>
-      <span className="w-[22px] shrink-0 text-right text-[13px] text-muted-foreground tabular-nums">{index + 1}</span>
+      <span className="w-[18px] shrink-0 text-small text-muted-foreground tabular-nums">{index + 1}</span>
       <span className="min-w-0 flex-1"><WarmupText exercise={exercise} /></span>
-      <PlayDisc linked={!!exercise.videoUrl} />
+      <PlayMark linked={!!exercise.videoUrl} />
     </>
   )
-  const row = 'flex min-h-16 items-center gap-3 py-3 pl-3.5 pr-3'
+  const row = 'flex min-h-16 items-center gap-3 py-3 pl-5 pr-3'
   return (
     <li>
       {exercise.videoUrl ? (
@@ -68,34 +69,33 @@ function WarmupsView({ routine }: { routine: Routine }) {
   if (!authLoading && !user) return <Navigate to="/profile" replace />
 
   return (
-    <div className="p-6 max-w-lg mx-auto">
-      <div className="-ml-2.5 -mt-1.5 mb-1.5 flex items-center gap-2">
-        <Link
-          to="/profile"
-          aria-label="Back to My Profile"
-          className="grid h-10 w-10 place-items-center rounded-lg text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-        </Link>
-        <h1 className="text-xl font-semibold tracking-tight">{meta.title}</h1>
+    <div className="mx-auto max-w-lg px-5 pt-3 pb-8">
+      <Link
+        to="/profile"
+        className="-ml-2 inline-flex min-h-11 items-center gap-0.5 rounded-md px-1 text-sm font-semibold text-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+        Profile
+      </Link>
+      <div className="mt-1 mb-4 flex items-baseline justify-between gap-3">
+        <h1 className="text-display font-[650] tracking-[-0.025em]">{meta.title}</h1>
+        {exercises !== null && !error && (
+          <span className="shrink-0 text-small text-muted-foreground tabular-nums">{exerciseCountText(exercises.length)}</span>
+        )}
       </div>
 
       {error ? (
         <SectionError what={meta.what} onRetry={load} />
       ) : exercises === null ? (
         <div className="space-y-3" aria-busy="true">
-          <div className="h-4 w-24 rounded bg-muted animate-pulse" />
-          <div className="h-80 rounded-xl bg-muted animate-pulse" />
+          <div className="h-80 rounded-lg bg-muted animate-pulse" />
         </div>
       ) : (
-        <>
-          <p className="mb-4 text-[13px] text-muted-foreground tabular-nums">{exerciseCountText(exercises.length)}</p>
-          {exercises.length > 0 && (
-            <ol className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-              {exercises.map((e, i) => <ExerciseRow key={e.id} exercise={e} index={i} />)}
-            </ol>
-          )}
-        </>
+        exercises.length > 0 && (
+          <ol className="-mx-5 divide-y divide-border border-y border-border">
+            {exercises.map((e, i) => <ExerciseRow key={e.id} exercise={e} index={i} />)}
+          </ol>
+        )
       )}
     </div>
   )

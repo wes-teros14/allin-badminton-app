@@ -9,7 +9,7 @@ export function ConnectionProblem({ onRetry, isRetrying }: { onRetry: () => void
   return (
     <main className="min-h-screen bg-background flex items-center justify-center px-6">
       <div className="max-w-sm text-center space-y-3" role="alert">
-        <h1 className="text-lg font-semibold">Can&apos;t reach the server</h1>
+        <h1 className="text-title font-[650] tracking-[-0.01em]">Can&apos;t reach the server</h1>
         <p className="text-sm text-muted-foreground">
           The app is up, but the database isn&apos;t answering right now. This is usually temporary.
           Your games and registrations are safe.

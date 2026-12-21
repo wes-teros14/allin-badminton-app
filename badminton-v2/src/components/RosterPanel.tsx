@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { ChevronDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { useRoster } from '@/hooks/useRoster'
 import { useSessionWaitlist } from '@/hooks/useSessionWaitlist'
@@ -19,8 +19,33 @@ function SearchInput({ value, onChange }: { value: string; onChange: (v: string)
       placeholder="Search players…"
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="w-full text-xs rounded border border-input bg-background px-2 py-1 mb-2 focus:outline-none focus:ring-1 focus:ring-ring"
+      className="mb-2 h-11 w-full rounded-md border border-input bg-background px-3 text-body placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
     />
+  )
+}
+
+const panel = 'overflow-hidden rounded-box border border-border bg-card'
+
+const STATE_TONE: Record<'submitted' | 'exempt', string> = {
+  submitted: 'text-gold-ink',
+  exempt: 'text-muted-foreground',
+}
+
+/** The header row that opens and closes a panel: label on the left, chevron on the right. */
+function PanelToggle({ open, onToggle, children }: { open: boolean; onToggle: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={onToggle}
+      className="flex min-h-[52px] w-full items-center justify-between gap-3 px-4 py-2 text-left text-body font-semibold"
+    >
+      {children}
+      <ChevronDown
+        className={`size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-out-quint ${open ? 'rotate-180' : ''}`}
+        aria-hidden="true"
+      />
+    </button>
   )
 }
 
@@ -42,8 +67,8 @@ function CashChip({ note, onSave, onEdit }: { note: string; onSave: (note: strin
         if (on) { if (note.trim().toLowerCase() === CASH.toLowerCase()) onSave(''); else onEdit() }
         else onSave(note.trim() === '' ? CASH : `${CASH}, ${note.trim()}`)
       }}
-      className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] transition-colors ${
-        on ? 'border-amber-500 bg-amber-500/20 font-semibold text-amber-200' : 'border-border text-muted-foreground hover:bg-muted'
+      className={`inline-flex min-h-9 shrink-0 items-center rounded-md border px-2.5 text-small transition-colors ${
+        on ? 'border-gold-ink font-semibold text-gold-ink' : 'border-border text-muted-foreground hover:bg-muted'
       }`}
     >
       Cash
@@ -73,22 +98,22 @@ function PaymentNoteLine({
           // An IME (Chinese, Japanese, Korean) uses Enter to confirm a character; do not save then.
           if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur()
         }}
-        className="mt-2 w-full rounded border border-input bg-background px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+        className="mt-2 h-11 w-full rounded-md border border-input bg-background px-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
       />
     )
   }
   const cashOnly = note.trim().toLowerCase() === CASH.toLowerCase()
-  const linkClass = 'text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground'
+  const linkClass = 'inline-flex min-h-9 items-center text-small text-muted-foreground underline underline-offset-4 hover:text-foreground'
   if (note && !cashOnly) {
     return (
-      <div className="mt-1 flex items-baseline gap-2 pl-4 text-xs text-primary-ink">
+      <div className="mt-1 flex items-baseline gap-2 text-small text-primary-ink">
         <span className="min-w-0 break-words">{note}</span>
         <button type="button" onClick={() => setEditing(true)} className={`${linkClass} shrink-0`}>edit</button>
       </div>
     )
   }
   return (
-    <button type="button" onClick={() => setEditing(true)} className={`mt-1 ml-4 ${linkClass}`}>
+    <button type="button" onClick={() => setEditing(true)} className={linkClass}>
       {cashOnly ? 'Add detail' : '+ Note'}
     </button>
   )
@@ -187,102 +212,89 @@ export function RosterPanel({ sessionId, editable = false, paymentOnly = false, 
     const viewingPlayer = viewingPlayerId ? players.find((p) => p.playerId === viewingPlayerId) ?? null : null
 
     return (
-      <Card>
-        <CardHeader className="cursor-pointer select-none" onClick={() => setOpen((v) => !v)}>
-          <CardTitle className="flex items-center justify-between text-sm font-semibold">
-            <span>
-              Payment Status — {paidCount} paid · {submittedCount} awaiting · {unpaidCount} unpaid
-              {exemptCount > 0 && ` · ${exemptCount} no fee`}
-            </span>
-            <span className="text-muted-foreground">{open ? '▲' : '▼'}</span>
-          </CardTitle>
-        </CardHeader>
+      <section className={panel}>
+        <PanelToggle open={open} onToggle={() => setOpen((v) => !v)}>
+          <span>
+            Payment Status — {paidCount} paid · {submittedCount} awaiting · {unpaidCount} unpaid
+            {exemptCount > 0 && ` · ${exemptCount} no fee`}
+          </span>
+        </PanelToggle>
         {open && (
-          <CardContent>
+          <div className="border-t border-border">
             {players.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No players registered.</p>
+              <p className="px-4 py-3 text-body text-muted-foreground">No players registered.</p>
             ) : (
-              <ul className="space-y-2">
+              <ul className="divide-y divide-border">
                 {rows.map(({ player, state }) => {
                   return (
-                    <li key={player.registrationId} className="text-sm rounded-md border px-3 py-2">
+                    <li key={player.registrationId} className="px-4 py-2.5">
                       <div className="flex items-center gap-2">
-                      <span
-                        aria-label={state}
-                        title={PAYMENT_STATE_LABEL[state]}
-                        className={`w-2 h-2 rounded-full shrink-0 ${
-                          state === 'paid' ? 'bg-green-600'
-                          : state === 'submitted' ? 'bg-amber-500'
-                          : state === 'exempt' ? 'bg-muted-foreground'
-                          : 'bg-destructive'
-                        }`}
-                      />
-                      <span className="flex-1 truncate font-medium">{formatDisplayName(player.nickname, player.nameSlug)}</span>
-
-                      {state !== 'exempt' && (
-                        <CashChip
-                          note={player.paymentNote}
-                          onSave={(note) => { void updatePaymentNote(player.registrationId, note) }}
-                          onEdit={() => setEditingNoteId(player.registrationId)}
-                        />
-                      )}
-
-                      {/* Per-player receipt link (FR-022) */}
-                      {canViewReceipts && state !== 'exempt' && (
-                        player.totalReceiptCount > 0 ? (
-                          <button
-                            onClick={() => setViewingPlayerId(player.playerId)}
-                            className="shrink-0 text-xs font-semibold text-primary-ink underline decoration-primary-ink/40 underline-offset-4"
-                          >
-                            {player.totalReceiptCount} receipt{player.totalReceiptCount === 1 ? '' : 's'}
-                          </button>
-                        ) : (
-                          <span className="text-xs text-muted-foreground shrink-0">no receipt</span>
-                        )
-                      )}
-
-                      {state === 'exempt' ? (
-                        // No switch: an exempt player has nothing to confirm. They leave the
-                        // list on Settings, not here.
-                        <span className="shrink-0 rounded border px-2 py-1 text-xs text-muted-foreground">No fee</span>
-                      ) : (
-                      <div className="flex rounded overflow-hidden border text-xs shrink-0">
-                        <button
-                          onClick={() => updatePaid(player.registrationId, false)}
-                          className={`px-2 py-1 transition-colors ${
-                            player.paid ? 'bg-background text-muted-foreground hover:bg-muted' : 'bg-destructive-fill text-white'
-                          }`}
-                        >
-                          Unpaid
-                        </button>
-                        {/* Explicit confirm — the ONLY way to reach green (FR-018) */}
-                        <button
-                          onClick={() => updatePaid(player.registrationId, true)}
-                          className={`px-2 py-1 transition-colors ${
-                            player.paid ? 'bg-green-600 text-white' : 'bg-background text-muted-foreground hover:bg-muted'
-                          }`}
-                        >
-                          {player.paid ? 'Paid' : 'Confirm'}
-                        </button>
-                      </div>
-                      )}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-body font-medium">{formatDisplayName(player.nickname, player.nameSlug)}</span>
+                          {/* Paid and Unpaid already show on the switch; only the states it cannot show get a word. */}
+                          {(state === 'submitted' || state === 'exempt') && (
+                            <span className={`block text-small font-semibold ${STATE_TONE[state]}`}>{PAYMENT_STATE_LABEL[state]}</span>
+                          )}
+                        </span>
+                        {state !== 'exempt' && (
+                          <div className="flex h-11 shrink-0 overflow-hidden rounded-md border border-border text-small font-semibold">
+                            <button
+                              onClick={() => updatePaid(player.registrationId, false)}
+                              className={`px-3 transition-colors ${
+                                player.paid ? 'bg-background text-muted-foreground hover:bg-muted' : 'bg-destructive-fill text-white'
+                              }`}
+                            >
+                              Unpaid
+                            </button>
+                            {/* Explicit confirm — the ONLY way to reach green (FR-018) */}
+                            <button
+                              onClick={() => updatePaid(player.registrationId, true)}
+                              className={`border-l border-border px-3 transition-colors ${
+                                player.paid ? 'bg-foreground text-background' : 'bg-background text-muted-foreground hover:bg-muted'
+                              }`}
+                            >
+                              {player.paid ? 'Paid' : 'Confirm'}
+                            </button>
+                          </div>
+                        )}
                       </div>
 
-                      {/* Staff-only note (migration 096). Under the controls, never inside them. */}
+                      {/* No switch for an exempt player: nothing to confirm. They leave the list on Settings, not here. */}
                       {state !== 'exempt' && (
-                        <PaymentNoteLine
-                          note={player.paymentNote}
-                          onSave={(note) => { void updatePaymentNote(player.registrationId, note) }}
-                          editing={editingNoteId === player.registrationId}
-                          setEditing={(v) => setEditingNoteId(v ? player.registrationId : null)}
-                        />
+                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <CashChip
+                            note={player.paymentNote}
+                            onSave={(note) => { void updatePaymentNote(player.registrationId, note) }}
+                            onEdit={() => setEditingNoteId(player.registrationId)}
+                          />
+                          {/* Per-player receipt link (FR-022) */}
+                          {canViewReceipts && (
+                            player.totalReceiptCount > 0 ? (
+                              <button
+                                onClick={() => setViewingPlayerId(player.playerId)}
+                                className="inline-flex min-h-9 shrink-0 items-center text-small font-semibold text-primary-ink underline decoration-primary-ink/40 underline-offset-4"
+                              >
+                                {player.totalReceiptCount} receipt{player.totalReceiptCount === 1 ? '' : 's'}
+                              </button>
+                            ) : (
+                              <span className="shrink-0 text-small text-muted-foreground">no receipt</span>
+                            )
+                          )}
+                          {/* Staff-only note (migration 096). Under the controls, never inside them. */}
+                          <PaymentNoteLine
+                            note={player.paymentNote}
+                            onSave={(note) => { void updatePaymentNote(player.registrationId, note) }}
+                            editing={editingNoteId === player.registrationId}
+                            setEditing={(v) => setEditingNoteId(v ? player.registrationId : null)}
+                          />
+                        </div>
                       )}
                     </li>
                   )
                 })}
               </ul>
             )}
-          </CardContent>
+          </div>
         )}
 
         {canViewReceipts && viewingPlayer && (
@@ -294,7 +306,7 @@ export function RosterPanel({ sessionId, editable = false, paymentOnly = false, 
             onDismiss={(receiptId) => { void dismissReceipt(receiptId) }}
           />
         )}
-      </Card>
+      </section>
     )
   }
 
@@ -303,53 +315,50 @@ export function RosterPanel({ sessionId, editable = false, paymentOnly = false, 
   const staleLevelCount = playersWithStaleLevel(players).length
 
   return (
-    <Card>
-      <CardHeader className="cursor-pointer select-none" onClick={() => setOpen((v) => !v)}>
-        <CardTitle className="flex items-center justify-between gap-2">
-          <span>Roster ({players.length}), Male ({maleCount}), Female ({femaleCount})</span>
-          <span className="flex items-center gap-2 shrink-0">
-            {editable && open && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-6 px-2 text-[11px]"
-                disabled={staleLevelCount === 0 && !confirmingReset}
-                title="Clear this session's level overrides so every row uses the level set on /players"
-                onClick={(e) => { e.stopPropagation(); void handleResetLevelsClick() }}
-              >
-                {confirmingReset ? `Confirm? (${staleLevelCount})` : 'Use profile levels'}
-              </Button>
-            )}
-            <span className="text-sm text-muted-foreground">{open ? '▲' : '▼'}</span>
-          </span>
-        </CardTitle>
-      </CardHeader>
-      {open && <CardContent className="pt-2 pb-3 px-3">
+    <section className={panel}>
+      <PanelToggle open={open} onToggle={() => setOpen((v) => !v)}>
+        <span>Roster ({players.length}) · {maleCount} M · {femaleCount} F</span>
+      </PanelToggle>
+      {open && <div className="border-t border-border">
+        {editable && (
+          <div className="flex justify-end px-4 pt-2">
+            <Button
+              variant="secondary"
+              className="h-11 px-3 text-small"
+              disabled={staleLevelCount === 0 && !confirmingReset}
+              title="Clear this session's level overrides so every row uses the level set on /players"
+              onClick={() => { void handleResetLevelsClick() }}
+            >
+              {confirmingReset ? `Confirm? (${staleLevelCount})` : 'Use profile levels'}
+            </Button>
+          </div>
+        )}
         {players.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No players registered yet.</p>
+          <p className="px-4 py-3 text-body text-muted-foreground">No players registered yet.</p>
         ) : (
-          <ul>
+          <ul className="divide-y divide-border">
             {players.map((player) => (
-              <li key={player.registrationId} className="flex items-center gap-2 text-xs border-b last:border-0 py-1">
-                <span className="flex-1 truncate font-medium min-w-0">{formatDisplayName(player.nickname, player.nameSlug)}</span>
+              <li key={player.registrationId} className="flex min-h-[52px] items-center gap-2 py-1 pl-4 pr-2 text-body">
+                <span className="min-w-0 flex-1 truncate font-medium">{formatDisplayName(player.nickname, player.nameSlug)}</span>
 
                 {!editable && player.gender && (
-                  <span className="text-muted-foreground shrink-0">{player.gender}</span>
+                  <span className="shrink-0 text-small text-muted-foreground">{player.gender}</span>
                 )}
                 {!editable && player.level && (
-                  <span className="text-muted-foreground shrink-0">L{player.level}</span>
+                  <span className="shrink-0 text-small tabular-nums text-muted-foreground">L{player.level}</span>
                 )}
 
                 {editable && (
                   <>
-                    <div className="flex rounded overflow-hidden border shrink-0">
+                    <div className="flex h-11 shrink-0 overflow-hidden rounded-md border border-border text-small font-semibold">
                       {(['M', 'F'] as const).map((g) => (
                         <button
                           key={g}
+                          aria-pressed={player.gender === g}
                           onClick={() => updateSessionOverride(player.registrationId, g, player.level)}
-                          className={`px-1.5 py-0.5 transition-colors ${
+                          className={`w-9 transition-colors ${
                             player.gender === g
-                              ? 'bg-primary text-primary-foreground'
+                              ? 'bg-foreground text-background'
                               : 'bg-background text-muted-foreground hover:bg-muted'
                           }`}
                         >
@@ -360,8 +369,9 @@ export function RosterPanel({ sessionId, editable = false, paymentOnly = false, 
 
                     <select
                       value={player.level ?? ''}
+                      aria-label={`Level for ${formatDisplayName(player.nickname, player.nameSlug)}`}
                       onChange={(e) => updateSessionOverride(player.registrationId, player.gender, e.target.value ? +e.target.value : null)}
-                      className={`h-6 rounded border bg-background text-foreground px-1 w-11 shrink-0 transition-colors ${
+                      className={`h-11 w-14 shrink-0 rounded-md border bg-background px-1.5 text-body tabular-nums text-foreground transition-colors ${
                         flashedIds.has(player.registrationId) ? 'border-court2 ring-1 ring-court2' : 'border-input'
                       }`}
                     >
@@ -374,7 +384,8 @@ export function RosterPanel({ sessionId, editable = false, paymentOnly = false, 
 
                 <button
                   onClick={() => handleRemoveClick(player.registrationId)}
-                  className={`shrink-0 px-1.5 py-0.5 rounded text-xs transition-colors ${
+                  title={`Remove ${formatDisplayName(player.nickname, player.nameSlug)}`}
+                  className={`h-11 min-w-11 shrink-0 rounded-md px-2 text-small font-semibold transition-colors ${
                     pendingRemove === player.registrationId
                       ? 'bg-destructive-fill text-white'
                       : 'text-destructive hover:bg-destructive/10'
@@ -389,30 +400,29 @@ export function RosterPanel({ sessionId, editable = false, paymentOnly = false, 
 
         {/* Waitlist (migration 108): join order; the admin picks who moves in and may skip the order. */}
         {waitlist.error ? (
-          <p role="alert" className="mt-4 border-t border-border pt-3 text-xs text-destructive">
+          <p role="alert" className="border-t border-border px-4 py-3 text-small text-destructive">
             Could not load the waitlist: {waitlist.error}
           </p>
         ) : waitlist.entries.length > 0 && (() => {
           const spots = spotsOpen(players.length, waitlist.maxPlayers)
           const canMoveIn = role === 'admin' && (spots === null || spots > 0)
           return (
-            <div className="mt-4 border-t border-border pt-3">
-              <div className="flex items-baseline justify-between gap-2 text-sm">
-                <b className="font-semibold">Waitlist ({waitlist.entries.length})</b>
-                <span className="text-xs text-muted-foreground">{rosterSpotLabel(players.length, waitlist.maxPlayers)}</span>
+            <div className="border-t border-border">
+              <div className="flex items-baseline justify-between gap-2 px-4 pb-1 pt-3">
+                <h3 className="text-small font-semibold text-muted-foreground">Waitlist ({waitlist.entries.length})</h3>
+                <span className="text-small text-muted-foreground">{rosterSpotLabel(players.length, waitlist.maxPlayers)}</span>
               </div>
-              <ul>
+              <ul className="divide-y divide-border">
                 {waitlist.entries.map((entry, index) => (
-                  <li key={entry.id} className="flex items-center gap-2.5 border-b border-border py-1.5 text-sm last:border-0">
-                    <span className="w-[18px] text-xs tabular-nums text-muted-foreground">{index + 1}</span>
+                  <li key={entry.id} className="flex min-h-[52px] items-center gap-2.5 py-1 pl-4 pr-2 text-body">
+                    <span className="w-5 text-small tabular-nums text-muted-foreground">{index + 1}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate">{entry.name}</span>
-                      <span className="block text-[11px] text-muted-foreground">{joinedLabel(entry.joinedAt)}</span>
+                      <span className="block truncate font-medium">{entry.name}</span>
+                      <span className="block text-cap text-muted-foreground">{joinedLabel(entry.joinedAt)}</span>
                     </span>
                     {role === 'admin' && (
                       <Button
-                        size="sm"
-                        className="h-8 px-3 text-xs"
+                        className="h-11 px-3.5 text-small font-semibold"
                         disabled={!canMoveIn || movingInId !== null}
                         onClick={() => { void handleMoveIn(entry.id, entry.name) }}
                       >
@@ -428,35 +438,37 @@ export function RosterPanel({ sessionId, editable = false, paymentOnly = false, 
 
         {/* Add Player section */}
         {unregisteredPlayers.length > 0 && (
-          <div className="mt-4 border-t border-border pt-3">
+          <div className="border-t border-border">
             <button
-              className="flex items-center justify-between w-full text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+              aria-expanded={addOpen}
+              className="flex min-h-11 w-full items-center justify-between px-4 text-body font-medium text-muted-foreground transition-colors hover:text-foreground"
               onClick={() => setAddOpen((v) => !v)}
             >
               <span>Add player ({unregisteredPlayers.length})</span>
-              <span>{addOpen ? '▲' : '▼'}</span>
+              <ChevronDown
+                className={`size-4 transition-transform duration-200 ease-out-quint ${addOpen ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
             </button>
             {addOpen && (
-              <>
-                <div className="mt-3">
-                  <SearchInput value={addSearch} onChange={setAddSearch} />
-                </div>
-                <ul className="space-y-1 mt-1 max-h-48 overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border">
+              <div className="px-4 pb-3">
+                <SearchInput value={addSearch} onChange={setAddSearch} />
+                <ul className="max-h-60 divide-y divide-border overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border">
                   {unregisteredPlayers.filter((p) => {
                     const name = formatDisplayName(p.nickname, p.nameSlug).toLowerCase()
                     return name.includes(addSearch.toLowerCase())
                   }).map((player) => (
-                    <li key={player.id} className="flex items-center justify-between text-sm">
-                      <span>{formatDisplayName(player.nickname, player.nameSlug)}</span>
-                      <Button variant="ghost" size="sm" onClick={() => addPlayer(player.id)}>Add</Button>
+                    <li key={player.id} className="flex items-center justify-between text-body">
+                      <span className="min-w-0 truncate">{formatDisplayName(player.nickname, player.nameSlug)}</span>
+                      <Button variant="ghost" className="h-11 px-3 text-body text-primary-ink" onClick={() => addPlayer(player.id)}>Add</Button>
                     </li>
                   ))}
                 </ul>
-              </>
+              </div>
             )}
           </div>
         )}
-      </CardContent>}
-    </Card>
+      </div>}
+    </section>
   )
 }

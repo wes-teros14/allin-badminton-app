@@ -10,7 +10,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
-import { Camera, ChevronLeft, ImageIcon, Lock } from 'lucide-react'
+import { ChevronLeft, ImageIcon, ImagePlus, Lock } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useGallery, type GalleryAlbum } from '@/hooks/useGallery'
 import { PhotoViewer } from '@/components/gallery/PhotoViewer'
@@ -18,57 +18,56 @@ import { PhotoSheet, type PhotoSheetMode } from '@/components/gallery/PhotoSheet
 import { BottomSheet } from '@/components/BottomSheet'
 import { deletePhoto, PHOTOS_PER_PLAYER, type GalleryPhoto } from '@/lib/galleryApi'
 import { formatSessionDate } from '@/lib/sessionStamp'
+import { DateTile } from '@/components/DateTile'
 
 const PREVIEW = 6
 
 function albumTitle(a: GalleryAlbum) {
   return a.name?.trim() || formatSessionDate(a.date) || 'Session'
 }
-function albumSub(a: GalleryAlbum) {
-  return a.name?.trim() ? formatSessionDate(a.date) : null
+
+/** Status as coloured text, no dot (redesign rule). */
+function LiveText() {
+  return <span className="font-semibold text-live">Live</span>
 }
 
-function LiveChip() {
-  return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-destructive">
-      <span className="h-1.5 w-1.5 rounded-full bg-destructive animate-pulse" aria-hidden="true" />Live now
-    </span>
-  )
+function photoCount(n: number) {
+  return n === 0 ? 'No photos' : `${n} photo${n === 1 ? '' : 's'}`
 }
 
+/** Neutral dashed tile. The per-player limit shows here, beside the action it limits ("4 of 5 left"). */
 function AddTile({ admin, added, onClick }: { admin: boolean; added: number; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex aspect-square flex-col items-center justify-center gap-1 border-[1.5px] border-dashed border-primary-ink bg-primary-subtle p-1.5 text-center text-xs font-semibold text-primary-ink"
+      className="flex aspect-square flex-col items-center justify-center gap-0.5 rounded-md border-[1.5px] border-dashed border-border p-1.5 text-center text-cap text-muted-foreground transition-transform duration-150 ease-out-quint hover:bg-muted active:scale-[0.97] motion-reduce:transform-none"
     >
-      <Camera className="h-5 w-5" aria-hidden="true" />
-      {admin ? (<>Add photo<span className="text-[11px] font-normal">admin · no limit</span></>)
-        : added === 0 ? 'Add your photo'
-        : (<>Add another<span className="text-[11px] font-normal">{added} of {PHOTOS_PER_PLAYER} added</span></>)}
+      <ImagePlus className="mb-0.5 h-5 w-5" aria-hidden="true" />
+      <span className="text-small font-semibold text-primary-ink">Add photo</span>
+      <span className="tabular-nums">{admin ? 'Admin · no limit' : `${PHOTOS_PER_PLAYER - added} of ${PHOTOS_PER_PLAYER} left`}</span>
     </button>
   )
 }
 
 function Tile({ p, userId, locked, more, href, onOpen }: { p: GalleryPhoto; userId: string; locked: boolean; more?: number; href?: string; onOpen?: () => void }) {
   const mine = p.playerId === userId
-  const cls = 'relative block aspect-square w-full overflow-hidden bg-muted'
+  const cls = 'relative block aspect-square w-full overflow-hidden rounded-md bg-muted'
   const inner = (
     <>
       {p.thumbUrl ? (
         <img src={p.thumbUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
       ) : (
-        <span className="absolute inset-0 grid place-items-center px-1 text-[11px] text-muted-foreground">Upload didn't finish</span>
+        <span className="absolute inset-0 grid place-items-center px-1 text-cap text-muted-foreground">Upload didn't finish</span>
       )}
-      {mine && <span className="absolute bottom-1.5 left-1.5 rounded-full bg-[#FEFE6A] px-1.5 py-0.5 text-[11px] font-bold text-[#1B1220]">You</span>}
+      {mine && <span className="absolute bottom-1.5 left-1.5 rounded-full bg-gold px-1.5 py-0.5 text-cap font-semibold text-black">You</span>}
       {mine && locked && (
         <span className="absolute top-1.5 right-1.5 grid h-5.5 w-5.5 place-items-center rounded-full bg-black/60 text-white" aria-label="Locked">
           <Lock className="h-3 w-3" />
         </span>
       )}
       {more !== undefined && (
-        <span className="absolute inset-0 grid place-items-center bg-black/60 text-lg font-bold text-white">+{more}</span>
+        <span className="absolute inset-0 grid place-items-center bg-black/60 text-lead font-semibold text-white tabular-nums">+{more}</span>
       )}
     </>
   )
@@ -127,23 +126,20 @@ export function GalleryView() {
         ),
       )
     })
-    if (cells.length === 0) return <p className="rounded-xl bg-muted px-4 py-5 text-sm text-muted-foreground">No photos yet.</p>
-    return <div className="grid grid-cols-3 gap-[3px] overflow-hidden rounded-xl">{cells}</div>
+    if (cells.length === 0) return <p className="border-y border-border py-3 text-sm text-muted-foreground">No photos yet.</p>
+    return <div className="grid grid-cols-3 gap-[3px]">{cells}</div>
   }
 
-  function head(a: GalleryAlbum, link: boolean) {
-    const sub = albumSub(a)
+  function head(a: GalleryAlbum) {
     return (
-      <div className="mb-2 flex items-baseline justify-between gap-2">
+      <div className="mb-3 flex items-center gap-3">
+        <DateTile date={a.date} live={a.live} size="sm" />
         <div className="min-w-0">
-          {link ? (
-            <Link to={`/gallery/${a.id}`} className="block truncate text-[15px] font-semibold hover:underline">{albumTitle(a)}</Link>
-          ) : null}
-          {link && sub && <p className="text-xs text-muted-foreground">{sub}</p>}
+          <Link to={`/gallery/${a.id}`} className="block truncate text-body font-semibold hover:underline">{albumTitle(a)}</Link>
+          <p className="text-small text-muted-foreground tabular-nums">
+            {a.live ? <><LiveText /> · </> : null}{photoCount(a.photos.length)}
+          </p>
         </div>
-        {a.live ? <LiveChip /> : (
-          <span className="shrink-0 text-xs text-muted-foreground">{a.photos.length} photo{a.photos.length === 1 ? '' : 's'}</span>
-        )}
       </div>
     )
   }
@@ -154,12 +150,12 @@ export function GalleryView() {
   } else if (g.loading) {
     body = (
       <div className="space-y-6">
-        {[0, 1].map((i) => <div key={i} className="h-56 animate-pulse rounded-xl bg-muted" />)}
+        {[0, 1].map((i) => <div key={i} className="h-56 animate-pulse rounded-lg bg-muted" />)}
       </div>
     )
   } else if (g.error) {
     body = (
-      <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
+      <div role="alert" className="rounded-box border border-destructive/40 bg-destructive/10 p-4 text-sm">
         <p className="font-semibold text-destructive">Couldn't load the Gallery</p>
         <p className="mt-1 text-muted-foreground">{g.error}</p>
         <button type="button" onClick={() => void g.reload()} className="mt-3 min-h-10 rounded-lg border border-border px-4 text-sm font-semibold">Try again</button>
@@ -177,9 +173,9 @@ export function GalleryView() {
                 : g.isAdmin ? 'Session finished — players can add photos until you close it.' : 'Session finished — add your photo before the admin closes it.'
             : g.isAdmin ? 'Session closed — locked for players; you can still change anything.' : 'Session closed — photos are locked.'}
         </p>
-        <div className="mb-2 flex justify-between text-xs text-muted-foreground">
-          <span>{album.photos.length} photo{album.photos.length === 1 ? '' : 's'}</span>
-          {album.live ? <LiveChip /> : album.open ? <span>Open until closed</span> : <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" />Locked</span>}
+        <div className="mb-2 flex justify-between text-small text-muted-foreground tabular-nums">
+          <span>{photoCount(album.photos.length)}</span>
+          {album.live ? <LiveText /> : album.open ? <span>Open until closed</span> : <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" />Locked</span>}
         </div>
         {grid(album, null)}
       </>
@@ -190,9 +186,9 @@ export function GalleryView() {
     body = (
       <>
         {ownOnly && (
-          <div className="mb-6 rounded-xl border border-border bg-card px-4 py-5 text-center text-sm text-muted-foreground">
+          <div className="mb-6 rounded-box border border-border bg-card px-4 py-5 text-center text-sm text-muted-foreground">
             <ImageIcon className="mx-auto mb-1.5 h-7 w-7 text-primary-ink" aria-hidden="true" />
-            <p className="mb-1 text-[15px] font-semibold text-foreground">Albums open after your first completed session</p>
+            <p className="mb-1 text-body font-semibold text-foreground">Albums open after your first completed session</p>
             Add your photo during the session — once the admin closes it, every album is yours to browse.
           </div>
         )}
@@ -201,7 +197,7 @@ export function GalleryView() {
         ) : (
           listed.map((a) => (
             <section key={a.id} className="mb-7">
-              {head(a, true)}
+              {head(a)}
               {grid(a, PREVIEW)}
             </section>
           ))
@@ -211,20 +207,23 @@ export function GalleryView() {
   }
 
   return (
-    <div className="mx-auto max-w-sm px-4 py-8 sm:max-w-md md:max-w-lg">
+    <div className="mx-auto max-w-sm px-5 pt-3 pb-8 sm:max-w-md md:max-w-lg">
       {sessionId ? (
         <>
-          <Link to="/gallery" className="mb-2 inline-flex items-center gap-1 py-1 text-sm text-primary-ink"><ChevronLeft className="h-4 w-4" />Gallery</Link>
-          <h1 className="text-2xl font-bold tracking-tight">{album ? albumTitle(album) : 'Album'}</h1>
-          {album && albumSub(album) && <p className="text-sm text-muted-foreground">{albumSub(album)}</p>}
+          <Link to="/gallery" className="-ml-2 inline-flex min-h-11 items-center gap-0.5 rounded-md px-1 text-sm font-semibold text-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />Gallery
+          </Link>
+          <div className="mt-1 flex items-center gap-3">
+            {album && <DateTile date={album.date} live={album.live} size="sm" />}
+            <div className="min-w-0">
+              <h1 className="text-title font-[650] tracking-[-0.02em]">{album ? albumTitle(album) : 'Album'}</h1>
+            </div>
+          </div>
           <div className="mt-4">{body}</div>
         </>
       ) : (
         <>
-          <div className="mb-6 space-y-1">
-            <h1 className="text-2xl font-bold tracking-tight">Gallery</h1>
-            <p className="text-sm text-muted-foreground">Up to {PHOTOS_PER_PLAYER} photos per player each session.</p>
-          </div>
+          <h1 className="mt-4 mb-6 text-display font-[650] tracking-[-0.025em]">Gallery</h1>
           {body}
         </>
       )}

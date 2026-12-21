@@ -2,12 +2,12 @@
  * Settings → Warmups and Settings → Cool-down (migrations 107, 109): the admin's editor for one routine, the list
  * players see on /profile/warmups or /profile/cooldown.
  * Tap a row to edit it in a bottom sheet, arrows reorder, "Add exercise" appends. Every change saves at once,
- * like the other cards below Save on this page.
+ * like the other groups below Save on this page.
  */
 import { useCallback, useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
-import { ChevronDown, ChevronUp, Pencil, Plus } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { ChevronDown, ChevronUp, Plus } from 'lucide-react'
+import { ListGroup, PRESS, SectionHead } from '@/components/ListGroup'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -75,10 +75,10 @@ const toDraft = (f: FormState): WarmupDraft => ({
 
 /** Same look as PlayerListCard's selects: color-scheme pinned so the native popup follows the theme. */
 const SELECT_CLASS =
-  'h-10 w-full rounded-lg border border-input bg-background px-2.5 text-base md:text-sm [color-scheme:light] dark:[color-scheme:dark] dark:bg-input/30'
+  'h-11 w-full rounded-lg border border-input bg-background px-2.5 text-base [color-scheme:light] dark:[color-scheme:dark] dark:bg-input/30'
 
 function FieldError({ id, text }: { id: string; text?: string }) {
-  return text ? <p id={id} className="mt-1 text-xs text-destructive">{text}</p> : null
+  return text ? <p id={id} className="mt-1 text-small text-destructive">{text}</p> : null
 }
 
 interface EditorProps {
@@ -143,7 +143,7 @@ function WarmupEditor({ exercise, onClose, onSave, onDelete }: EditorProps) {
             onChange={(e) => set('name', e.target.value)}
             aria-invalid={!!errors.name}
             aria-describedby={errors.name ? `${ids.name}-err` : undefined}
-            className="h-10"
+            className="h-11 text-base"
           />
           <FieldError id={`${ids.name}-err`} text={errors.name} />
         </div>
@@ -157,9 +157,9 @@ function WarmupEditor({ exercise, onClose, onSave, onDelete }: EditorProps) {
             placeholder="e.g. Standing, arms overhead"
             onChange={(e) => set('howTo', e.target.value)}
             aria-describedby={`${ids.howTo}-hint`}
-            className="h-10"
+            className="h-11 text-base"
           />
-          <p id={`${ids.howTo}-hint`} className="mt-1 text-xs text-muted-foreground">Optional. Shown under the name.</p>
+          <p id={`${ids.howTo}-hint`} className="mt-1 text-small text-muted-foreground">Optional. Shown under the name.</p>
         </div>
 
         <div>
@@ -172,10 +172,10 @@ function WarmupEditor({ exercise, onClose, onSave, onDelete }: EditorProps) {
             onChange={(e) => set('videoUrl', e.target.value)}
             aria-invalid={!!errors.videoUrl}
             aria-describedby={`${ids.link}-hint${errors.videoUrl ? ` ${ids.link}-err` : ''}`}
-            className="h-10"
+            className="h-11 text-base"
           />
           <FieldError id={`${ids.link}-err`} text={errors.videoUrl} />
-          <p id={`${ids.link}-hint`} className="mt-1 text-xs text-muted-foreground">Optional. Without one, the row can’t be tapped.</p>
+          <p id={`${ids.link}-hint`} className="mt-1 text-small text-muted-foreground">Optional. Without one, the row can’t be tapped.</p>
         </div>
 
         <div>
@@ -183,12 +183,12 @@ function WarmupEditor({ exercise, onClose, onSave, onDelete }: EditorProps) {
             <div>
               <Label htmlFor={ids.sets} className="mb-1.5">Sets</Label>
               <Input id={ids.sets} type="number" inputMode="numeric" min={1} max={WARMUP_LIMITS.sets.max} value={form.sets}
-                onChange={(e) => set('sets', e.target.value)} aria-invalid={!!errors.numbers} className="h-10 tabular-nums" />
+                onChange={(e) => set('sets', e.target.value)} aria-invalid={!!errors.numbers} className="h-11 text-base tabular-nums" />
             </div>
             <div>
               <Label htmlFor={ids.amount} className="mb-1.5">Amount</Label>
               <Input id={ids.amount} type="number" inputMode="numeric" min={1} max={WARMUP_LIMITS.amount.max} value={form.amount}
-                onChange={(e) => set('amount', e.target.value)} aria-invalid={!!errors.numbers} className="h-10 tabular-nums" />
+                onChange={(e) => set('amount', e.target.value)} aria-invalid={!!errors.numbers} className="h-11 text-base tabular-nums" />
             </div>
             <div>
               <Label htmlFor={ids.unit} className="mb-1.5">Unit</Label>
@@ -205,7 +205,7 @@ function WarmupEditor({ exercise, onClose, onSave, onDelete }: EditorProps) {
             <div>
               <Label htmlFor={ids.hold} className="mb-1.5">Hold (seconds)</Label>
               <Input id={ids.hold} type="number" inputMode="numeric" min={1} max={WARMUP_LIMITS.hold.max} placeholder="None" value={form.hold}
-                onChange={(e) => set('hold', e.target.value)} aria-invalid={!!errors.hold} className="h-10 tabular-nums" />
+                onChange={(e) => set('hold', e.target.value)} aria-invalid={!!errors.hold} className="h-11 text-base tabular-nums" />
             </div>
             <div>
               <Label htmlFor={ids.side} className="mb-1.5">Per side</Label>
@@ -218,13 +218,13 @@ function WarmupEditor({ exercise, onClose, onSave, onDelete }: EditorProps) {
           <FieldError id={`${ids.hold}-err`} text={errors.hold} />
         </div>
 
-        <p className="rounded-lg bg-muted px-3 py-2.5 text-[13px] text-muted-foreground tabular-nums" aria-live="polite">
+        <p className="rounded-lg bg-muted px-3 py-2.5 text-small text-muted-foreground tabular-nums" aria-live="polite">
           Players see: {previewOk ? <WarmupDoseLine exercise={draft} /> : '—'}
         </p>
 
         <div className="flex gap-2">
-          <Button type="button" variant="outline" className="h-10 flex-1" onClick={onClose} disabled={!!busy}>Cancel</Button>
-          <Button type="submit" className="h-10 flex-1" disabled={!!busy}>{busy === 'saving' ? 'Saving…' : 'Save'}</Button>
+          <Button type="button" variant="outline" className={`h-11 flex-1 ${PRESS}`} onClick={onClose} disabled={!!busy}>Cancel</Button>
+          <Button type="submit" className={`h-11 flex-1 ${PRESS}`} disabled={!!busy}>{busy === 'saving' ? 'Saving…' : 'Save'}</Button>
         </div>
 
         {exercise && (
@@ -232,16 +232,16 @@ function WarmupEditor({ exercise, onClose, onSave, onDelete }: EditorProps) {
             <div role="alert" className="space-y-2 rounded-lg border border-destructive/40 p-3 text-sm">
               <p>Delete <b>{exercise.name}</b>? Players stop seeing it straight away. This can’t be undone.</p>
               <div className="flex gap-2">
-                <Button type="button" variant="outline" className="h-10 flex-1" onClick={() => setConfirmingDelete(false)} disabled={!!busy}>
+                <Button type="button" variant="outline" className={`h-11 flex-1 ${PRESS}`} onClick={() => setConfirmingDelete(false)} disabled={!!busy}>
                   Keep it
                 </Button>
-                <Button type="button" variant="destructive" className="h-10 flex-1" onClick={() => void remove()} disabled={!!busy}>
+                <Button type="button" variant="destructive" className={`h-11 flex-1 ${PRESS}`} onClick={() => void remove()} disabled={!!busy}>
                   {busy === 'deleting' ? 'Deleting…' : 'Delete'}
                 </Button>
               </div>
             </div>
           ) : (
-            <Button type="button" variant="destructive" className="h-10 w-full" onClick={() => setConfirmingDelete(true)} disabled={!!busy}>
+            <Button type="button" variant="destructive" className={`h-11 w-full ${PRESS}`} onClick={() => setConfirmingDelete(true)} disabled={!!busy}>
               Delete exercise
             </Button>
           )
@@ -317,72 +317,81 @@ export function WarmupsCard({ routine }: { routine: Routine }) {
     }
   }
 
+  const arrowClass =
+    'grid h-11 w-10 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent'
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{meta.title}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
+    <section>
+      <SectionHead
+        as="h3"
+        className="pt-0"
+        action={exercises && !loadError
+          ? <span className="text-small tabular-nums text-muted-foreground">{exerciseCountText(exercises.length)}</span>
+          : undefined}
+      >
+        {meta.title}
+      </SectionHead>
+      <ListGroup>
         {loadError ? (
-          <div role="alert" className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">
+          <div role="alert" className="space-y-1 p-3.5 text-sm">
             <p className="font-medium text-destructive">Couldn&apos;t load {meta.what}</p>
-            <p className="break-words text-xs text-muted-foreground">{loadError}</p>
-            <button type="button" onClick={() => void load()} className="min-h-9 text-xs font-semibold text-primary hover:underline">
+            <p className="break-words text-cap text-muted-foreground">{loadError}</p>
+            <button type="button" onClick={() => void load()} className="-ml-1 min-h-11 px-1 text-small font-semibold text-primary-ink hover:underline">
               Try again
             </button>
           </div>
         ) : exercises === null ? (
-          <div className="h-40 rounded-lg bg-muted animate-pulse" />
+          <div className="p-3.5"><div className="h-32 rounded-md bg-muted animate-pulse" /></div>
         ) : (
           <>
-            <p className="text-xs text-muted-foreground tabular-nums">{exerciseCountText(exercises.length)}</p>
             {exercises.length > 0 && (
               <ol className="divide-y divide-border" aria-label={`${meta.title} exercises`}>
                 {exercises.map((e, i) => (
-                  <li key={e.id} className="flex items-center gap-1 py-1.5">
+                  <li key={e.id} className="flex items-center gap-1 pr-1">
                     <button
                       type="button"
                       onClick={() => setEditing(e)}
                       aria-label={`Edit ${e.name}`}
-                      className="flex min-h-13 min-w-0 flex-1 items-center gap-3 rounded-lg py-1.5 pr-2 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="flex min-h-14 min-w-0 flex-1 items-center gap-2.5 py-2 pl-2.5 pr-1 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                     >
-                      <span className="w-[22px] shrink-0 text-right text-[13px] text-muted-foreground tabular-nums">{i + 1}</span>
+                      <span className="w-5 shrink-0 text-right text-small text-muted-foreground tabular-nums">{i + 1}</span>
                       <span className="min-w-0 flex-1">
                         <WarmupText exercise={e} />
-                        {!e.videoUrl && <span className="mt-0.5 block text-xs text-gold-ink">No video link</span>}
+                        {!e.videoUrl && <span className="mt-0.5 block text-cap text-gold-ink">No video link</span>}
                       </span>
-                      <Pencil className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                     </button>
-                    <span className="flex shrink-0 flex-col">
-                      <button
-                        type="button"
-                        onClick={() => void move(i, -1)}
-                        disabled={i === 0 || moving}
-                        aria-label={`Move ${e.name} up`}
-                        className="grid h-9 w-9 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent"
-                      >
-                        <ChevronUp className="h-[18px] w-[18px]" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void move(i, 1)}
-                        disabled={i === exercises.length - 1 || moving}
-                        aria-label={`Move ${e.name} down`}
-                        className="grid h-9 w-9 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent"
-                      >
-                        <ChevronDown className="h-[18px] w-[18px]" aria-hidden="true" />
-                      </button>
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void move(i, -1)}
+                      disabled={i === 0 || moving}
+                      aria-label={`Move ${e.name} up`}
+                      className={arrowClass}
+                    >
+                      <ChevronUp className="h-[18px] w-[18px]" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void move(i, 1)}
+                      disabled={i === exercises.length - 1 || moving}
+                      aria-label={`Move ${e.name} down`}
+                      className={arrowClass}
+                    >
+                      <ChevronDown className="h-[18px] w-[18px]" aria-hidden="true" />
+                    </button>
                   </li>
                 ))}
               </ol>
             )}
-            <Button type="button" variant="outline" className="h-10 w-full" onClick={() => setEditing('new')}>
-              <Plus aria-hidden="true" /> Add exercise
-            </Button>
+            <button
+              type="button"
+              onClick={() => setEditing('new')}
+              className="flex min-h-12 w-full items-center gap-2 px-3.5 text-body font-medium text-primary-ink transition-colors hover:bg-muted"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" /> Add exercise
+            </button>
           </>
         )}
-      </CardContent>
+      </ListGroup>
 
       {editing && (
         <WarmupEditor
@@ -393,7 +402,7 @@ export function WarmupsCard({ routine }: { routine: Routine }) {
           onDelete={remove}
         />
       )}
-    </Card>
+    </section>
   )
 }
 

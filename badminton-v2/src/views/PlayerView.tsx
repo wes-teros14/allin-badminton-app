@@ -9,7 +9,7 @@ import { usePlayerSessions } from '@/hooks/usePlayerSessions'
 import { useRealtime } from '@/hooks/useRealtime'
 import { useCourtState } from '@/hooks/useCourtState'
 import { PlayerCourtTabs } from '@/components/PlayerCourtTabs'
-import { PlayerScheduleHeader } from '@/components/PlayerScheduleHeader'
+import { PlayerScheduleHeader, PlayerScheduleHeaderSkeleton } from '@/components/PlayerScheduleHeader'
 import { LiveIndicator } from '@/components/LiveIndicator'
 import { supabase } from '@/lib/supabase'
 import { formatDisplayName } from '@/lib/formatDisplayName'
@@ -307,7 +307,7 @@ export function AllMatchesView({ sessionId, embedded = false }: { sessionId: str
       const profileRows = (profilesRes.data ?? []) as ProfileRow[]
       const nameMap = new Map(profileRows.map((p) => [p.id, formatDisplayName(p.nickname, p.name_slug)]))
       const avatarMap = new Map(profileRows.map((p) => [p.id, p.avatar_url]))
-      const player = (id: string): BoardPlayer => ({ name: nameMap.get(id) ?? '?', avatarUrl: avatarMap.get(id) ?? null })
+      const player = (id: string): BoardPlayer => ({ id, name: nameMap.get(id) ?? '?', avatarUrl: avatarMap.get(id) ?? null })
 
       if (sess) setSession(sess as SessionMeta)
       setRegistration(user && regRow ? { paid: regRow.paid, exempt: regRow.payment_exempt, playerId: user.id } : null)
@@ -474,23 +474,18 @@ function ScheduleView({ nameSlug, sessionId: sessionIdParam }: { nameSlug: strin
 
   return (
     <div className="min-h-screen bg-background text-foreground relative">
-      <LiveIndicator status={status} onRefresh={refreshAll} />
       {isLoading ? (
-        <div className="bg-primary px-4 py-5 animate-pulse">
-          <div className="h-7 w-32 bg-primary-foreground/30 rounded mb-1" />
-          <div className="h-4 w-48 bg-primary-foreground/20 rounded" />
-        </div>
+        <PlayerScheduleHeaderSkeleton />
       ) : (
         <PlayerScheduleHeader
-          nameSlug={playerDisplayName}
-          avatarUrl={playerAvatarUrl}
           sessionName={sessionName}
           sessionDate={sessionDate}
           sessionVenue={sessionVenue}
           sessionTime={sessionTime}
           sessionDuration={sessionDuration}
-          gameCount={matches.length}
-          sessionId={sessionId}
+          live={sessionStatus === 'in_progress'}
+          connection={status}
+          onRefresh={refreshAll}
         />
       )}
 
@@ -506,7 +501,7 @@ function ScheduleView({ nameSlug, sessionId: sessionIdParam }: { nameSlug: strin
       )}
 
       {!isLoading && (playingMatch || (nextUpMatch && nextUpMatch.gameNumber <= 2)) && (
-        <TurnBanner playing={!!playingMatch} />
+        <TurnBanner playing={!!playingMatch} courtNumber={playingMatch?.courtNumber ?? null} />
       )}
 
       {!isLoading && sessionId && sessionStatus !== 'registration_open' && (
@@ -533,7 +528,12 @@ function ScheduleView({ nameSlug, sessionId: sessionIdParam }: { nameSlug: strin
                 Couldn&apos;t load your games. Retrying…
               </p>
             )
-          : matches.map((m, i) => (
+          : (
+            <>
+              {matches.some((m) => m.status !== 'playing') && (
+                <h2 className="pb-2 pt-4 text-small font-semibold text-muted-foreground">Your games</h2>
+              )}
+              {matches.map((m, i) => (
               // Your live game is already a full card in the court strip above,
               // so rendering it again here just duplicates a court.
               m.status === 'playing' ? null : (
@@ -546,7 +546,9 @@ function ScheduleView({ nameSlug, sessionId: sessionIdParam }: { nameSlug: strin
                   promote={!playingMatch && i === firstQueuedIndex}
                 />
               )
-            ))}
+              ))}
+            </>
+          )}
       </div>
     </div>
   )

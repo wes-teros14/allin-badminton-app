@@ -1,5 +1,5 @@
 /**
- * A Settings card holding a list of players: chips with a remove button, and a
+ * A Settings group holding a list of players: one row each with a remove button, and a
  * picker to add one. Backs "Players who don't pay" (migration 082) and
  * "Cheer later" (migration 084) and "No cheers" (migration 094), which share the table shape
  * `{ player_id, added_at, added_by }` and an admin-only write policy.
@@ -11,7 +11,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { X } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { supabase } from '@/lib/supabase'
 import { formatDisplayName } from '@/lib/formatDisplayName'
 import { useAuth } from '@/hooks/useAuth'
@@ -128,23 +127,19 @@ export function PlayerListCard({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <p className="text-sm text-muted-foreground">{description}</p>
-
+    <section>
+      <h3 className="px-1 pb-2 text-small font-semibold text-muted-foreground">{title}</h3>
+      <div className="overflow-hidden rounded-box border border-border bg-card">
         {isLoading ? (
-          <div className="h-9 rounded-lg bg-muted animate-pulse" />
+          <div className="p-3.5"><div className="h-6 rounded-md bg-muted animate-pulse" /></div>
         ) : loadError ? (
-          <div role="alert" className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">
+          <div role="alert" className="space-y-1 p-3.5 text-sm">
             <p className="font-medium text-destructive">Couldn&apos;t load the list</p>
-            <p className="break-words text-xs text-muted-foreground">{loadError}</p>
+            <p className="break-words text-cap text-muted-foreground">{loadError}</p>
             <button
               type="button"
               onClick={() => { setIsLoading(true); void load().finally(() => setIsLoading(false)) }}
-              className="min-h-9 text-xs font-semibold text-primary hover:underline"
+              className="-ml-1 min-h-11 px-1 text-small font-semibold text-primary-ink hover:underline"
             >
               Try again
             </button>
@@ -152,21 +147,18 @@ export function PlayerListCard({
         ) : (
           <>
             {listed.length === 0 ? (
-              <p className="text-sm italic text-muted-foreground">{emptyText}</p>
+              <p className="border-b border-border px-3.5 py-3 text-body text-muted-foreground">{emptyText}</p>
             ) : (
-              <ul className="flex flex-wrap gap-2" aria-label={title}>
+              <ul className="divide-y divide-border border-b border-border" aria-label={title}>
                 {listed.map((p) => (
-                  <li
-                    key={p.id}
-                    className="inline-flex items-center gap-1 rounded-full border border-border bg-muted py-1 pl-3 pr-1 text-sm"
-                  >
-                    {p.name}
+                  <li key={p.id} className="flex min-h-12 items-center gap-2 pl-3.5 pr-1 text-body font-medium">
+                    <span className="min-w-0 flex-1 truncate">{p.name}</span>
                     <button
                       type="button"
                       onClick={() => void remove(p.id)}
                       disabled={busyId !== null}
                       aria-label={`Remove ${p.name}`}
-                      className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-border hover:text-foreground disabled:opacity-50"
+                      className="grid size-11 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
                     >
                       <X className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -182,7 +174,7 @@ export function PlayerListCard({
               onChange={(e) => { if (e.target.value) void add(e.target.value) }}
               disabled={busyId !== null || addable.length === 0}
               aria-label={addLabel}
-              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm [color-scheme:light] dark:[color-scheme:dark] disabled:opacity-50"
+              className="h-12 w-full bg-card px-3.5 text-body font-medium text-primary-ink outline-none focus-visible:bg-muted [color-scheme:light] dark:[color-scheme:dark] disabled:text-muted-foreground disabled:opacity-70"
             >
               <option value="" className="bg-background text-foreground">
                 {addable.length === 0 ? 'Everyone is on the list' : '+ Add a player…'}
@@ -193,8 +185,9 @@ export function PlayerListCard({
             </select>
           </>
         )}
-      </CardContent>
-    </Card>
+      </div>
+      <p className="px-1 pt-2 text-small text-muted-foreground">{description}</p>
+    </section>
   )
 }
 

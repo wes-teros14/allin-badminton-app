@@ -61,7 +61,7 @@ export function ReceiptViewerDialog({ open, onOpenChange, playerName, receipts, 
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto space-y-4 pr-1">
+        <div className="flex-1 divide-y divide-border overflow-y-auto pr-1">
           {receipts.length === 0 && (
             <p className="text-sm text-muted-foreground">This player hasn&apos;t submitted a receipt.</p>
           )}
@@ -69,26 +69,24 @@ export function ReceiptViewerDialog({ open, onOpenChange, playerName, receipts, 
           {receipts.map((r) => (
             <div
               key={r.id}
-              className={`rounded-lg border p-3 space-y-2 ${
-                r.dismissedAt ? 'border-border bg-muted/40 opacity-70' : 'border-border'
-              }`}
+              className={`space-y-2 py-3 first:pt-0 ${r.dismissedAt ? 'opacity-70' : ''}`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-muted-foreground">
+                <span className="text-small tabular-nums text-muted-foreground">
                   {new Date(r.uploadedAt).toLocaleString('en-US', {
                     month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true,
                   })}
                 </span>
                 {r.dismissedAt && (
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <span className="text-small font-semibold text-muted-foreground">
                     Dismissed
                   </span>
                 )}
               </div>
 
               {failed[r.id] ? (
-                <div className="w-full h-24 rounded border border-border bg-muted flex items-center justify-center">
-                  <span className="text-xs text-muted-foreground">
+                <div className="w-full h-24 rounded-md border border-border bg-muted flex items-center justify-center">
+                  <span className="text-cap text-muted-foreground">
                     Image removed — the note and timestamp below are still on record
                   </span>
                 </div>
@@ -98,13 +96,13 @@ export function ReceiptViewerDialog({ open, onOpenChange, playerName, receipts, 
                   <img
                     src={urls[r.id] ?? undefined}
                     alt={`Receipt submitted by ${playerName}`}
-                    className="w-full max-h-80 object-contain rounded border border-border bg-muted"
+                    className="w-full max-h-80 object-contain rounded-md border border-border bg-muted"
                     onError={() => setFailed((f) => ({ ...f, [r.id]: true }))}
                   />
                 </a>
               ) : (
-                <div className="w-full h-40 rounded border border-border bg-muted flex items-center justify-center">
-                  <span className="text-xs text-muted-foreground">
+                <div className="w-full h-40 rounded-md border border-border bg-muted flex items-center justify-center">
+                  <span className="text-cap text-muted-foreground">
                     {isSigning ? 'Loading image…' : 'Image unavailable'}
                   </span>
                 </div>

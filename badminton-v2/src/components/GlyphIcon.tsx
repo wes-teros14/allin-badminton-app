@@ -57,20 +57,24 @@ export function glyphFor(emoji: string): Glyph | null {
 }
 
 /**
- * A cheer / award picker button (Leaderboard Cheers and Awards tabs): icon beside a short word, in the
- * same 3-column grid the emoji tiles used, so nothing scrolls. The selected one is tinted in its own
- * colour (`.glyph-pick-on` in index.css), not a purple box.
+ * A cheer / award picker cell (Leaderboard Cheers and Awards tabs): icon beside a short word, in a joined
+ * 3-column grid, so nothing scrolls. The grid draws the outer frame; each cell draws its right and bottom
+ * hairline. The selected cell gets a muted fill and the 2 px tab underline (`.glyph-pick-on` in index.css),
+ * the same signal as the tabs above it, not a coloured box.
  */
 export function pickerClassName(isOn: boolean): string {
-  return `flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-    isOn ? 'glyph-pick-on text-foreground' : 'border-border text-muted-foreground hover:text-foreground'
+  return `flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap border-b border-r border-border px-2 text-body font-medium transition-colors nth-[3n]:border-r-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
+    isOn ? 'glyph-pick-on text-foreground' : 'text-muted-foreground hover:text-foreground'
   }`
 }
 
-/** Sets `--glyph` on a picker button so its selected tint matches its icon. */
+/**
+ * Inline style for a picker cell. The selected look no longer takes the icon colour, so this is empty;
+ * kept so callers need no change if a per-glyph style returns.
+ */
 export function pickerStyle(emoji: string): CSSProperties {
-  const glyph = glyphFor(emoji)
-  return glyph ? ({ ['--glyph' as string]: glyph.color } as CSSProperties) : {}
+  void emoji
+  return {}
 }
 
 /**

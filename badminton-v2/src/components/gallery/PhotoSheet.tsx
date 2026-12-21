@@ -121,7 +121,7 @@ export function PhotoSheet({ mode, userId, displayName, isAdmin, onClose, onSave
           onClick={() => fileRef.current?.click()}
           disabled={busy !== null}
           aria-label={image ? 'Choose a different photo' : 'Choose a photo'}
-          className="relative mb-3 flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-xl border border-dashed border-border bg-muted text-sm text-muted-foreground"
+          className="relative mb-3 flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-lg border border-dashed border-border bg-muted text-sm text-muted-foreground"
         >
           {preview ? (
             <img src={preview} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -129,14 +129,14 @@ export function PhotoSheet({ mode, userId, displayName, isAdmin, onClose, onSave
             <span>{busy === 'preparing' ? 'Preparing…' : 'Tap to choose a photo'}</span>
           )}
           {image && (
-            <span className="absolute right-2 bottom-2 rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-semibold text-white">
+            <span className="absolute right-2 bottom-2 rounded-md bg-black/70 px-2 py-0.5 text-cap font-semibold text-white tabular-nums">
               {image.width}×{image.height} · {kb(image.photo.size)}
             </span>
           )}
         </button>
       ) : (
         shownPreview && (
-          <div className="relative mb-3 aspect-[4/3] w-full overflow-hidden rounded-xl bg-muted">
+          <div className="relative mb-3 aspect-[4/3] w-full overflow-hidden rounded-lg bg-muted">
             <img src={shownPreview} alt="" className="absolute inset-0 h-full w-full object-cover" />
           </div>
         )
@@ -144,7 +144,7 @@ export function PhotoSheet({ mode, userId, displayName, isAdmin, onClose, onSave
 
       <label htmlFor="gallery-caption" className="mb-1.5 flex justify-between text-sm font-semibold">
         Caption
-        <span className="font-normal text-muted-foreground">{caption.length} / {CAPTION_MAX} · optional</span>
+        <span className="font-normal text-muted-foreground tabular-nums">{caption.length} / {CAPTION_MAX} · optional</span>
       </label>
       <input
         id="gallery-caption"
@@ -154,7 +154,7 @@ export function PhotoSheet({ mode, userId, displayName, isAdmin, onClose, onSave
         placeholder="e.g. Smash of the night"
         className="min-h-11 w-full rounded-lg border border-border bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
-      <p className="mt-1.5 mb-3 text-xs text-muted-foreground">
+      <p className="mt-1.5 mb-3 text-small text-muted-foreground">
         Shown as: <span className="font-semibold text-foreground">{owner}</span>{caption.trim() ? ` — ${caption.trim()}` : ''}
       </p>
 
@@ -166,12 +166,12 @@ export function PhotoSheet({ mode, userId, displayName, isAdmin, onClose, onSave
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={busy !== null}
-            className="min-h-11 flex-1 rounded-lg border border-border text-sm font-semibold text-muted-foreground disabled:opacity-50"
+            className="min-h-11 flex-1 rounded-lg border border-border text-sm font-semibold text-foreground transition-transform duration-150 ease-out-quint active:scale-[0.97] disabled:opacity-50 motion-reduce:transform-none"
           >
             {image ? 'Choose another' : 'Choose photo'}
           </button>
         ) : (
-          <button type="button" onClick={onClose} disabled={busy !== null} className="min-h-11 flex-1 rounded-lg border border-border text-sm font-semibold text-muted-foreground disabled:opacity-50">
+          <button type="button" onClick={onClose} disabled={busy !== null} className="min-h-11 flex-1 rounded-lg border border-border text-sm font-semibold text-foreground transition-transform duration-150 ease-out-quint active:scale-[0.97] disabled:opacity-50 motion-reduce:transform-none">
             Cancel
           </button>
         )}
@@ -179,7 +179,7 @@ export function PhotoSheet({ mode, userId, displayName, isAdmin, onClose, onSave
           type="button"
           onClick={() => void save()}
           disabled={busy !== null || (needsFile && !image)}
-          className="min-h-11 flex-1 rounded-lg bg-primary text-sm font-semibold text-primary-foreground disabled:opacity-50"
+          className="min-h-11 flex-1 rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-transform duration-150 ease-out-quint active:scale-[0.97] disabled:opacity-50 motion-reduce:transform-none"
         >
           {busy === 'uploading' ? 'Saving…' : mode.kind === 'caption' ? 'Save' : mode.kind === 'replace' ? 'Replace' : 'Upload'}
         </button>
