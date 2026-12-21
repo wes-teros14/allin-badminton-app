@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POC: bring back the old colours</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: 'Geist Variable', 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif; background: #e9e6ec; color: #1B1220; padding: 16px 12px 40px; }
+  .controls { max-width: 420px; margin: 0 auto 12px; display: grid; gap: 8px; }
+  .flip { display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border-radius: 12px; padding: 4px; gap: 4px; border: 1px solid #d9d3de; }
+  .flip button { min-height: 48px; border: 0; border-radius: 9px; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: #4d4455; cursor: pointer; line-height: 1.15; }
+  .flip button[aria-pressed="true"] { background: #6F3E87; color: #fff; }
+  .row2 { display: flex; gap: 8px; }
+  .row2 select, .row2 button { flex: 1; min-height: 40px; border-radius: 10px; border: 1px solid #d9d3de; background: #fff; font: inherit; font-size: 14px; font-weight: 600; color: #1B1220; padding: 0 10px; color-scheme: light; }
+  .diff { font-size: 13px; line-height: 1.4; color: #4d4455; min-height: 2.8em; }
+  .diff b { color: #1B1220; }
+
+  /* ---------- palettes (wrapper carries color + background, see lessons) ---------- */
+  .phone { --tint: transparent; width: 390px; max-width: 100%; margin: 0 auto; border-radius: 28px; overflow: hidden; border: 8px solid #111; position: relative;
+           background: var(--background); color: var(--foreground); box-shadow: 0 12px 40px rgba(20,10,30,.25); }
+  /* A: today (redesign, grey) */
+  .phone[data-opt="a"][data-theme="dark"]  { --background:#0E0D11; --foreground:#F4F2F6; --card:#17161B; --muted:#211F26; --secondary:#211F26; --muted-foreground:#A29DAA; --border:#2A2830; }
+  .phone[data-opt="a"][data-theme="light"] { --background:#F6F5F3; --foreground:#19171C; --card:#FFFFFF; --muted:#EFEDEA; --secondary:#EFEDEA; --muted-foreground:#66616B; --border:#E3E0DB; }
+  /* B + C: the pre-redesign tokens (git 1151ac8^ index.css) */
+  .phone[data-opt="b"][data-theme="dark"],  .phone[data-opt="c"][data-theme="dark"]  { --background:#0F0A18; --foreground:#FFFFFF; --card:#1A1025; --muted:#1E1230; --secondary:#1E1230; --muted-foreground:#B39DBB; --border:#2D1A40; }
+  .phone[data-opt="b"][data-theme="light"], .phone[data-opt="c"][data-theme="light"] { --background:#FAF7FB; --foreground:#1B1220; --card:#FFFFFF; --muted:#F1ECF6; --secondary:#F1ECF6; --muted-foreground:#6B5F73; --border:#E7E0EC; }
+  /* shared, unchanged by the redesign */
+  .phone[data-theme="dark"]  { --primary:#6F3E87; --primary-ink:#D8B4F0; --primary-subtle:#2D1B42; --gold:#FFB200; --gold-ink:#FFB200; --live:#FF6B5E; --success-ink:#22C55E; --rose:#C0577A; }
+  .phone[data-theme="light"] { --primary:#6F3E87; --primary-ink:#6F3E87; --primary-subtle:#EDE0F5; --gold:#B87A00; --gold-ink:#8A5A00; --live:#C2362B; --success-ink:#15803D; --rose:#A84767; }
+
+  .screen { height: 700px; overflow: hidden; position: relative; padding-bottom: 64px; }
+  .page { padding: 18px 18px 0; }
+  h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.03em; }
+  .group { margin-top: 18px; font-size: 13px; font-weight: 600; color: var(--muted-foreground); }
+  .list { margin-top: 8px; border-top: 1px solid var(--border); }
+  .sess { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .tile { width: 48px; flex: none; border-radius: 10px; background: var(--muted); text-align: center; padding: 5px 0; line-height: 1.05; align-self: flex-start; }
+  .tile .d { font-size: 10px; font-weight: 700; color: var(--muted-foreground); letter-spacing: .04em; }
+  .tile .n { font-size: 22px; font-weight: 700; }
+  .tile.live { background: var(--primary); color: #fff; }
+  .tile.live .d { color: rgba(255,255,255,.8); }
+  .sbody { flex: 1; min-width: 0; }
+  .stitle { display: flex; justify-content: space-between; gap: 8px; font-weight: 650; font-size: 16px; }
+  .status { font-size: 13px; font-weight: 600; color: var(--muted-foreground); }
+  .status.live { color: var(--live); } .status.fin { color: #4FD1C5; }
+  .phone[data-theme="light"] .status.fin { color: #1F6F6B; }
+  .meta { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 13px; color: var(--muted-foreground); }
+  .meta span { display: inline-flex; align-items: center; gap: 4px; }
+  .meta svg { width: 14px; height: 14px; color: var(--muted-foreground); }
+  .rules { margin-top: 6px; font-size: 12.5px; color: var(--muted-foreground); line-height: 1.35; }
+  .rules b { color: var(--foreground); }
+  .actions { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+  .faces { display: flex; align-items: center; }
+  .faces i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 700; color: #fff; border: 2px solid var(--background); margin-left: -6px; }
+  .faces i:first-child { margin-left: 0; }
+  .going { margin-left: 8px; font-size: 13px; font-weight: 650; color: var(--primary-ink); }
+  .icons { display: flex; gap: 18px; margin-left: auto; }
+  .icons svg { width: 20px; height: 20px; color: var(--muted-foreground); }
+  .pill-btn { margin-top: 16px; display: inline-block; padding: 10px 14px; border-radius: 10px; background: var(--muted); font-size: 14px; font-weight: 650; }
+
+  /* leaderboard */
+  .lb-head { display: flex; justify-content: space-between; align-items: center; }
+  .seg { display: flex; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; font-size: 12px; font-weight: 600; }
+  .seg span { padding: 6px 9px; color: var(--muted-foreground); } .seg span.on { background: var(--card); color: var(--foreground); }
+  .phone[data-theme="dark"] .seg span.on { background: #fff; color: #111; }
+  .tabs { display: flex; gap: 18px; margin-top: 14px; border-bottom: 1px solid var(--border); font-size: 14px; font-weight: 600; color: var(--muted-foreground); }
+  .tabs span { padding-bottom: 8px; } .tabs span.on { color: var(--foreground); box-shadow: inset 0 -2px 0 var(--primary-ink); }
+  .lb-note { font-size: 12px; color: var(--muted-foreground); margin: 10px 0 4px; line-height: 1.35; }
+  .lb-note b { color: var(--foreground); }
+  .lrow { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .disc { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--secondary); flex: none; }
+  .disc.g1 { background: var(--gold); color: #1B1220; } .disc.g2 { background: #B8B2C0; color: #1B1220; } .disc.g3 { background: #C98A55; color: #1B1220; }
+  .av { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #fff; flex: none; }
+  .lname { flex: 1; font-weight: 600; font-size: 15px; }
+  .lpct { text-align: right; font-weight: 700; font-size: 16px; line-height: 1.1; }
+  .lpct small { display: block; font-size: 11px; font-weight: 500; color: var(--muted-foreground); }
+  .lrow.me .lname::after { content: " (you)"; font-weight: 500; color: var(--muted-foreground); font-size: 13px; }
+
+  /* cheers */
+  .ch-head { display: flex; gap: 12px; align-items: center; }
+  .ch-head .av { width: 44px; height: 44px; font-size: 18px; }
+  .ch-sub { font-size: 13px; color: var(--muted-foreground); }
+  .ch-q { font-size: 21px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; }
+  .prog { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 14px 0 10px; }
+  .prog span { height: 4px; border-radius: 4px; background: var(--secondary); } .prog span.on { background: var(--primary-ink); }
+  .crow { display: flex; gap: 14px; align-items: center; padding: 11px 2px; border-bottom: 1px solid var(--border); }
+  .crow:first-of-type { border-top: 1px solid var(--border); }
+  .sw { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; flex: none; }
+  .sw svg { width: 17px; height: 17px; }
+  .ct { font-weight: 600; font-size: 15px; } .cb { font-size: 12.5px; color: var(--muted-foreground); margin-top: 2px; }
+
+  /* tab bar */
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: var(--card); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(6, 1fr); align-items: end; padding-bottom: 6px; }
+  .tb { display: grid; justify-items: center; gap: 3px; font-size: 10.5px; font-weight: 500; color: var(--muted-foreground); position: relative; }
+  .tb svg { width: 21px; height: 21px; }
+  .tb .ico { display: grid; place-items: center; width: 44px; height: 28px; border-radius: 14px; }
+  .tb.on { color: var(--foreground); font-weight: 700; }
+  .tb.on::before { content: ""; position: absolute; top: -10px; width: 28px; height: 2px; border-radius: 2px; background: var(--primary-ink); }
+  .tb.gold { color: var(--gold-ink); }
+  .home .bub { width: 30px; height: 30px; border-radius: 50%; background: var(--primary); display: grid; place-items: center; color: #fff; }
+  .home .bub svg { width: 17px; height: 17px; }
+
+  /* ---------- C only: the old accents back ---------- */
+  .phone[data-opt="c"] .meta svg { color: var(--rose); }
+  .phone[data-opt="c"] .sess.now { border-bottom-color: color-mix(in oklab, var(--primary) 45%, var(--border)); }
+  .phone[data-opt="c"] .tile:not(.live) { background: var(--primary-subtle); }
+  .phone[data-opt="c"] .tile:not(.live) .d { color: var(--primary-ink); }
+  .phone[data-opt="c"] .tb.on::before { display: none; }
+  .phone[data-opt="c"] .tb.on { color: var(--primary-ink); }
+  .phone[data-opt="c"] .tb.on .ico { background: var(--primary-subtle); }
+  .phone[data-opt="c"] .home .bub { width: 52px; height: 52px; margin-top: -26px; border: 3px solid var(--card); box-shadow: 0 4px 12px rgba(15,10,24,.3); }
+  .phone[data-opt="c"] .home .bub svg { width: 24px; height: 24px; }
+  .phone[data-opt="c"] .lrow.me { background: color-mix(in oklab, var(--gold) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--gold) 45%, transparent); border-radius: 10px; padding-left: 8px; padding-right: 8px; margin: 2px -8px; border-bottom-color: transparent; }
+  .phone[data-opt="c"] .lrow.me .lname { color: var(--gold-ink); }
+  .phone[data-opt="c"] .tabs span.on { color: var(--primary-ink); }
+
+  .scr { display: none; } .scr.on { display: block; }
+  ::selection { background: #6F3E87; color: #fff; }
+  @media (max-width: 420px) { .phone { border-width: 0; border-radius: 0; } }
+</style>
+</head>
+<body>
+
+<div class="controls">
+  <div class="flip" role="group" aria-label="Colours">
+    <button data-opt="a" aria-pressed="false">Now<br><small style="font-weight:500">grey</small></button>
+    <button data-opt="b" aria-pressed="true">Old colours<br><small style="font-weight:500">tokens only</small></button>
+    <button data-opt="c" aria-pressed="false">Old colours<br><small style="font-weight:500">+ old accents</small></button>
+  </div>
+  <div class="row2">
+    <select id="scrPick" aria-label="Screen">
+      <option value="sessions">Sessions</option>
+      <option value="board">Leaderboard</option>
+      <option value="cheers">Cheers</option>
+    </select>
+    <button id="themeBtn" type="button">Switch to light</button>
+  </div>
+  <p class="diff" id="diffText"></p>
+</div>
+
+<div class="phone" id="phone" data-opt="b" data-theme="dark">
+  <div class="screen">
+
+    <!-- Sessions -->
+    <div class="scr on page" data-scr="sessions">
+      <h1>Sessions</h1>
+      <p class="group">Now</p>
+      <div class="list">
+        <div class="sess now">
+          <div class="tile live"><div class="d">THU</div><div class="n">19</div><div class="d">NOV</div></div>
+          <div class="sbody">
+            <div class="stitle">Dev Live Session <span class="status live">Live</span></div>
+            <div class="meta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>6:00 PM</span><span>₱ 300</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14M3 12h18"/></svg>2</span></div>
+            <div class="actions"><div class="meta" style="margin:0"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Dev Hall</span></div>
+              <div class="icons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h2"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4v16M12 4v16M18 4v16"/><path d="M4 8h4M10 15h4M16 10h4"/></svg></div></div>
+          </div>
+        </div>
+      </div>
+      <p class="group">Upcoming</p>
+      <div class="list">
+        <div class="sess">
+          <div class="tile"><div class="d">SUN</div><div class="n">29</div><div class="d">NOV</div></div>
+          <div class="sbody">
+            <div class="stitle">CLI Test Session <span class="status">Closed</span></div>
+            <div class="meta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>6:00 PM</span><span>₱ 300</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14M3 12h18"/></svg>2</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Dev Hall</span></div>
+            <p class="rules"><b>5</b> games · <b>21</b> pts/game · <b>1</b> set/game · <b>1</b> new shuttle per game · Bring your own racket</p>
+            <div class="actions">
+              <div class="faces"><i style="background:#2E7D32">J</i><i style="background:#2F6A34">J</i><i style="background:#2E6B33">A</i><i style="background:#556B1C">J</i><span class="going">11 going</span></div>
+              <div class="icons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h2"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4v16M12 4v16M18 4v16"/><path d="M4 8h4M10 15h4M16 10h4"/></svg></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="group">Finished</p>
+      <div class="list">
+        <div class="sess">
+          <div class="tile"><div class="d">MON</div><div class="n">16</div><div class="d">NOV</div></div>
+          <div class="sbody">
+            <div class="stitle">Dev Session 4 <span class="status fin">Finished</span></div>
+            <div class="meta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>6:00 PM</span><span>₱ 300</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Dev Hall</span></div>
+          </div>
+        </div>
+      </div>
+      <span class="pill-btn">Show past sessions (3)</span>
+    </div>
+
+    <!-- Leaderboard -->
+    <div class="scr page" data-scr="board">
+      <div class="lb-head"><h1>Leaderboard</h1><div class="seg"><span class="on">2027 season</span><span>2026</span></div></div>
+      <div class="tabs"><span class="on">Individual</span><span>Partners</span><span>Cheers</span><span>Awards</span></div>
+      <p class="lb-note"><b>2027 season</b> · ranked by win rate · min. 3 sessions in the past 12 months</p>
+      <div class="lrow"><span class="disc g1">1</span><span class="av" style="background:#566226">J</span><span class="lname">Jamie</span><span class="lpct">80%<small>4W 1L</small></span></div>
+      <div class="lrow"><span class="disc g2">2</span><span class="av" style="background:#7B2D6E">D</span><span class="lname">Dana</span><span class="lpct">75%<small>3W 1L</small></span></div>
+      <div class="lrow"><span class="disc g3">3</span><span class="av" style="background:#2E7D32">J</span><span class="lname">Joe</span><span class="lpct">67%<small>4W 2L</small></span></div>
+      <div class="lrow"><span class="disc">4</span><span class="av" style="background:#336622">J</span><span class="lname">John</span><span class="lpct">50%<small>3W 3L</small></span></div>
+      <div class="lrow"><span class="disc">4</span><span class="av" style="background:#26663F">M</span><span class="lname">Marcus</span><span class="lpct">50%<small>3W 3L</small></span></div>
+      <div class="lrow"><span class="disc">5</span><span class="av" style="background:#4A641C">W</span><span class="lname">Wei</span><span class="lpct">40%<small>2W 3L</small></span></div>
+      <div class="lrow me"><span class="disc">6</span><span class="av" style="background:#2E6B33">A</span><span class="lname">Alex</span><span class="lpct">33%<small>2W 4L</small></span></div>
+      <div class="lrow"><span class="disc">6</span><span class="av" style="background:#2E7D32">J</span><span class="lname">Jane</span><span class="lpct">33%<small>2W 4L</small></span></div>
+    </div>
+
+    <!-- Cheers -->
+    <div class="scr page" data-scr="cheers">
+      <div class="ch-head"><span class="av" style="background:#336622">J</span><div><p class="ch-sub">Game 1 done · cheer 1 of 3</p><p class="ch-q">What did John do well?</p></div></div>
+      <div class="prog"><span class="on"></span><span></span><span></span></div>
+      <div class="crow"><span class="sw" style="background:color-mix(in oklab,#E0A030 16%,transparent);color:#E0A030"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 11l3 3 7-7"/><path d="M4 13l5 5"/></svg></span><div><p class="ct">Good Sport</p><p class="cb">Fair play and a great attitude to opponents</p></div></div>
+      <div class="crow"><span class="sw" style="background:color-mix(in oklab,#8C8CF0 16%,transparent);color:#8C8CF0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 18c4 0 6-3 6-7V5"/><path d="M11 9c3 0 6 1 6 5s-3 4-6 4"/></svg></span><div><p class="ct">Solid Effort</p><p class="cb">Kept working hard, point after point</p></div></div>
+      <div class="crow"><span class="sw" style="background:color-mix(in oklab,#E05A4A 16%,transparent);color:#E05A4A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l16 16M20 4L4 20"/></svg></span><div><p class="ct">Fierce Offense</p><p class="cb">Attacked hard and took the initiative</p></div></div>
+      <div class="crow"><span class="sw" style="background:color-mix(in oklab,#4A90E0 16%,transparent);color:#4A90E0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg></span><div><p class="ct">Iron Defense</p><p class="cb">Hard to beat. Kept tough shots alive</p></div></div>
+      <div class="crow"><span class="sw" style="background:color-mix(in oklab,#B05AD0 16%,transparent);color:#B05AD0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg></span><div><p class="ct">Smooth Technique</p><p class="cb">Clean, controlled shots and good form</p></div></div>
+      <div class="crow"><span class="sw" style="background:color-mix(in oklab,#3AAE7A 16%,transparent);color:#3AAE7A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h12M3 12h16M3 16h10"/></svg></span><div><p class="ct">Swift Movement</p><p class="cb">Quick feet. Got to shots others would miss</p></div></div>
+      <div class="crow"><span class="sw" style="background:color-mix(in oklab,#E05A8A 16%,transparent);color:#E05A8A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg></span><div><p class="ct">Great Teammate</p><p class="cb">A great partner: encouraging, covers for you</p></div></div>
+    </div>
+
+    <!-- tab bar -->
+    <nav class="tabbar" aria-label="Main">
+      <div class="tb on" data-tab="sessions"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></span>Sessions</div>
+      <div class="tb" data-tab="board"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg></span>Leaderboard</div>
+      <div class="tb home"><span class="bub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 14l-4 7M12 14l4 7M12 14V3"/><circle cx="12" cy="14" r="2.5" fill="currentColor"/></svg></span>Home</div>
+      <div class="tb"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 16l5-5 4 4 3-3 4 4"/></svg></span>Gallery</div>
+      <div class="tb"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Profile</div>
+      <div class="tb gold"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg></span>Admin</div>
+    </nav>
+  </div>
+</div>
+
+<script>
+  var phoneEl = document.getElementById('phone');
+  var diffEl = document.getElementById('diffText');
+  var themeBtnEl = document.getElementById('themeBtn');
+  var DIFFS = {
+    a: '<b>Now.</b> Grey surfaces (#0E0D11 / #17161B). Purple only on the live date, the active tab line and links.',
+    b: '<b>Old colours, tokens only.</b> Background, cards, borders and grey text get their purple tint back (#0F0A18 / #1A1025 / #2D1A40). Layout unchanged. One file: <code>index.css</code>.',
+    c: '<b>Old colours + old accents.</b> Same as B, plus the old details: rose icons on session info, purple date tiles, purple pill on the active tab, raised Home button, gold row for you on the board.'
+  };
+  function setOpt(o) {
+    phoneEl.dataset.opt = o;
+    document.querySelectorAll('.flip button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.opt === o)); });
+    diffEl.innerHTML = DIFFS[o];
+  }
+  document.querySelectorAll('.flip button').forEach(function (b) { b.addEventListener('click', function () { setOpt(b.dataset.opt); }); });
+  themeBtnEl.addEventListener('click', function () {
+    var dark = phoneEl.dataset.theme === 'dark';
+    phoneEl.dataset.theme = dark ? 'light' : 'dark';
+    themeBtnEl.textContent = dark ? 'Switch to dark' : 'Switch to light';
+  });
+  document.getElementById('scrPick').addEventListener('change', function (e) {
+    var v = e.target.value;
+    document.querySelectorAll('.scr').forEach(function (s) { s.classList.toggle('on', s.dataset.scr === v); });
+    document.querySelectorAll('.tb[data-tab]').forEach(function (t) { t.classList.toggle('on', t.dataset.tab === v); });
+  });
+  setOpt('b');
+</script>
+</body>
+</html>

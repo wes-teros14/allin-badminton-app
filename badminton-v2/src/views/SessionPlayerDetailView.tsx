@@ -887,7 +887,7 @@ export function SessionPlayerDetailView() {
               onClick={() => setTab(t)}
               className={`relative min-h-11 py-3 text-body font-[550] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 tab === t
-                  ? 'text-foreground shadow-[inset_0_-2px_0_var(--primary-ink)]'
+                  ? 'text-primary-ink shadow-[inset_0_-2px_0_var(--primary-ink)]'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >

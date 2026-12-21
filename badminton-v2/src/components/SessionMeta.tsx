@@ -5,11 +5,11 @@ import { formatSessionTime } from '@/lib/sessionStamp'
 
 type IconType = ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>
 
-/** One fact with its muted 14 px icon, kept on one line. */
+/** One fact with its rose 14 px icon, kept on one line. */
 export function MetaItem({ icon: Icon, children }: { icon: IconType; children: ReactNode }) {
   return (
     <span className="inline-flex min-w-0 items-center gap-1 whitespace-nowrap">
-      <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <Icon className="h-3.5 w-3.5 shrink-0 text-rose" aria-hidden="true" />
       <span className="truncate">{children}</span>
     </span>
   )

@@ -4,7 +4,6 @@
  */
 
 import { pastSeasons, type Season } from '@/lib/season'
-import { ordinal } from '@/lib/celebrationLabels'
 import {
   bestPairEntry,
   cheerPlaces,
@@ -21,6 +20,7 @@ export function resolvePastSeason(id: string | undefined, today: string): Season
 
 export interface FinishRow {
   board: string
+  rank: number // the place, shown as a RankDisc
   detail: string
 }
 
@@ -39,12 +39,12 @@ export function whereYouFinished(
   const rows: FinishRow[] = []
 
   const individual = boards.wins.find((e) => e.playerId === playerId)
-  if (individual) rows.push({ board: 'Individual', detail: `${ordinal(individual.rank)} · ${individual.winRate}%` })
+  if (individual) rows.push({ board: 'Individual', rank: individual.rank, detail: `${individual.winRate}%` })
 
   const bestPair = bestPairEntry(boards.pairs, playerId)
   if (bestPair) {
     const partner = bestPair.players.find((pl) => pl.id !== playerId)
-    if (partner) rows.push({ board: 'Partners', detail: `${ordinal(bestPair.rank)} with ${partner.displayName}` })
+    if (partner) rows.push({ board: 'Partners', rank: bestPair.rank, detail: `with ${partner.displayName}` })
   }
 
   // Best category: the lowest place, then the higher share; category order settles the rest.
@@ -55,7 +55,7 @@ export function whereYouFinished(
       bestCheer = { name: category.name, rank: place.rank, sharePct: place.sharePct }
     }
   }
-  if (bestCheer) rows.push({ board: `Cheers · ${bestCheer.name}`, detail: `${ordinal(bestCheer.rank)} · ${bestCheer.sharePct}%` })
+  if (bestCheer) rows.push({ board: `Cheers · ${bestCheer.name}`, rank: bestCheer.rank, detail: `${bestCheer.sharePct}%` })
 
   return rows
 }

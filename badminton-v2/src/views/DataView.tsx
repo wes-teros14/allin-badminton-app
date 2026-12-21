@@ -299,7 +299,7 @@ export function DataView() {
   const editMatchSession = editMatch ? sessionById.get(editMatch.session_id) : undefined
   const editSessionRow = editSessionId ? sessions.find((x) => x.id === editSessionId) : undefined
   const tabClass = (on: boolean) =>
-    `min-h-11 px-1 text-body font-semibold transition-colors ${on ? 'text-foreground shadow-[inset_0_-2px_0_var(--primary-ink)]' : 'text-muted-foreground hover:text-foreground'}`
+    `min-h-11 px-1 text-body font-semibold transition-colors ${on ? 'text-primary-ink shadow-[inset_0_-2px_0_var(--primary-ink)]' : 'text-muted-foreground hover:text-foreground'}`
 
   return (
     <div className="mx-auto max-w-2xl px-4 pt-6 pb-28">

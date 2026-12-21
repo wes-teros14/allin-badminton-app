@@ -6,6 +6,7 @@
 export interface MatchCheerPlayer {
   playerId: string
   displayName: string
+  avatarUrl?: string | null // profile photo; absent or null means the initial disc
 }
 
 export interface PendingMatchCheer {
@@ -52,6 +53,7 @@ export function buildPendingRows(
   cheers: readonly { match_id: string; receiver_id: string }[],
   names: ReadonlyMap<string, string>,
   userId: string,
+  avatars?: ReadonlyMap<string, string | null>,
 ): PendingRow[] {
   const cheersMap = new Map<string, Set<string>>()
   for (const c of cheers) {
@@ -73,7 +75,7 @@ export function buildPendingRows(
     pending.push({
       matchId: m.id,
       gameNumber,
-      players: others.map((id) => ({ playerId: id, displayName: names.get(id) ?? id })),
+      players: others.map((id) => ({ playerId: id, displayName: names.get(id) ?? id, avatarUrl: avatars?.get(id) })),
       cheersGivenTo: Array.from(givenTo),
       sessionId: m.session_id,
       queuePosition: m.queue_position,

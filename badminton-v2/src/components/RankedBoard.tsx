@@ -35,16 +35,20 @@ export function RankedBoard<T extends { rank: number }>({
   keyOf,
   tiedNoun,
   isOwnRow,
+  sweepOwnRow = false,
 }: {
   entries: readonly T[]
   renderRow: (item: T, variant: 'podium' | 'list') => ReactNode
   keyOf: (item: T) => string
   tiedNoun: string
-  /** Marks the viewing player's own place, so a celebration can point at it. */
+  /** Marks the viewing player's own place: a gold band, so they find themselves without reading the list. */
   isOwnRow?: (item: T) => boolean
+  /** Also run the celebration shimmer across the own row. */
+  sweepOwnRow?: boolean
 }) {
   const groups = groupByRank(entries)
-  const ownRowClassName = sweepClassName(true)
+  // Gold band for the viewer's own row (owner, 2026-12-21: old accents back), plus the shimmer when owed.
+  const ownRowClassName = `rounded-lg bg-gold/10 ring-1 ring-inset ring-gold/45 ${sweepClassName(sweepOwnRow)}`
 
   return (
     <div className="divide-y divide-border border-y border-border">

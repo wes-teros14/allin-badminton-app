@@ -3,7 +3,7 @@
  *
  *   Sessions · Leaderboard · [rabbit → Home] · Gallery · Profile   (+ Admin for staff)
  *
- * The rabbit sits in line in the middle (30 px; it was raised before the 2026-12-21 redesign) and goes home.
+ * The rabbit sits raised in the middle (52 px, back since 2026-12-21) and goes home.
  * Admin: tapping Admin opens a sheet of the five admin pages. A moderator has only the Admin page,
  * so their Admin tab goes straight there. Profile keeps the unread-notification dot.
  *
@@ -29,18 +29,26 @@ const ADMIN_PAGES = [
 ] as const
 
 /**
- * The active tab gets ink colour plus a 2 px mark on the bar's top edge: a cue that is not colour alone
- * (owner, 2026-11-21: colour alone was too subtle). Admin keeps its gold.
+ * The active tab gets ink colour plus a filled pill behind its icon: a cue that is not colour alone
+ * (owner, 2026-11-21: colour alone was too subtle; 2026-12-21: pill back, with the old colours). Admin keeps its gold.
  */
 const tabClass = (active: boolean, accent = false) =>
-  `relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px] leading-tight whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring before:absolute before:-top-px before:inset-x-[26%] before:h-0.5 before:rounded-full ${
+  `relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] leading-tight whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
     active
-      ? `font-semibold ${accent ? 'text-gold-ink before:bg-gold' : 'text-foreground before:bg-primary-ink'}`
+      ? `font-semibold ${accent ? 'text-gold-ink' : 'text-primary-ink'}`
       : accent ? 'font-medium text-gold-ink' : 'font-medium text-muted-foreground hover:text-foreground'
   }`
 
-function TabIcon({ Icon, active }: { Icon: typeof Trophy; active: boolean; accent?: boolean }) {
-  return <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.3 : 1.9} aria-hidden="true" />
+function TabIcon({ Icon, active, accent = false }: { Icon: typeof Trophy; active: boolean; accent?: boolean }) {
+  return (
+    <span
+      className={`flex h-7 w-14 items-center justify-center rounded-full transition-colors duration-200 ${
+        active ? (accent ? 'bg-gold/20' : 'bg-primary-subtle') : ''
+      }`}
+    >
+      <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.3 : 1.9} aria-hidden="true" />
+    </span>
+  )
 }
 
 export function BottomTabBar() {
@@ -76,9 +84,13 @@ export function BottomTabBar() {
             to="/"
             aria-label="Home"
             aria-current={pathname === '/' ? 'page' : undefined}
-            className={tabClass(pathname === '/')}
+            className={`${tabClass(pathname === '/')} justify-end pb-1.5`}
           >
-            <span className="-my-1 block h-[30px] w-[30px] overflow-hidden rounded-full bg-primary">
+            <span
+              className={`-mt-6 mb-0.5 block h-[52px] w-[52px] overflow-hidden rounded-full border-[3px] bg-primary shadow-[0_4px_12px_rgba(15,10,24,0.3)] transition-colors ${
+                pathname === '/' ? 'border-primary-ink' : 'border-card'
+              }`}
+            >
               <img src={appLogo} alt="" className="h-full w-full object-cover" />
             </span>
             Home

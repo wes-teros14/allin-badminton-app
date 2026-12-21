@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { ChevronLeft } from 'lucide-react'
+import { RankDisc } from '@/components/RankDisc'
 import { useAuth } from '@/hooks/useAuth'
 import { useSeasonBadges, useSeasonStats, useWhereYouFinished } from '@/hooks/useSeasonStats'
 import { useSeasonStatus } from '@/hooks/useSeasonStatus'
@@ -54,8 +55,9 @@ function YearPage({ season, today }: { season: Season; today: string }) {
       ) : (
         <ul className="divide-y divide-border border-y border-border">
           {finish.rows.map((row) => (
-            <li key={row.board} className="flex min-h-12 items-center justify-between gap-3 py-2">
-              <span className="min-w-0 truncate text-body font-medium text-foreground">{row.board}</span>
+            <li key={row.board} className="flex min-h-12 items-center gap-3 py-2">
+              <RankDisc rank={row.rank} />
+              <span className="min-w-0 flex-1 truncate text-body font-medium text-foreground">{row.board}</span>
               <span className="shrink-0 text-small text-muted-foreground tabular-nums">{row.detail}</span>
             </li>
           ))}
