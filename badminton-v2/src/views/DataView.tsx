@@ -8,10 +8,12 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { RefreshCw } from 'lucide-react'
+import { ChevronRight, RefreshCw, Search } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { BottomSheet } from '@/components/BottomSheet'
+import { ListGroup, PRESS, SectionHead } from '@/components/ListGroup'
+import { sessionStatusStyle } from '@/lib/sessionStatusStyle'
 import { formatDisplayName } from '@/lib/formatDisplayName'
 import { formatSessionDate } from '@/lib/sessionStamp'
 import { courtWriteMessage } from '@/lib/courtGuard'
@@ -41,6 +43,12 @@ const RECENT_COUNT = 8
 const selectClass =
   'player-select min-h-9 rounded-md border border-border bg-background px-1.5 text-sm text-foreground disabled:opacity-50 [&>option]:bg-background [&>option]:text-foreground'
 const changedCell = 'bg-gold/15 shadow-[inset_3px_0_0_var(--gold-ink)]'
+/** Status as coloured text (no pill): playing is live, queued is muted. */
+const MATCH_STATUS_TEXT: Record<MatchStatus, string> = {
+  queued: 'text-muted-foreground',
+  playing: 'text-live',
+  complete: 'text-foreground',
+}
 
 function sessionLabel(s: DataSession) {
   return `${formatSessionDate(s.date) ?? s.date} · ${s.name?.trim() || 'Session'}`
@@ -63,6 +71,10 @@ export function DataView() {
   const [sessionEdits, setSessionEdits] = useState<Record<string, SessionEdit>>({})
   const [reviewOpen, setReviewOpen] = useState(false)
   const [saving, setSaving] = useState(false)
+  /** The game or session in the edit sheet. The id stays set while the sheet slides closed. */
+  const [editMatchId, setEditMatchId] = useState<string | null>(null)
+  const [editSessionId, setEditSessionId] = useState<string | null>(null)
+  const [sheet, setSheet] = useState<'match' | 'session' | null>(null)
 
   const sessionById = useMemo(() => new Map(sessions.map((s) => [s.id, s])), [sessions])
 
@@ -282,26 +294,29 @@ export function DataView() {
     return <div className="mx-auto max-w-sm px-4 py-8 text-sm text-muted-foreground">Only admins can open Data.</div>
   }
 
-  const chips: Array<[StatusFilter, string]> = [['all', 'All'], ['queued', 'Queued'], ['playing', 'Playing'], ['complete', 'Finished'], ['hidden', 'Not on any screen']]
+  const filters: Array<[StatusFilter, string]> = [['all', 'All'], ['queued', 'Queued'], ['playing', 'Playing'], ['complete', 'Finished'], ['hidden', 'Not on any screen']]
+  const editMatch = editMatchId ? edited.find((m) => m.id === editMatchId) : undefined
+  const editMatchSession = editMatch ? sessionById.get(editMatch.session_id) : undefined
+  const editSessionRow = editSessionId ? sessions.find((x) => x.id === editSessionId) : undefined
+  const tabClass = (on: boolean) =>
+    `min-h-11 px-1 text-body font-semibold transition-colors ${on ? 'text-foreground shadow-[inset_0_-2px_0_var(--primary-ink)]' : 'text-muted-foreground hover:text-foreground'}`
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 pb-28">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Data</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Matches and sessions, with names instead of ids. Nothing is written until you review and save.</p>
-        </div>
+    <div className="mx-auto max-w-2xl px-4 pt-6 pb-28">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-display font-[650] tracking-[-0.025em]">Data</h1>
         <button
           type="button"
           onClick={() => void reload(pick)}
           disabled={loading || saving}
-          className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-semibold disabled:opacity-50"
+          aria-label="Refresh"
+          className={`grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50 ${PRESS}`}
         >
-          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />Refresh
+          <RefreshCw className={`h-5 w-5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
         </button>
       </div>
 
-      <div role="tablist" className="mt-4 flex gap-1 border-b border-border">
+      <div role="tablist" className="mt-3 flex gap-6 border-b border-border">
         {(['matches', 'sessions'] as const).map((t) => (
           <button
             key={t}
@@ -309,258 +324,317 @@ export function DataView() {
             type="button"
             aria-selected={tab === t}
             onClick={() => { setTab(t); setFilter('all') }}
-            className={`min-h-11 border-b-2 px-3 text-sm font-semibold ${tab === t ? 'border-[#FEFE6A] text-foreground' : 'border-transparent text-muted-foreground'}`}
+            className={tabClass(tab === t)}
           >
             {t === 'matches' ? 'Matches' : 'Sessions'}
           </button>
         ))}
       </div>
 
-      <div className="mt-3 grid gap-2 md:grid-cols-[minmax(240px,1.3fr)_minmax(180px,1fr)]">
+      <div className="mt-3 space-y-2">
         {tab === 'matches' && (
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-bold tracking-[0.07em] text-muted-foreground uppercase">Session</span>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
             <select
+              aria-label="Session"
               value={pick ?? ''}
               onChange={(e) => void changeSession(e.target.value)}
               disabled={loading}
-              className={`${selectClass} min-h-11 w-full text-base`}
+              className={`${selectClass} h-11 w-full min-w-0 text-base`}
             >
               <option value={RECENT}>Last {RECENT_COUNT} sessions</option>
               {sessions.map((s) => <option key={s.id} value={s.id}>{sessionLabel(s)}</option>)}
             </select>
-          </label>
+            <select
+              aria-label="Filter games"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value as StatusFilter)}
+              className={`${selectClass} h-11 w-32 text-base`}
+            >
+              {filters.map(([v, label]) => (
+                <option key={v} value={v}>{label}{v === 'hidden' && hidden.size > 0 ? ` (${hidden.size})` : ''}</option>
+              ))}
+            </select>
+          </div>
         )}
-        <label className={`block ${tab === 'sessions' ? 'md:col-span-2' : ''}`}>
-          <span className="mb-1 block text-[11px] font-bold tracking-[0.07em] text-muted-foreground uppercase">Search</span>
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <input
             type="search"
+            aria-label="Search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={tab === 'matches' ? 'Player, session or date' : 'Name, date or status'}
-            className="min-h-11 w-full rounded-md border border-border bg-background px-2.5 text-base"
+            className="h-11 w-full rounded-lg border border-input bg-card pr-3 pl-9 text-base"
           />
-        </label>
+        </div>
       </div>
 
-      {tab === 'matches' && (
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {chips.map(([v, label]) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={filter === v}
-              onClick={() => setFilter(v)}
-              className={`min-h-10 rounded-full border px-3 text-sm font-semibold ${filter === v ? 'border-primary-ink bg-primary-subtle text-primary-ink' : 'border-border text-muted-foreground'}`}
-            >
-              {label}{v === 'hidden' && hidden.size > 0 ? ` (${hidden.size})` : ''}
-            </button>
-          ))}
-        </div>
-      )}
-
       {error ? (
-        <div role="alert" className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
+        <div role="alert" className="mt-4 rounded-box border border-border bg-card p-3.5 text-sm">
           <p className="font-semibold text-destructive">Couldn&rsquo;t load the data</p>
           <p className="mt-1 text-muted-foreground">{error}</p>
         </div>
       ) : loading && sessions.length === 0 ? (
-        <div className="mt-4 h-64 animate-pulse rounded-xl bg-muted" />
+        <div className="mt-4 h-64 animate-pulse rounded-box bg-muted" />
       ) : tab === 'matches' ? (
         <>
-          <p className="mt-3 mb-2 text-sm text-muted-foreground">
-            {visibleMatches.length} of {matches.length} games
-            {hidden.size > 0 && <span className="ml-2 font-semibold text-destructive">· {hidden.size} not on any screen</span>}
-          </p>
-          <div className="overflow-x-auto rounded-xl border border-border bg-card">
-            <table className="w-full min-w-[820px] text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-[11px] font-bold tracking-[0.07em] text-muted-foreground uppercase">
-                  {pick === RECENT && <th className="px-3 py-2.5">Session</th>}
-                  <th className="px-3 py-2.5 text-right">Game</th>
-                  <th className="px-3 py-2.5">Team 1</th>
-                  <th className="px-3 py-2.5">Team 2</th>
-                  <th className="px-3 py-2.5">Status</th>
-                  <th className="px-3 py-2.5">Court</th>
-                  <th className="px-3 py-2.5">Who won</th>
-                  <th className="px-3 py-2.5">Id</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleMatches.length === 0 && (
-                  <tr><td colSpan={8} className="px-3 py-8 text-center text-muted-foreground">No games match these filters.</td></tr>
-                )}
+          <SectionHead
+            action={hidden.size > 0 ? <span className="text-small font-semibold text-destructive">{hidden.size} not on any screen</span> : undefined}
+          >
+            <span className="tabular-nums">{visibleMatches.length} of {matches.length} games</span>
+          </SectionHead>
+          <ListGroup>
+            {visibleMatches.length === 0 && (
+              <p className="px-3.5 py-4 text-body text-muted-foreground">No games match these filters.</p>
+            )}
+            {visibleMatches.length > 0 && (
+              <ul className="divide-y divide-border">
                 {visibleMatches.map((m) => {
-                  const original = matches.find((x) => x.id === m.id)!
-                  const e = matchEdits[m.id] ?? {}
                   const s = sessionById.get(m.session_id)
-                  const courts = s?.court_count ?? 2
-                  const split = s?.split_match_scoring === true
                   const t1Won = m.outcome === 'team1' || m.outcome === '2-0-t1'
                   const t2Won = m.outcome === 'team2' || m.outcome === '2-0-t2'
+                  const decided = t1Won || t2Won
+                  const changed = !!matchEdits[m.id]
+                  const statusLabel = MATCH_STATUSES.find(([v]) => v === m.status)?.[1] ?? m.status
                   return (
-                    <tr key={m.id} className={`border-b border-border last:border-0 ${hidden.has(m.id) ? 'bg-destructive/10' : ''}`}>
-                      {pick === RECENT && (
-                        <td className="px-3 py-1.5 whitespace-nowrap">
-                          {formatSessionDate(s?.date)}
-                          <span className="block text-xs text-muted-foreground">{s?.name}</span>
-                        </td>
-                      )}
-                      <td className="px-3 py-1.5 text-right font-semibold tabular-nums">{m.queue_position}</td>
-                      <td className="px-3 py-1.5 whitespace-nowrap">
-                        <span className={t1Won ? 'font-bold text-gold-ink' : ''}>{pair(m.team1)}</span>
-                        {hidden.has(m.id) && <span className="ml-1.5 rounded-full bg-destructive px-2 py-0.5 text-[11px] font-bold text-white">{hidden.get(m.id)}</span>}
-                      </td>
-                      <td className={`px-3 py-1.5 whitespace-nowrap ${t2Won ? 'font-bold text-gold-ink' : ''}`}>{pair(m.team2)}</td>
-                      <td className={`px-3 py-1.5 ${e.status ? changedCell : ''}`}>
-                        <select
-                          aria-label={`Status of game ${m.queue_position}`}
-                          value={m.status}
-                          onChange={(ev) => setMatchEdit(original, { status: ev.target.value as MatchStatus })}
-                          className={selectClass}
-                        >
-                          {MATCH_STATUSES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
-                        </select>
-                      </td>
-                      <td className={`px-3 py-1.5 ${e.court_number !== undefined ? changedCell : ''}`}>
-                        <select
-                          aria-label={`Court of game ${m.queue_position}`}
-                          value={m.court_number ?? ''}
-                          disabled={m.status === 'queued'}
-                          onChange={(ev) => setMatchEdit(original, { court_number: ev.target.value === '' ? null : Number(ev.target.value) })}
-                          className={selectClass}
-                        >
-                          <option value="">—</option>
-                          {Array.from({ length: Math.max(courts, m.court_number ?? 0) }, (_, i) => i + 1).map((c) => (
-                            <option key={c} value={c}>Court {c}</option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className={`px-3 py-1.5 ${e.outcome ? changedCell : ''}`}>
-                        <select
-                          aria-label={`Who won game ${m.queue_position}`}
-                          value={m.outcome}
-                          onChange={(ev) => setMatchEdit(original, { outcome: ev.target.value as Outcome })}
-                          className={`${selectClass} max-w-[190px]`}
-                        >
-                          {outcomeOptions(split, pair(m.team1), pair(m.team2)).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
-                        </select>
-                      </td>
-                      <td className="px-3 py-1.5">
-                        <button
-                          type="button"
-                          title="Copy the full id"
-                          onClick={() => { void navigator.clipboard?.writeText(m.id); toast.success('Id copied') }}
-                          className="rounded border border-dashed border-border px-1.5 py-0.5 font-mono text-xs text-muted-foreground"
-                        >
-                          {m.id.slice(0, 8)}
-                        </button>
-                      </td>
-                    </tr>
+                    <li key={m.id} className={hidden.has(m.id) ? 'bg-destructive/10' : changed ? changedCell : ''}>
+                      <button
+                        type="button"
+                        onClick={() => { setEditMatchId(m.id); setSheet('match') }}
+                        aria-label={`Edit game ${m.queue_position}: ${pair(m.team1)} versus ${pair(m.team2)}, ${statusLabel}`}
+                        className="flex min-h-16 w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      >
+                        <span className="w-7 shrink-0 text-right text-small font-semibold tabular-nums text-muted-foreground">{m.queue_position}</span>
+                        <span className="min-w-0 flex-1 text-body leading-snug">
+                          <span className={`block truncate ${t1Won ? 'font-semibold text-foreground' : decided ? 'text-muted-foreground' : ''}`}>{pair(m.team1)}</span>
+                          <span className={`block truncate ${t2Won ? 'font-semibold text-foreground' : decided ? 'text-muted-foreground' : ''}`}>{pair(m.team2)}</span>
+                          {pick === RECENT && (
+                            <span className="block truncate text-cap text-muted-foreground">{formatSessionDate(s?.date)} · {s?.name}</span>
+                          )}
+                          {hidden.has(m.id) && <span className="mt-1 inline-block rounded-md bg-destructive-fill px-2 py-0.5 text-cap font-semibold text-white">{hidden.get(m.id)}</span>}
+                        </span>
+                        <span className="shrink-0 text-right">
+                          <span className={`block text-small font-semibold ${MATCH_STATUS_TEXT[m.status]}`}>{statusLabel}</span>
+                          {m.court_number != null && m.status !== 'queued' && (
+                            <span className="block text-cap tabular-nums text-muted-foreground">Court {m.court_number}</span>
+                          )}
+                          {changed && <span className="block text-cap font-semibold text-gold-ink">Changed</span>}
+                        </span>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      </button>
+                    </li>
                   )
                 })}
-              </tbody>
-            </table>
-          </div>
+              </ul>
+            )}
+          </ListGroup>
         </>
       ) : (
         <>
-          <p className="mt-3 mb-2 text-sm text-muted-foreground">{visibleSessions.length} of {sessions.length} sessions</p>
-          <div className="overflow-x-auto rounded-xl border border-border bg-card">
-            <table className="w-full min-w-[680px] text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-[11px] font-bold tracking-[0.07em] text-muted-foreground uppercase">
-                  <th className="px-3 py-2.5">Date</th>
-                  <th className="px-3 py-2.5">Name</th>
-                  <th className="px-3 py-2.5">Status</th>
-                  <th className="px-3 py-2.5">Closed</th>
-                  <th className="px-3 py-2.5 text-right">Courts</th>
-                  <th className="px-3 py-2.5">Id</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleSessions.length === 0 && (
-                  <tr><td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">No sessions match.</td></tr>
-                )}
+          <SectionHead><span className="tabular-nums">{visibleSessions.length} of {sessions.length} sessions</span></SectionHead>
+          <ListGroup>
+            {visibleSessions.length === 0 && (
+              <p className="px-3.5 py-4 text-body text-muted-foreground">No sessions match.</p>
+            )}
+            {visibleSessions.length > 0 && (
+              <ul className="divide-y divide-border">
                 {visibleSessions.map((s) => {
                   const e = sessionEdits[s.id] ?? {}
                   const status = e.status ?? s.status
                   const closed = e.closed ?? s.closed_at != null
+                  const changed = !!sessionEdits[s.id]
+                  const statusLabel = SESSION_STATUSES.find(([v]) => v === status)?.[1] ?? status
                   return (
-                    <tr key={s.id} className="border-b border-border last:border-0">
-                      <td className="px-3 py-1.5 whitespace-nowrap tabular-nums">{formatSessionDate(s.date)}</td>
-                      <td className="px-3 py-1.5">{s.name}</td>
-                      <td className={`px-3 py-1.5 ${e.status ? changedCell : ''}`}>
-                        <select aria-label={`Status of ${s.name}`} value={status} onChange={(ev) => setSessionEdit(s, { status: ev.target.value })} className={selectClass}>
-                          {SESSION_STATUSES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
-                        </select>
-                      </td>
-                      <td className={`px-3 py-1.5 ${e.closed !== undefined ? changedCell : ''}`}>
-                        <select aria-label={`Closed: ${s.name}`} value={closed ? 'yes' : 'no'} onChange={(ev) => setSessionEdit(s, { closed: ev.target.value === 'yes' })} className={selectClass}>
-                          <option value="no">Open</option>
-                          <option value="yes">Closed</option>
-                        </select>
-                      </td>
-                      <td className="px-3 py-1.5 text-right tabular-nums">{s.court_count ?? 2}</td>
-                      <td className="px-3 py-1.5">
-                        <button
-                          type="button"
-                          title="Copy the full id"
-                          onClick={() => { void navigator.clipboard?.writeText(s.id); toast.success('Id copied') }}
-                          className="rounded border border-dashed border-border px-1.5 py-0.5 font-mono text-xs text-muted-foreground"
-                        >
-                          {s.id.slice(0, 8)}
-                        </button>
-                      </td>
-                    </tr>
+                    <li key={s.id} className={changed ? changedCell : ''}>
+                      <button
+                        type="button"
+                        onClick={() => { setEditSessionId(s.id); setSheet('session') }}
+                        aria-label={`Edit ${s.name}, ${statusLabel}`}
+                        className="flex min-h-16 w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-body font-semibold">{s.name}</span>
+                          <span className="block truncate text-small tabular-nums text-muted-foreground">
+                            {formatSessionDate(s.date)} · {s.court_count ?? 2} courts
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-right">
+                          <span className={`block text-small font-semibold ${sessionStatusStyle(status).text}`}>{statusLabel}</span>
+                          <span className="block text-cap text-muted-foreground">{closed ? 'Closed' : 'Open'}</span>
+                          {changed && <span className="block text-cap font-semibold text-gold-ink">Changed</span>}
+                        </span>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      </button>
+                    </li>
                   )
                 })}
-              </tbody>
-            </table>
-          </div>
+              </ul>
+            )}
+          </ListGroup>
         </>
       )}
 
+      {/* One game's fields. Changes stay on the page until Review & save, as before. */}
+      <BottomSheet
+        open={sheet === 'match' && !!editMatch}
+        onOpenChange={(o) => { if (!o) setSheet(null) }}
+        title={editMatch ? `Game ${editMatch.queue_position}` : 'Game'}
+        description={editMatchSession ? sessionLabel(editMatchSession) : undefined}
+      >
+        {editMatch && (() => {
+          const m = editMatch
+          const original = matches.find((x) => x.id === m.id)!
+          const e = matchEdits[m.id] ?? {}
+          const s = sessionById.get(m.session_id)
+          const courts = s?.court_count ?? 2
+          const split = s?.split_match_scoring === true
+          return (
+            <div className="space-y-3 pb-1">
+              <p className="text-body leading-snug">
+                {pair(m.team1)} <span className="text-muted-foreground">versus</span> {pair(m.team2)}
+              </p>
+              {hidden.has(m.id) && <p className="text-small font-semibold text-destructive">{hidden.get(m.id)}</p>}
+              <label className={`block rounded-lg p-1 ${e.status ? changedCell : ''}`}>
+                <span className="mb-1 block text-small font-semibold text-muted-foreground">Status</span>
+                <select
+                  aria-label={`Status of game ${m.queue_position}`}
+                  value={m.status}
+                  onChange={(ev) => setMatchEdit(original, { status: ev.target.value as MatchStatus })}
+                  className={`${selectClass} h-11 w-full text-base`}
+                >
+                  {MATCH_STATUSES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+                </select>
+              </label>
+              <label className={`block rounded-lg p-1 ${e.court_number !== undefined ? changedCell : ''}`}>
+                <span className="mb-1 block text-small font-semibold text-muted-foreground">Court</span>
+                <select
+                  aria-label={`Court of game ${m.queue_position}`}
+                  value={m.court_number ?? ''}
+                  disabled={m.status === 'queued'}
+                  onChange={(ev) => setMatchEdit(original, { court_number: ev.target.value === '' ? null : Number(ev.target.value) })}
+                  className={`${selectClass} h-11 w-full text-base`}
+                >
+                  <option value="">—</option>
+                  {Array.from({ length: Math.max(courts, m.court_number ?? 0) }, (_, i) => i + 1).map((c) => (
+                    <option key={c} value={c}>Court {c}</option>
+                  ))}
+                </select>
+              </label>
+              <label className={`block rounded-lg p-1 ${e.outcome ? changedCell : ''}`}>
+                <span className="mb-1 block text-small font-semibold text-muted-foreground">Who won</span>
+                <select
+                  aria-label={`Who won game ${m.queue_position}`}
+                  value={m.outcome}
+                  onChange={(ev) => setMatchEdit(original, { outcome: ev.target.value as Outcome })}
+                  className={`${selectClass} h-11 w-full text-base`}
+                >
+                  {outcomeOptions(split, pair(m.team1), pair(m.team2)).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+                </select>
+              </label>
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <CopyId id={m.id} />
+                <button type="button" onClick={() => setSheet(null)} className={`h-11 rounded-lg bg-primary px-5 text-body font-semibold text-primary-foreground ${PRESS}`}>
+                  Done
+                </button>
+              </div>
+            </div>
+          )
+        })()}
+      </BottomSheet>
+
+      <BottomSheet
+        open={sheet === 'session' && !!editSessionRow}
+        onOpenChange={(o) => { if (!o) setSheet(null) }}
+        title={editSessionRow?.name ?? 'Session'}
+        description={editSessionRow ? formatSessionDate(editSessionRow.date) ?? editSessionRow.date : undefined}
+      >
+        {editSessionRow && (() => {
+          const s = editSessionRow
+          const e = sessionEdits[s.id] ?? {}
+          const status = e.status ?? s.status
+          const closed = e.closed ?? s.closed_at != null
+          return (
+            <div className="space-y-3 pb-1">
+              <label className={`block rounded-lg p-1 ${e.status ? changedCell : ''}`}>
+                <span className="mb-1 block text-small font-semibold text-muted-foreground">Status</span>
+                <select aria-label={`Status of ${s.name}`} value={status} onChange={(ev) => setSessionEdit(s, { status: ev.target.value })} className={`${selectClass} h-11 w-full text-base`}>
+                  {SESSION_STATUSES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+                </select>
+              </label>
+              <label className={`block rounded-lg p-1 ${e.closed !== undefined ? changedCell : ''}`}>
+                <span className="mb-1 block text-small font-semibold text-muted-foreground">Closed</span>
+                <select aria-label={`Closed: ${s.name}`} value={closed ? 'yes' : 'no'} onChange={(ev) => setSessionEdit(s, { closed: ev.target.value === 'yes' })} className={`${selectClass} h-11 w-full text-base`}>
+                  <option value="no">Open</option>
+                  <option value="yes">Closed</option>
+                </select>
+              </label>
+              <p className="px-1 text-small tabular-nums text-muted-foreground">{s.court_count ?? 2} courts</p>
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <CopyId id={s.id} />
+                <button type="button" onClick={() => setSheet(null)} className={`h-11 rounded-lg bg-primary px-5 text-body font-semibold text-primary-foreground ${PRESS}`}>
+                  Done
+                </button>
+              </div>
+            </div>
+          )
+        })()}
+      </BottomSheet>
+
       {pendingCount > 0 && (
         <div className="fixed inset-x-0 z-40 border-t-2 border-gold-ink bg-card px-4 py-3" style={{ bottom: 'var(--tabbar-h, 0px)' }}>
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2">
-            <span className="min-w-40 flex-1 text-sm">{lines.length} unsaved change{lines.length === 1 ? '' : 's'}</span>
-            <button type="button" onClick={() => { setMatchEdits({}); setSessionEdits({}) }} className="min-h-11 rounded-lg border border-border px-4 text-sm font-semibold">Discard</button>
-            <button type="button" onClick={() => setReviewOpen(true)} className="min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground">Review &amp; save</button>
+          <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-2">
+            <span className="min-w-32 flex-1 text-body tabular-nums">{lines.length} unsaved change{lines.length === 1 ? '' : 's'}</span>
+            <button type="button" onClick={() => { setMatchEdits({}); setSessionEdits({}) }} className={`h-11 rounded-lg border border-border px-4 text-body font-semibold ${PRESS}`}>Discard</button>
+            <button type="button" onClick={() => setReviewOpen(true)} className={`h-11 rounded-lg bg-primary px-4 text-body font-semibold text-primary-foreground ${PRESS}`}>Review &amp; save</button>
           </div>
         </div>
       )}
 
       <BottomSheet open={reviewOpen} onOpenChange={setReviewOpen} title={`Save ${lines.length} change${lines.length === 1 ? '' : 's'}?`}>
-        <ul className="mt-3 space-y-2">
+        <ul className="mt-2 divide-y divide-border border-y border-border">
           {lines.map((l) => (
-            <li key={l.key} className="rounded-lg bg-muted px-3 py-2 text-sm">
+            <li key={l.key} className="py-2.5 text-sm">
               <span className="font-semibold">{l.what}</span>
               <span className="block">
-                <span className="text-muted-foreground line-through">{l.from}</span> &rarr; <span className="font-bold text-primary-ink">{l.to}</span>
+                <span className="text-muted-foreground line-through">{l.from}</span> &rarr; <span className="font-semibold text-primary-ink">{l.to}</span>
               </span>
-              {l.warn && <span className="mt-1 block text-xs text-gold-ink">{l.warn}</span>}
+              {l.warn && <span className="mt-1 block text-small text-gold-ink">{l.warn}</span>}
             </li>
           ))}
         </ul>
         {blockers.length > 0 && (
-          <div role="alert" className="mt-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+          <div role="alert" className="mt-3 space-y-1 text-sm text-destructive">
             {blockers.map((b) => <p key={b}>{b}</p>)}
           </div>
         )}
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => setReviewOpen(false)} className={`h-11 rounded-lg border border-border px-4 text-body font-semibold ${PRESS}`}>Cancel</button>
           <button
             type="button"
             onClick={() => void save()}
             disabled={saving || blockers.length > 0}
-            className="min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+            className={`h-11 rounded-lg bg-primary px-4 text-body font-semibold text-primary-foreground disabled:opacity-50 ${PRESS}`}
           >
             {saving ? 'Saving…' : 'Save to database'}
           </button>
-          <button type="button" onClick={() => setReviewOpen(false)} className="min-h-11 rounded-lg border border-border px-4 text-sm font-semibold">Cancel</button>
         </div>
       </BottomSheet>
     </div>
+  )
+}
+
+/** The first 8 characters of an id; tap copies the full id. */
+function CopyId({ id }: { id: string }) {
+  return (
+    <button
+      type="button"
+      title="Copy the full id"
+      aria-label={`Copy id ${id.slice(0, 8)}`}
+      onClick={() => { void navigator.clipboard?.writeText(id); toast.success('Id copied') }}
+      className="min-h-11 rounded-md px-2 text-small tabular-nums text-muted-foreground hover:bg-muted hover:text-foreground"
+    >
+      Id {id.slice(0, 8)}
+    </button>
   )
 }
 

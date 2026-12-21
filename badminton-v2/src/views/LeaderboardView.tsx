@@ -138,7 +138,7 @@ function BoardSkeleton({ height }: { height: string }) {
   return (
     <div className="space-y-3">
       {Array.from({ length: 5 }).map((_, i) => (
-        <div key={i} className={`${height} rounded-xl bg-muted animate-pulse`} />
+        <div key={i} className={`${height} rounded-lg bg-muted animate-pulse`} />
       ))}
     </div>
   )
@@ -198,7 +198,7 @@ function BoardFrame<T>({
   children: (data: T, pending: Pending | null) => ReactNode
 }) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <SeasonCaption scope={view.scope} range={view.range} rule={rule} />
       {load.kind === 'loading' ? (
         <BoardSkeleton height={skeleton} />
@@ -295,15 +295,34 @@ function PairRowBody({ entry, variant }: { entry: PairLeaderboardEntry; variant:
             url={player.avatarUrl}
             name={player.displayName}
             size={podium ? 32 : 28}
-            className="ring-2 ring-card"
+            className="ring-2 ring-background"
           />
         ))}
       </div>
-      <span className={`flex-1 min-w-0 line-clamp-2 ${podium ? 'text-[15px] font-semibold' : 'text-sm font-medium'}`}>
+      <span className={`flex-1 min-w-0 line-clamp-2 ${podium ? 'text-lead font-semibold' : 'text-body font-medium'}`}>
         {entry.players[0].displayName} &amp; {entry.players[1].displayName}
       </span>
       <RowStat winRate={entry.winRate} wins={entry.wins} losses={entry.losses} podium={podium} />
     </>
+  )
+}
+
+/**
+ * The joined 3-column picker for the Cheers and Awards tabs (POC `p-grid3`): one frame, hairlines between
+ * cells. Empty cells fill the last row so its lines meet the frame. The grid sits 1 px low inside the
+ * frame, so the last row's bottom hairlines hide under the frame's own border.
+ */
+function PickerGrid({ count, children }: { count: number; children: ReactNode }) {
+  const fillers = (3 - (count % 3)) % 3
+  return (
+    <div className="overflow-hidden rounded-lg border border-border">
+      <div className="-mb-px grid grid-cols-3">
+        {children}
+        {Array.from({ length: fillers }).map((_, i) => (
+          <div key={`filler-${i}`} aria-hidden="true" className="border-b border-r border-border nth-[3n]:border-r-0" />
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -337,12 +356,12 @@ function CheerShareList({
 
   return (
     <div>
-      <h2 className="mb-2.5 text-[17px] font-bold tracking-tight text-foreground">
+      <h2 className="mb-2.5 text-lead font-semibold text-foreground">
         {category.name}
       </h2>
 
       {ranked.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-body text-muted-foreground">
           Nobody has qualified for this cheer yet.
         </p>
       ) : (
@@ -373,14 +392,14 @@ function CheerShareRowBody({
   const podium = variant === 'podium'
   return (
     <>
-      <span className={`flex-1 min-w-0 truncate ${podium ? 'text-[15px] font-semibold' : 'text-sm font-medium'}`}>
+      <span className={`flex-1 min-w-0 truncate ${podium ? 'text-lead font-semibold' : 'text-body font-medium'}`}>
         {name}
       </span>
       <div className="text-right shrink-0">
-        <p className={`font-bold text-primary-ink tabular-nums ${podium ? 'text-[17px]' : 'text-sm'}`}>
+        <p className={`text-foreground tabular-nums ${podium ? 'text-lead font-[650]' : 'text-body font-semibold'}`}>
           {row.sharePct}%
         </p>
-        <p className="text-xs text-muted-foreground tabular-nums">
+        <p className="text-cap text-muted-foreground tabular-nums">
           {row.categoryCount} of {row.totalReceived}
         </p>
       </div>
@@ -414,7 +433,7 @@ function CheersLeaderboard({ view }: { view: SeasonView }) {
             note={`Players appear after ${MIN_CHEERS_RECEIVED} cheers received and ${floorCount(season, floor)}.`}
           />
         ) : (
-          <div className="space-y-4 pt-2">
+          <div className="space-y-5 pt-1">
             {/*
               One cheer on screen at a time. Six boards stacked meant up to eighteen
               medals per scroll, which made a gold medal decoration rather than a
@@ -425,7 +444,7 @@ function CheersLeaderboard({ view }: { view: SeasonView }) {
               >4-visible-options guideline. Labels also bumped 8px -> 11px, the
               same legibility floor applied elsewhere — 8px was below even that.
             */}
-            <div className="grid grid-cols-3 gap-1.5">
+            <PickerGrid count={CHEER_CATEGORIES.length}>
               {CHEER_CATEGORIES.map((category) => {
                 const isOn = category.slug === selected.slug
                 return (
@@ -443,7 +462,7 @@ function CheersLeaderboard({ view }: { view: SeasonView }) {
                   </button>
                 )
               })}
-            </div>
+            </PickerGrid>
 
             <CheerShareList category={selected} entries={entries} swept={swept} viewerId={view.viewerId} />
           </div>
@@ -488,8 +507,8 @@ function AwardsLeaderboard({ view }: { view: SeasonView }) {
         }
         const selected = awards.find((a) => a.key === selectedKey) ?? awards[0]
         return (
-          <div className="space-y-4 pt-2">
-            <div className="grid grid-cols-3 gap-1.5">
+          <div className="space-y-5 pt-1">
+            <PickerGrid count={awards.length}>
               {awards.map((award) => {
                 const isOn = award.key === selected.key
                 return (
@@ -507,13 +526,13 @@ function AwardsLeaderboard({ view }: { view: SeasonView }) {
                   </button>
                 )
               })}
-            </div>
+            </PickerGrid>
 
             <div>
-              <h2 className="text-[17px] font-bold tracking-tight text-foreground">
+              <h2 className="text-lead font-semibold text-foreground">
                 {selected.label}
               </h2>
-              <p className="mb-2.5 mt-0.5 text-xs text-muted-foreground">{selected.rule}</p>
+              <p className="mb-2.5 mt-0.5 text-small text-muted-foreground">{selected.rule}</p>
 
               {selected.rows.length === 0 ? (
                 MINIMUM_DRIVEN_AWARDS.has(selected.key) ? (
@@ -567,12 +586,12 @@ function AwardRowBody({
   const podium = variant === 'podium'
   return (
     <>
-      <span className={`flex-1 min-w-0 truncate ${podium ? 'text-[15px] font-semibold' : 'text-sm font-medium'}`}>
+      <span className={`flex-1 min-w-0 truncate ${podium ? 'text-lead font-semibold' : 'text-body font-medium'}`}>
         {row.name}
       </span>
       <div className="text-right shrink-0">
-        <p className={`font-bold text-primary-ink tabular-nums ${podium ? 'text-[17px]' : 'text-sm'}`}>{valueLabel}</p>
-        <p className="text-xs text-muted-foreground">{unit}</p>
+        <p className={`text-foreground tabular-nums ${podium ? 'text-lead font-[650]' : 'text-body font-semibold'}`}>{valueLabel}</p>
+        <p className="text-cap text-muted-foreground">{unit}</p>
       </div>
     </>
   )
@@ -624,14 +643,14 @@ export function LeaderboardView() {
   const betweenSeasons = status.kind === 'ready' && scope.isCurrent && status.played.length === 0
 
   return (
-    <div className="max-w-sm sm:max-w-md md:max-w-lg mx-auto px-4 py-8">
-      <div className="mb-4 flex items-center justify-between gap-2.5">
-        <h1 className="text-xl font-bold">Leaderboard</h1>
+    <div className="max-w-sm sm:max-w-md md:max-w-lg mx-auto px-4 pt-6 pb-10">
+      <div className="mb-3 flex items-center justify-between gap-2.5">
+        <h1 className="text-display font-[650] tracking-[-0.025em]">Leaderboard</h1>
         <SeasonSwitcher value={scope.season.id} options={options} onChange={showSeason} />
       </div>
 
       {/* Tab switcher */}
-      <div className="mb-5 flex gap-5 overflow-hidden border-b border-border" role="tablist" aria-label="Leaderboard categories">
+      <div className="mb-4 flex gap-5 overflow-hidden border-b border-border" role="tablist" aria-label="Leaderboard categories">
         {TABS.map((t) => (
           <button
             key={t}
@@ -640,7 +659,7 @@ export function LeaderboardView() {
             aria-selected={tab === t}
             aria-controls={`tabpanel-${t}`}
             onClick={() => setTab(t)}
-            className={`min-h-11 py-3 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            className={`min-h-11 py-3 text-body font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               tab === t
                 ? 'text-foreground shadow-[inset_0_-2px_0_var(--primary-ink)]'
                 : 'text-muted-foreground hover:text-foreground'

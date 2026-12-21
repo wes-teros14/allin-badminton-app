@@ -1,5 +1,6 @@
 import { useState, useEffect, type ReactNode } from 'react'
 import { toast } from 'sonner'
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import type { AdminCourtSlot, AdminMatchDisplay } from '@/hooks/useAdminSession'
 import { useAdminActions } from '@/hooks/useAdminActions'
 import { usePlayerList } from '@/hooks/usePlayerList'
@@ -14,6 +15,9 @@ import { useAuth } from '@/contexts/AuthContext'
 import { validateMatchPlayers } from '@/lib/matchPlayers'
 import { assignSlot, type MatchSlots, type SlotKey } from '@/lib/matchSlots'
 import { renderPlayerOptions } from '@/components/playerOptions'
+import { AdminMoreMenu } from '@/components/AdminMoreMenu'
+
+const pressable = 'transition-transform duration-150 ease-out-quint active:scale-[0.97] motion-reduce:transform-none'
 
 function formatElapsed(seconds: number) {
   const m = Math.floor(seconds / 60)
@@ -68,6 +72,7 @@ function CourtCard({
   subsPanel: ReactNode
   onToggleSubs: () => void
 }) {
+  const subsOpen = subsPanel != null
   const current = court.current
   const [elapsed, setElapsed] = useState(0)
   const [confirmingFinish, setConfirmingFinish] = useState(false)
@@ -93,137 +98,119 @@ function CourtCard({
     setConfirmingFinish(false)
   }
 
-  return (
-    <div>
-      {canEditLabel ? (
-        <input
-          value={courtLabel}
-          onChange={(e) => onCourtLabelChange(court.courtNumber, e.target.value)}
-          onBlur={(e) => {
-            const label = e.target.value.trim() || defaultCourtLabel(court.courtNumber)
-            onCourtLabelChange(court.courtNumber, label)
-            onCourtLabelCommit(court.courtNumber, label)
-          }}
-          aria-label={`Court ${court.courtNumber} label`}
-          className="mb-2 w-full max-w-[14rem] rounded bg-transparent px-0 py-0.5 text-lg font-bold uppercase tracking-widest text-muted-foreground outline-none transition-colors focus:bg-background focus:px-2 focus:text-foreground focus:ring-1 focus:ring-border"
-        />
-      ) : (
-        <p className="mb-2 text-lg font-bold uppercase tracking-widest text-muted-foreground">{courtLabel}</p>
-      )}
-      {current ? (
-        <div className="relative overflow-hidden rounded-xl border border-primary/30 bg-[var(--primary-subtle)] p-4 space-y-3">
-          <div className="flex min-w-0 flex-col gap-1 pr-16">
-            <span className="text-xs font-bold uppercase tracking-widest text-red-500">Playing</span>
-            <span className="whitespace-nowrap text-2xl font-bold leading-none text-primary">Game {current.gameNumber}</span>
-            <div className="flex items-center gap-2">
-              <span className="flex items-center gap-1.5 text-xs font-bold text-red-500 tracking-widest">
-                <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" />
-                LIVE
-              </span>
-              <span className="text-xs font-mono font-semibold text-gold-ink">{formatElapsed(elapsed)}</span>
-            </div>
-            <div className="absolute right-3 top-3 flex shrink-0 flex-col gap-0.5">
-              <button onClick={onMoveUp} disabled={isSaving || !canMoveUp} className="px-3 py-2 text-sm rounded border border-border text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed">Up</button>
-              <button onClick={onMoveDown} disabled={isSaving || !canMoveDown} className="px-3 py-2 text-sm rounded border border-border text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed">Down</button>
-            </div>
-          </div>
+  const outcome = `min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-body font-semibold hover:bg-muted disabled:opacity-50 ${pressable}`
+  const mark = court.courtNumber === 2 ? 'bg-court2' : 'bg-primary-ink'
 
-          {confirmingFinish ? (
-            <div className="space-y-2">
-              <p className="text-xs font-bold uppercase tracking-widest text-gold-ink text-center">Who won?</p>
-              {splitScoring ? (
-                <>
-                  <button
-                    onClick={() => handleFinish(undefined, '2-0-t1')}
-                    disabled={isSaving}
-                    className="w-full py-3 rounded-lg bg-primary/20 border border-primary/40 text-sm font-semibold hover:bg-primary/30 disabled:opacity-50 transition-colors"
-                  >
-                    {current.t1p1} &amp; {current.t1p2} won 2-0
-                  </button>
-                  <button
-                    onClick={() => handleFinish(undefined, '1-1')}
-                    disabled={isSaving}
-                    className="w-full py-3 rounded-lg bg-primary/20 border border-primary/40 text-sm font-semibold hover:bg-primary/30 disabled:opacity-50 transition-colors"
-                  >
-                    1-1 Draw
-                  </button>
-                  <button
-                    onClick={() => handleFinish(undefined, '2-0-t2')}
-                    disabled={isSaving}
-                    className="w-full py-3 rounded-lg bg-primary/20 border border-primary/40 text-sm font-semibold hover:bg-primary/30 disabled:opacity-50 transition-colors"
-                  >
-                    {current.t2p1} &amp; {current.t2p2} won 2-0
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    onClick={() => handleFinish(1)}
-                    disabled={isSaving}
-                    className="w-full py-3 rounded-lg bg-primary/20 border border-primary/40 text-sm font-semibold hover:bg-primary/30 disabled:opacity-50 transition-colors"
-                  >
-                    {current.t1p1} &amp; {current.t1p2}
-                  </button>
-                  <button
-                    onClick={() => handleFinish(2)}
-                    disabled={isSaving}
-                    className="w-full py-3 rounded-lg bg-primary/20 border border-primary/40 text-sm font-semibold hover:bg-primary/30 disabled:opacity-50 transition-colors"
-                  >
-                    {current.t2p1} &amp; {current.t2p2}
-                  </button>
-                  <button
-                    onClick={() => { if (current && sessionId) { onMarkDone(current.id); setConfirmingFinish(false) } }}
-                    disabled={isSaving}
-                    className="w-full py-3 rounded-lg border border-border text-sm font-semibold text-muted-foreground hover:bg-muted/50 disabled:opacity-50 transition-colors"
-                  >
-                    Draw / No Winner
-                  </button>
-                </>
-              )}
-              <button
-                onClick={() => setConfirmingFinish(false)}
-                disabled={isSaving}
-                className="w-full text-xs text-muted-foreground hover:text-foreground transition-colors py-1"
-              >
-                Cancel
+  return (
+    <div className="overflow-hidden rounded-box border border-border bg-card">
+      {/* Scoreboard top line: court · game · time · Live. */}
+      <div className="flex items-center gap-2.5 py-2 pl-3.5 pr-3 text-small">
+        <span className={`h-4 w-[3px] shrink-0 rounded-full ${mark}`} aria-hidden="true" />
+        {canEditLabel ? (
+          <input
+            value={courtLabel}
+            onChange={(e) => onCourtLabelChange(court.courtNumber, e.target.value)}
+            onBlur={(e) => {
+              const label = e.target.value.trim() || defaultCourtLabel(court.courtNumber)
+              onCourtLabelChange(court.courtNumber, label)
+              onCourtLabelCommit(court.courtNumber, label)
+            }}
+            aria-label={`Court ${court.courtNumber} label`}
+            size={Math.max(courtLabel.length, 4)}
+            className="-my-2.5 h-11 min-w-0 max-w-[9rem] rounded-md bg-transparent px-0 font-[650] text-foreground outline-none transition-colors focus:bg-background focus:px-2 focus:ring-1 focus:ring-border"
+          />
+        ) : (
+          <span className="font-[650] text-foreground">{courtLabel}</span>
+        )}
+        {current && <span className="whitespace-nowrap text-muted-foreground">Game {current.gameNumber}</span>}
+        {current && (
+          <span className="ml-auto flex items-center gap-2.5">
+            <span className="font-medium tabular-nums text-muted-foreground">{formatElapsed(elapsed)}</span>
+            <span className="font-[650] text-live">Live</span>
+          </span>
+        )}
+      </div>
+
+      {!current ? (
+        <p className="border-t border-border px-3.5 py-3 text-body text-muted-foreground">No match playing</p>
+      ) : confirmingFinish ? (
+        <div className="space-y-2 border-t border-border p-3">
+          <p className="text-center text-small font-semibold">Who won?</p>
+          {splitScoring ? (
+            <>
+              <button onClick={() => handleFinish(undefined, '2-0-t1')} disabled={isSaving} className={outcome}>
+                {current.t1p1} &amp; {current.t1p2} won 2-0
               </button>
-            </div>
+              <button onClick={() => handleFinish(undefined, '1-1')} disabled={isSaving} className={outcome}>
+                1-1 Draw
+              </button>
+              <button onClick={() => handleFinish(undefined, '2-0-t2')} disabled={isSaving} className={outcome}>
+                {current.t2p1} &amp; {current.t2p2} won 2-0
+              </button>
+            </>
           ) : (
             <>
-              <div>
-                <p className="text-sm font-medium text-primary">{current.t1p1} &amp; {current.t1p2}</p>
-                <p className="text-xs text-muted-foreground my-0.5">vs</p>
-                <p className="text-sm font-medium text-primary">{current.t2p1} &amp; {current.t2p2}</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() => setConfirmingFinish(true)}
-                  disabled={isSaving || !sessionId}
-                  className="flex-1 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 disabled:opacity-50 transition-colors"
-                >
-                  Finish
-                </button>
-                <button
-                  onClick={onToggleSubs}
-                  disabled={isSaving}
-                  className="px-3 py-2.5 rounded-lg border border-border text-sm text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors"
-                >
-                  Subs
-                </button>
-                <button
-                  onClick={() => onEdit(current)}
-                  disabled={isSaving}
-                  className="px-3 py-2.5 rounded-lg border border-border text-sm text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors"
-                >
-                  Edit
-                </button>
-              </div>
-              {subsPanel}
+              <button onClick={() => handleFinish(1)} disabled={isSaving} className={outcome}>
+                {current.t1p1} &amp; {current.t1p2}
+              </button>
+              <button onClick={() => handleFinish(2)} disabled={isSaving} className={outcome}>
+                {current.t2p1} &amp; {current.t2p2}
+              </button>
+              <button
+                onClick={() => { if (current && sessionId) { onMarkDone(current.id); setConfirmingFinish(false) } }}
+                disabled={isSaving}
+                className={`${outcome} text-muted-foreground`}
+              >
+                Draw / No Winner
+              </button>
             </>
           )}
+          <button
+            onClick={() => setConfirmingFinish(false)}
+            disabled={isSaving}
+            className="min-h-11 w-full text-body text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Cancel
+          </button>
         </div>
       ) : (
-        <p className="text-muted-foreground text-sm">No match playing</p>
+        <>
+          <p className="border-t border-border px-3.5 py-2.5 text-[16px] font-medium leading-snug">
+            {current.t1p1} &amp; {current.t1p2}
+          </p>
+          <p className="border-t border-border px-3.5 py-2.5 text-[16px] font-medium leading-snug">
+            {current.t2p1} &amp; {current.t2p2}
+          </p>
+          {/* "Finish game" stays first in DOM order: tests and thumbs reach for it first. */}
+          <div className="flex items-center gap-2 border-t border-border px-3 py-2.5">
+            <button
+              onClick={() => setConfirmingFinish(true)}
+              disabled={isSaving || !sessionId}
+              className={`h-11 flex-1 rounded-lg bg-primary px-4 text-body font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 ${pressable}`}
+            >
+              Finish game
+            </button>
+            <button
+              onClick={onToggleSubs}
+              disabled={isSaving}
+              aria-expanded={subsOpen}
+              className={`h-11 rounded-lg px-3.5 text-body font-medium disabled:opacity-50 ${
+                subsOpen ? 'bg-foreground text-background' : 'bg-muted text-foreground hover:bg-muted/70'
+              } ${pressable}`}
+            >
+              Subs
+            </button>
+            <AdminMoreMenu
+              label={`More actions for game ${current.gameNumber}`}
+              items={[
+                { label: 'Edit', onSelect: () => onEdit(current), disabled: isSaving },
+                { label: 'Move up', onSelect: onMoveUp, disabled: isSaving || !canMoveUp },
+                { label: 'Move down', onSelect: onMoveDown, disabled: isSaving || !canMoveDown },
+              ]}
+            />
+          </div>
+          {subsPanel && <div className="border-t border-border px-3 py-3">{subsPanel}</div>}
+        </>
       )}
     </div>
   )
@@ -257,7 +244,7 @@ function PlayerSelect({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       disabled={disabled}
-      className="player-select border border-border rounded px-2 py-1 text-sm w-full bg-background text-foreground"
+      className="player-select h-11 w-full min-w-0 rounded-md border border-border bg-background px-2 text-body text-foreground"
     >
       <option value="">{placeholder}</option>
       {renderPlayerOptions(players, takenIds, value, (p) => p.displayName)}
@@ -277,6 +264,7 @@ export function CourtTabs({ courts, queued, finished, isLoading, sessionId, onDo
   const [courtLabels, setCourtLabels] = useState<Record<number, string>>({})
   const [subsForId, setSubsForId] = useState<string | null>(null)
   const [confirmingUnfinishId, setConfirmingUnfinishId] = useState<string | null>(null)
+  const [showFinished, setShowFinished] = useState(false)
 
   const currentlyPlayingMatches: AdminMatchDisplay[] = courts
     .map((c) => c.current)
@@ -372,43 +360,53 @@ export function CourtTabs({ courts, queued, finished, isLoading, sessionId, onDo
   function EditFormInline({ matchId }: { matchId: string }) {
     const chosenIds = [editForm.t1p1Id, editForm.t1p2Id, editForm.t2p1Id, editForm.t2p2Id].filter(Boolean)
     return (
-      <div className="space-y-2 mt-3">
+      <div className="mt-3 space-y-2">
         <div className="flex gap-2">
           <PlayerSelect value={editForm.t1p1Id} onChange={(id) => changeSlot('t1p1', id)} players={players} disabled={isSaving} placeholder="Player 1" takenIds={chosenIds} />
           <PlayerSelect value={editForm.t1p2Id} onChange={(id) => changeSlot('t1p2', id)} players={players} disabled={isSaving} placeholder="Player 2" takenIds={chosenIds} />
         </div>
-        <p className="text-xs text-muted-foreground text-center">vs</p>
+        <p className="text-center text-small text-muted-foreground">vs</p>
         <div className="flex gap-2">
           <PlayerSelect value={editForm.t2p1Id} onChange={(id) => changeSlot('t2p1', id)} players={players} disabled={isSaving} placeholder="Player 3" takenIds={chosenIds} />
           <PlayerSelect value={editForm.t2p2Id} onChange={(id) => changeSlot('t2p2', id)} players={players} disabled={isSaving} placeholder="Player 4" takenIds={chosenIds} />
         </div>
         <div className="flex gap-2">
-          <button onClick={() => handleSave(matchId)} disabled={isSaving || !editForm.t1p1Id || !editForm.t1p2Id || !editForm.t2p1Id || !editForm.t2p2Id} className="flex-1 py-1.5 rounded bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">Save</button>
-          <button onClick={() => setEditingId(null)} disabled={isSaving} className="flex-1 py-1.5 rounded border border-border text-sm text-muted-foreground disabled:opacity-50">Cancel</button>
+          <button onClick={() => handleSave(matchId)} disabled={isSaving || !editForm.t1p1Id || !editForm.t1p2Id || !editForm.t2p1Id || !editForm.t2p2Id} className={`h-11 flex-1 rounded-lg bg-primary text-body font-semibold text-primary-foreground disabled:opacity-50 ${pressable}`}>Save</button>
+          <button onClick={() => setEditingId(null)} disabled={isSaving} className={`h-11 flex-1 rounded-lg bg-muted text-body font-medium text-foreground disabled:opacity-50 ${pressable}`}>Cancel</button>
         </div>
       </div>
     )
   }
 
+  const sectionHead = 'flex items-baseline justify-between pb-2 pt-[18px] text-small font-semibold text-muted-foreground'
+  const iconButton =
+    'grid size-10 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30 ' + pressable
+
   if (isLoading) {
     return (
-      <div className="space-y-6 animate-pulse">
-        <div className="grid grid-cols-2 gap-4">
-          <div className="h-24 bg-muted rounded-xl" />
-          <div className="h-24 bg-muted rounded-xl" />
+      <div className="animate-pulse pt-[18px]" aria-busy="true">
+        <div className="space-y-2.5">
+          <div className="h-40 rounded-box bg-muted" />
+          <div className="h-40 rounded-box bg-muted" />
         </div>
-        <div className="space-y-3">
+        <div className="mt-8 space-y-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-12 bg-muted rounded" />
+            <div key={i} className="h-12 rounded-md bg-muted" />
           ))}
         </div>
       </div>
     )
   }
 
+  const availableCourt = findFirstOpenCourtNumber(
+    courts.length,
+    courts.filter((court) => court.current).map((court) => court.courtNumber),
+  )
+
   return (
-    <div className="space-y-6">
-      <div className={`grid gap-4 grid-cols-1 ${courts.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+    <div>
+      <h2 className={sectionHead}>On court</h2>
+      <div className={`grid grid-cols-1 gap-2.5 ${courts.length > 1 ? 'sm:grid-cols-2' : ''}`}>
         {courts.map((court, index) => {
           const previousCourt = index > 0 ? courts[index - 1] : null
           const nextCourt = index < courts.length - 1 ? courts[index + 1] : null
@@ -464,128 +462,117 @@ export function CourtTabs({ courts, queued, finished, isLoading, sessionId, onDo
         })}
       </div>
 
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">
-          Queue
-        </p>
-        {queued.length === 0 ? (
-          <p className="text-muted-foreground text-sm">Queue is empty</p>
-        ) : (
-          <div className="divide-y divide-border">
-            {queued.map((m, idx) => {
-              const availableCourt = findFirstOpenCourtNumber(
-                courts.length,
-                courts.filter((court) => court.current).map((court) => court.courtNumber),
-              )
-
-              return (
-                <div key={m.id} className="py-3">
-                  {editingId === m.id ? (
+      <h2 className={sectionHead}>
+        Queue
+        {queued.length > 0 && <span className="font-medium tabular-nums">{queued.length}</span>}
+      </h2>
+      {queued.length === 0 ? (
+        <p className="border-y border-border py-3 text-body text-muted-foreground">Queue is empty</p>
+      ) : (
+        <ol className="divide-y divide-border border-y border-border">
+          {queued.map((m, idx) => {
+            const promotes = idx === 0 && availableCourt != null
+            return (
+              <li key={m.id} className="py-1.5">
+                {editingId === m.id ? (
+                  <div className="pb-2">
+                    <p className="pt-1.5 text-small font-semibold">Game {m.gameNumber}</p>
                     <EditFormInline matchId={m.id} />
-                  ) : (
-                    <div className="flex items-start gap-3">
-                      <span className="w-20 shrink-0 whitespace-nowrap text-lg font-bold text-muted-foreground">Game {m.gameNumber}</span>
-                      <div className="text-sm flex-1 min-w-0">
-                        <p className="font-medium">{m.t1p1} &amp; {m.t1p2}</p>
-                        <p className="text-muted-foreground text-xs mt-0.5 mb-0.5">vs</p>
-                        <p className="font-medium">{m.t2p1} &amp; {m.t2p2}</p>
-                      </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          onClick={() => {
-                            if (idx === 0 && availableCourt != null) {
-                              void promoteTocourt(m.id, availableCourt)
-                              return
-                            }
-                            void moveUp(m.id, m.gameNumber, queued)
-                          }}
-                          disabled={isSaving || (idx === 0 && availableCourt == null)}
-                          className="px-3 py-2 text-sm rounded border border-border text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed"
-                        >
-                          Up
-                        </button>
-                        <button
-                          onClick={() => void moveDown(m.id, m.gameNumber, queued)}
-                          disabled={isSaving || idx === queued.length - 1}
-                          className="px-3 py-2 text-sm rounded border border-border text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed"
-                        >
-                          Down
-                        </button>
-                        <button
-                          onClick={() => setSubsForId(subsForId === m.id ? null : m.id)}
-                          disabled={isSaving}
-                          className="px-2 py-1 text-xs rounded border border-border text-muted-foreground hover:text-foreground disabled:opacity-30"
-                        >
-                          Subs
-                        </button>
-                        <button
-                          onClick={() => startEdit(m)}
-                          disabled={isSaving}
-                          className="px-2 py-1 text-xs rounded border border-border text-muted-foreground hover:text-foreground disabled:opacity-30"
-                        >
-                          Edit
-                        </button>
-                      </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1">
+                    <span className="w-8 shrink-0 text-body font-medium tabular-nums text-muted-foreground">{m.gameNumber}</span>
+                    <div className="min-w-0 flex-1 pr-1 text-body leading-snug">
+                      <p className="truncate font-medium">{m.t1p1} &amp; {m.t1p2}</p>
+                      <p className="truncate text-muted-foreground">vs {m.t2p1} &amp; {m.t2p2}</p>
                     </div>
-                  )}
-                  {editingId !== m.id && subsForId === m.id && renderSubsPanel(m)}
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </div>
+                    <button
+                      onClick={() => {
+                        if (promotes) {
+                          void promoteTocourt(m.id, availableCourt)
+                          return
+                        }
+                        void moveUp(m.id, m.gameNumber, queued)
+                      }}
+                      disabled={isSaving || (idx === 0 && availableCourt == null)}
+                      aria-label={promotes ? `Move game ${m.gameNumber} to court ${availableCourt}` : `Move game ${m.gameNumber} up`}
+                      className={iconButton}
+                    >
+                      <ChevronUp className="size-5" aria-hidden="true" />
+                    </button>
+                    <button
+                      onClick={() => void moveDown(m.id, m.gameNumber, queued)}
+                      disabled={isSaving || idx === queued.length - 1}
+                      aria-label={`Move game ${m.gameNumber} down`}
+                      className={iconButton}
+                    >
+                      <ChevronDown className="size-5" aria-hidden="true" />
+                    </button>
+                    <AdminMoreMenu
+                      size={40}
+                      label={`More actions for game ${m.gameNumber}`}
+                      items={[
+                        { label: subsForId === m.id ? 'Hide subs' : 'Subs', onSelect: () => setSubsForId(subsForId === m.id ? null : m.id), disabled: isSaving },
+                        { label: 'Edit', onSelect: () => startEdit(m), disabled: isSaving },
+                      ]}
+                    />
+                  </div>
+                )}
+                {editingId !== m.id && subsForId === m.id && <div className="pb-2 pt-1">{renderSubsPanel(m)}</div>}
+              </li>
+            )
+          })}
+        </ol>
+      )}
 
       {finished.length > 0 && (
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">
-            Finished
-          </p>
-          <div className="divide-y divide-border">
-            {finished.map((m) => (
-              <div key={m.id} className="py-3 opacity-60">
-                <div className="flex items-start gap-3">
-                  <span className="w-20 shrink-0 whitespace-nowrap text-lg font-bold text-muted-foreground">Game {m.gameNumber}</span>
-                  <div className="text-sm flex-1 min-w-0">
-                    <span className="inline-block mb-1 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest bg-muted text-muted-foreground">
-                      Finished
-                    </span>
-                    <p className="font-medium">{m.t1p1} &amp; {m.t1p2}</p>
-                    <p className="text-muted-foreground text-xs mt-0.5 mb-0.5">vs</p>
-                    <p className="font-medium">{m.t2p1} &amp; {m.t2p2}</p>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    {confirmingUnfinishId === m.id ? (
-                      <>
-                        <button
-                          onClick={() => { void unfinishMatch(m.id); setConfirmingUnfinishId(null) }}
-                          disabled={isSaving}
-                          className="px-2 py-1 text-xs rounded border border-destructive text-destructive hover:bg-destructive/10 disabled:opacity-30"
-                        >
-                          Confirm?
-                        </button>
-                        <button
-                          onClick={() => setConfirmingUnfinishId(null)}
-                          disabled={isSaving}
-                          className="px-2 py-1 text-xs rounded border border-border text-muted-foreground hover:text-foreground disabled:opacity-30"
-                        >
-                          Cancel
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        onClick={() => setConfirmingUnfinishId(m.id)}
-                        disabled={isSaving}
-                        className="px-2 py-1 text-xs rounded border border-border text-muted-foreground hover:text-foreground disabled:opacity-30"
-                      >
-                        Un-finish
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+        <div className="pt-4">
+          <button
+            type="button"
+            aria-expanded={showFinished}
+            onClick={() => setShowFinished((v) => !v)}
+            className={`inline-flex h-11 items-center gap-1.5 rounded-lg bg-muted px-3.5 text-body font-medium text-foreground hover:bg-muted/70 ${pressable}`}
+          >
+            Finished games ({finished.length})
+            <ChevronDown
+              className={`size-4 text-muted-foreground transition-transform duration-200 ease-out-quint ${showFinished ? 'rotate-180' : ''}`}
+              aria-hidden="true"
+            />
+          </button>
+          {showFinished && (
+            <ol className="mt-3 divide-y divide-border border-y border-border">
+              {finished.map((m) => {
+                const confirming = confirmingUnfinishId === m.id
+                return (
+                  <li key={m.id} className="flex items-center gap-1 py-1.5">
+                    <span className="w-8 shrink-0 text-body font-medium tabular-nums text-muted-foreground">{m.gameNumber}</span>
+                    <div className="min-w-0 flex-1 pr-1 text-body leading-snug text-muted-foreground">
+                      <p className="truncate">{m.t1p1} &amp; {m.t1p2}</p>
+                      <p className="truncate">vs {m.t2p1} &amp; {m.t2p2}</p>
+                    </div>
+                    <AdminMoreMenu
+                      size={40}
+                      label={`More actions for finished game ${m.gameNumber}`}
+                      onOpenChange={(open) => { if (!open) setConfirmingUnfinishId(null) }}
+                      items={[
+                        {
+                          label: confirming ? 'Confirm un-finish?' : 'Un-finish',
+                          destructive: confirming,
+                          keepOpen: !confirming,
+                          disabled: isSaving,
+                          onSelect: () => {
+                            if (!confirming) { setConfirmingUnfinishId(m.id); return }
+                            void unfinishMatch(m.id)
+                            setConfirmingUnfinishId(null)
+                          },
+                        },
+                      ]}
+                    />
+                  </li>
+                )
+              })}
+            </ol>
+          )}
         </div>
       )}
     </div>

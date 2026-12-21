@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
-import { ReceiptText } from 'lucide-react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { financeSessionsInSeason, summarizeFinanceTotals, useFinanceSessions } from '@/hooks/useFinanceSessions'
 import { SeasonSwitcher } from '@/components/SeasonSwitcher'
 import { boardScope, currentSeason, localToday, pastSeasons } from '@/lib/season'
 import { formatPeso } from '@/utils/formatPeso'
-import { Card, CardContent } from '@/components/ui/card'
+import { SectionHead } from '@/components/ListGroup'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
@@ -44,19 +43,20 @@ export default function FinanceView() {
   // Three display states. On fetch failure the hook leaves sessions empty and
   // clears isLoading, so rendering the raw total would show a confident ₱0.00
   // that reads as "exactly break-even" rather than "data did not load".
+  // The label comes first: the value is the `p` after it (finance-totals.spec reads `~ p`).
   const renderTotal = (label: string, value: number) => (
-    <div className="text-right">
-      <p className="text-xs text-muted-foreground">{label}</p>
+    <div className="min-w-0">
+      <p className="text-small text-muted-foreground">{label}</p>
       {isLoading ? (
-        <div className="h-5 w-20 bg-muted rounded animate-pulse ml-auto" />
+        <div className="mt-1 h-8 w-28 bg-muted rounded-md animate-pulse" />
       ) : fetchError ? (
-        <p className="text-sm font-medium text-muted-foreground" aria-label={`${label} unavailable`}>
+        <p className="text-display font-[650] text-muted-foreground" aria-label={`${label} unavailable`}>
           &mdash;
         </p>
       ) : (
         <p
-          className={`text-sm font-medium tabular-nums ${
-            value >= 0 ? 'text-green-500' : 'text-destructive'
+          className={`truncate text-display font-[650] tracking-[-0.03em] tabular-nums ${
+            value >= 0 ? 'text-foreground' : 'text-destructive'
           }`}
         >
           {formatPeso(value)}
@@ -66,86 +66,89 @@ export default function FinanceView() {
   )
 
   return (
-    <div className="p-6 max-w-lg lg:max-w-2xl mx-auto space-y-6">
+    <div className="max-w-lg lg:max-w-2xl mx-auto px-4 pt-6 pb-8">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="flex items-center gap-3">
-          <h1 className="text-lg font-semibold text-primary">Finance</h1>
-          {options.length > 1 && (
-            <SeasonSwitcher value={season.id} options={options} onChange={showSeason} />
-          )}
-        </div>
-        <div className="flex items-center gap-4">
-          {renderTotal('All Sessions', totals.allSessions)}
-          {renderTotal('Completed', totals.completed)}
-        </div>
+        <h1 className="text-display font-[650] tracking-[-0.025em]">Finance</h1>
+        {options.length > 1 && (
+          <SeasonSwitcher value={season.id} options={options} onChange={showSeason} />
+        )}
       </div>
 
-      <Card>
-        <CardContent className="p-0">
-          {isLoading ? (
-            <div className="space-y-2 p-4">
-              {[...Array(4)].map((_, i) => (
-                <div key={i} className="h-12 bg-muted rounded animate-pulse" />
-              ))}
-            </div>
-          ) : sessions.length === 0 ? (
-            <div className="py-12 text-center space-y-2">
-              <ReceiptText className="size-8 text-muted-foreground mx-auto" aria-hidden="true" />
-              <p className="text-sm font-semibold">
-                {allSessions.length === 0 ? 'No sessions yet' : `No sessions in ${season.id} yet`}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                Finance data will appear here once sessions are created.
-              </p>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead className="text-right">Paid</TableHead>
-                  <TableHead className="text-right">Revenue</TableHead>
-                  <TableHead className="text-right">Cost</TableHead>
-                  <TableHead className="text-right">Net Cash</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {sessions.map((s) => (
-                  <TableRow
-                    key={s.sessionId}
-                    className="cursor-pointer hover:bg-muted/20"
-                    onClick={() => navigate(`/finance/${s.sessionId}`)}
-                  >
-                    <TableCell>
-                      <div className="space-y-0.5">
-                        <p className="text-sm">{formatDate(s.date)}</p>
-                        <p className="text-xs text-muted-foreground">{s.name}</p>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-sm text-right text-muted-foreground">
-                      {/* Out of those who owe: players on the "don't pay" list are counted
-                          separately, so a session you played in can still read complete. */}
-                      {s.paidCount} / {s.dueCount}
-                      {s.exemptCount > 0 && (
-                        <span className="block text-xs">{s.exemptCount} no fee</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-sm text-right">{formatPeso(s.revenue)}</TableCell>
-                    <TableCell className="text-sm text-right">{formatPeso(s.totalCost)}</TableCell>
-                    <TableCell
-                      className={`text-sm text-right font-medium ${
-                        s.profit >= 0 ? 'text-green-500' : 'text-destructive'
-                      }`}
+      <div className="mt-4 grid grid-cols-2 gap-4">
+        {renderTotal('All Sessions', totals.allSessions)}
+        {renderTotal('Completed', totals.completed)}
+      </div>
+
+      <SectionHead>Sessions</SectionHead>
+      <div className="overflow-hidden rounded-box border border-border bg-card">
+        {isLoading ? (
+          <div className="space-y-2 p-3.5">
+            {[...Array(4)].map((_, i) => (
+              <div key={i} className="h-11 bg-muted rounded-md animate-pulse" />
+            ))}
+          </div>
+        ) : sessions.length === 0 ? (
+          <p className="px-3.5 py-4 text-body text-muted-foreground">
+            <span className="block font-semibold text-foreground">
+              {allSessions.length === 0 ? 'No sessions yet' : `No sessions in ${season.id} yet`}
+            </span>
+            Finance data shows here when you create a session.
+          </p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="pl-3.5">Session</TableHead>
+                <TableHead className="text-right">Paid</TableHead>
+                {/* Revenue and Cost hide on a phone; the cells stay in the DOM, so Net Cash
+                    stays the fifth cell (finance-totals.spec reads td 4). */}
+                <TableHead className="hidden text-right sm:table-cell">Revenue</TableHead>
+                <TableHead className="hidden text-right sm:table-cell">Cost</TableHead>
+                <TableHead className="pr-3.5 text-right">Net Cash</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {sessions.map((s) => (
+                <TableRow
+                  key={s.sessionId}
+                  className="cursor-pointer hover:bg-muted/50"
+                  onClick={() => navigate(`/finance/${s.sessionId}`)}
+                >
+                  <TableCell className="max-w-0 w-full py-2.5 pl-3.5">
+                    <Link
+                      to={`/finance/${s.sessionId}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="block min-h-11 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      {formatPeso(s.profit)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+                      <span className="block text-body font-semibold text-foreground">{formatDate(s.date)}</span>
+                      <span className="block truncate text-small text-muted-foreground">{s.name}</span>
+                    </Link>
+                  </TableCell>
+                  <TableCell className="py-2.5 text-right text-small text-muted-foreground">
+                    {/* Out of those who owe: players on the "don't pay" list are counted
+                        separately, so a session you played in can still read complete. */}
+                    <span className={s.paidCount < s.dueCount ? 'font-semibold text-destructive' : ''}>
+                      {s.paidCount} / {s.dueCount}
+                    </span>
+                    {s.exemptCount > 0 && (
+                      <span className="block text-cap">{s.exemptCount} no fee</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="hidden py-2.5 text-right text-small sm:table-cell">{formatPeso(s.revenue)}</TableCell>
+                  <TableCell className="hidden py-2.5 text-right text-small sm:table-cell">{formatPeso(s.totalCost)}</TableCell>
+                  <TableCell
+                    className={`py-2.5 pr-3.5 text-right text-body font-semibold ${
+                      s.profit >= 0 ? 'text-foreground' : 'text-destructive'
+                    }`}
+                  >
+                    {formatPeso(s.profit)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </div>
     </div>
   )
 }

@@ -10,7 +10,7 @@ import { DevLoginPanel } from '@/components/DevLoginPanel'
 
 function AdminRoute() {
   const { user, role, isLoading } = useAuth()
-  if (isLoading) return <div>Loading…</div>
+  if (isLoading) return <RouteLoading />
   if (!user) {
     return (
       <div className="h-screen flex items-center justify-center">
@@ -28,6 +28,15 @@ function AdminRoute() {
   }
   if (role !== 'admin' && role !== 'moderator') return <Navigate to="/" replace />
   return <Outlet />
+}
+
+/** Shown while a screen's code loads. Muted, so it does not flash on a fast load. */
+function RouteLoading() {
+  return (
+    <div role="status" className="flex min-h-[50dvh] items-center justify-center text-small text-muted-foreground">
+      Loading…
+    </div>
+  )
 }
 
 const HomeView                 = lazy(() => import('@/views/HomeView'))
@@ -57,7 +66,7 @@ function App() {
     <AuthProvider>
     <Toaster position="top-center" offset={64} style={{ fontSize: '1rem' }} />
     <DevLoginPanel />
-    <Suspense fallback={<div>Loading…</div>}>
+    <Suspense fallback={<RouteLoading />}>
       <Routes>
         <Route element={<PlayerLayout />}>
           <Route path="/" element={<HomeView />} />
@@ -93,8 +102,8 @@ function App() {
             <Route path="/finance/:sessionId" element={<FinanceDetailView />} />
             <Route path="/data"               element={<DataView />} />
             <Route path="/settings"           element={<SettingsView />} />
-            {/* Was Payment Settings until 2026-10-04; kept so old bookmarks land. */}
-            <Route path="/payment-settings"   element={<Navigate to="/settings" replace />} />
+            {/* Was Payment Settings until 2026-10-04; kept so old bookmarks land on the Payments section. */}
+            <Route path="/payment-settings"   element={<Navigate to="/settings?section=payments" replace />} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

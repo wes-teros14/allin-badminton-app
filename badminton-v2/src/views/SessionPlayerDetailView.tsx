@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useParams } from 'react-router'
 import { toast } from 'sonner'
-import { CircleCheck, Paperclip, Trash2 } from 'lucide-react'
+import { Check, Paperclip, Trash2 } from 'lucide-react'
 import { TurnBanner } from '@/components/TurnBanner'
 import { computeStatsFromResults, winRatePct } from '@/lib/matchResults'
 import { coalesceDelay, createCoalescedRunner } from '@/lib/realtimePolicy'
@@ -17,11 +17,12 @@ import { usePlayerSchedule } from '@/hooks/usePlayerSchedule'
 import { usePaymentSettings } from '@/hooks/usePaymentSettings'
 import { useRealtime } from '@/hooks/useRealtime'
 import { useSessionReceipts, signReceiptUrls, type SessionReceipt } from '@/hooks/useSessionReceipts'
-import { PersonalGameCard, SessionProgress, NoScheduleYet, NoResultsYet } from '@/components/MatchBoard'
+import { PersonalGameCard, SessionProgress, NoResultsYet } from '@/components/MatchBoard'
 import { PlayerCourtTabs } from '@/components/PlayerCourtTabs'
 import { AllMatchesView } from '@/views/PlayerView'
-import { LiveIndicator } from '@/components/LiveIndicator'
-import { PlayerScheduleHeader } from '@/components/PlayerScheduleHeader'
+import { PlayerScheduleHeader, PlayerScheduleHeaderSkeleton } from '@/components/PlayerScheduleHeader'
+import { BeforeGamesChecklist, beforeGamesSteps } from '@/components/BeforeGamesChecklist'
+import { formatSessionTime } from '@/lib/sessionStamp'
 import { ReceiptUploadDialog } from '@/components/ReceiptUploadDialog'
 import { PlayerRowBody, RankedBoard } from '@/components/RankedBoard'
 import { ShareLeaderboardDialog } from '@/components/ShareLeaderboardDialog'
@@ -85,30 +86,30 @@ function SubmittedReceipts({
   if (receipts.length === 0) return null
 
   return (
-    <ul className="space-y-2">
+    <ul className="divide-y divide-border border-y border-border">
       {receipts.map((r) => (
-        <li key={r.id} className="flex items-start gap-2 px-2 py-2 rounded-lg bg-card border border-border">
+        <li key={r.id} className="flex items-start gap-3 py-2.5">
           {failed[r.id] ? (
-            <div className="w-12 h-12 rounded border border-border bg-muted flex items-center justify-center shrink-0">
-              <span className="text-[9px] text-muted-foreground text-center leading-tight px-0.5">image<br />removed</span>
+            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-md bg-muted">
+              <span className="px-0.5 text-center text-[10px] leading-tight text-muted-foreground">image<br />removed</span>
             </div>
           ) : urls[r.id] ? (
             <a href={urls[r.id] ?? undefined} target="_blank" rel="noopener noreferrer" className="shrink-0">
               <img
                 src={urls[r.id] ?? undefined}
                 alt="Submitted receipt"
-                className="w-12 h-12 object-cover rounded border border-border"
+                className="h-12 w-12 rounded-md border border-border object-cover"
                 onError={() => setFailed((f) => ({ ...f, [r.id]: true }))}
               />
             </a>
           ) : (
-            <div className="w-12 h-12 rounded border border-border bg-muted animate-pulse shrink-0" />
+            <div className="h-12 w-12 shrink-0 rounded-md bg-muted animate-pulse" />
           )}
-          <div className="flex-1 min-w-0">
+          <div className="min-w-0 flex-1">
             {r.note
-              ? <p className="text-xs text-foreground break-words">{r.note}</p>
-              : <p className="text-xs text-muted-foreground italic">No note</p>}
-            <p className="text-[11px] text-muted-foreground mt-0.5">
+              ? <p className="break-words text-small text-foreground">{r.note}</p>
+              : <p className="text-small text-muted-foreground">No note</p>}
+            <p className="mt-0.5 text-cap text-muted-foreground tabular-nums">
               {new Date(r.uploadedAt).toLocaleString('en-US', {
                 month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true,
               })}
@@ -118,14 +119,60 @@ function SubmittedReceipts({
             <button
               onClick={() => onRemove(r)}
               aria-label="Remove receipt"
-              className="shrink-0 p-1 rounded text-destructive hover:bg-destructive/10 transition-colors"
+              className="-mr-2.5 -mt-2.5 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-destructive transition-colors hover:bg-destructive/10"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="h-4 w-4" />
             </button>
           )}
         </li>
       ))}
     </ul>
+  )
+}
+
+/**
+ * The GCash number with a Copy button, and the QR behind a disclosure. Shared by the Before-games payment row
+ * and the payment card, so both show the same details.
+ */
+function GcashDetails({
+  phoneNumber,
+  qrCodeUrl,
+  onCopy,
+}: {
+  phoneNumber: string | null
+  qrCodeUrl: string | null
+  onCopy: () => void
+}) {
+  return (
+    <>
+      {phoneNumber && (
+        <div className="flex items-center justify-between gap-2.5 rounded-lg border border-border bg-background py-1 pl-3 pr-1">
+          <span className="text-body font-semibold tabular-nums">{phoneNumber}</span>
+          <button
+            onClick={onCopy}
+            className="min-h-11 shrink-0 rounded-md px-3 text-small font-semibold text-primary-ink transition-[background-color,transform] duration-150 ease-out-quint hover:bg-muted active:scale-[0.97] motion-reduce:transform-none"
+          >
+            Copy
+          </button>
+        </div>
+      )}
+      {qrCodeUrl && (
+        <details className="mt-1">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center text-small font-semibold text-muted-foreground [&::-webkit-details-marker]:hidden">
+            Show QR instead
+          </summary>
+          <img
+            src={qrCodeUrl}
+            alt="GCash payment QR code"
+            className="mx-auto h-36 w-36 rounded-lg border border-border object-contain"
+            onError={(e) => { e.currentTarget.style.display = 'none' }}
+          />
+          <p className="mt-1.5 text-center text-cap text-muted-foreground">
+            Press and hold to save it
+          </p>
+        </details>
+      )}
+    </>
   )
 }
 
@@ -232,74 +279,21 @@ function PayStep({
   return (
     <div className="grid grid-cols-[26px_1fr] gap-3">
       <span
-        className={`relative z-10 grid h-[26px] w-[26px] place-items-center rounded-full font-mono text-[11px] font-bold ${
+        className={`relative z-10 grid h-[26px] w-[26px] place-items-center rounded-full text-cap font-semibold tabular-nums ${
           state === 'done'
-            ? 'bg-success/20 text-success'
-            : state === 'on'
             ? 'bg-primary text-primary-foreground'
-            : 'bg-muted text-muted-foreground'
+            : state === 'on'
+            ? 'border-[1.5px] border-primary-ink bg-card text-primary-ink'
+            : 'border-[1.5px] border-border bg-card text-muted-foreground'
         }`}
       >
-        {state === 'done' ? '✓' : n}
+        {state === 'done' ? <Check className="h-3.5 w-3.5" strokeWidth={3} aria-label="done" /> : n}
       </span>
       <div className={last ? 'pb-1' : 'pb-4'}>
-        <p className={`mt-1 text-[13.5px] ${state === 'off' ? 'font-medium text-muted-foreground' : 'font-semibold'}`}>
+        <p className={`mt-1 text-body ${state === 'off' ? 'font-medium text-muted-foreground' : 'font-semibold'}`}>
           {title}
         </p>
         {children ? <div className="mt-2.5">{children}</div> : null}
-      </div>
-    </div>
-  )
-}
-
-/**
- * The only thing that tells a player their payment was confirmed.
- *
- * The payment card unmounts the instant `paid` flips true (see
- * `shouldShowPaymentInfo`), so without this the answer to "did the admin
- * confirm it?" arrived as the card disappearing — indistinguishable from a
- * bug. Sits flush under the session header until matches exist; after that the
- * schedule is the page, and a settled fee is not worth a row above it.
- *
- * Deliberately paid-only: while unpaid or waiting, the card below carries its
- * own Unpaid / Sent pill, and two pills saying the same thing is noise.
- */
-function SessionFeePaidBar() {
-  return (
-    <div className="flex items-center gap-2.5 border-b border-success/30 bg-success/15 px-4 py-2.5">
-      {/* `--success` is #22C55E in both themes, so the ink on it has to be a
-          fixed dark rather than a token: `text-background` would be near-white
-          in light mode (2.3:1) and `text-success` fails on the tinted strip. */}
-      <span
-        className="grid h-[19px] w-[19px] shrink-0 place-items-center rounded-full bg-success text-[11px] font-bold text-[#0B2915]"
-        aria-hidden="true"
-      >
-        ✓
-      </span>
-      <span className="text-[12.5px] font-semibold">Session fee paid — confirmed by the admin</span>
-    </div>
-  )
-}
-
-/**
- * Stands in for the whole payment card when the player is on the Payment
- * Settings "don't pay" list. One row, nothing to act on — and it doubles as
- * the "you're registered" confirmation, so the registration banner stays away.
- */
-function SessionFeeWaivedLine() {
-  return (
-    <div className="max-w-sm sm:max-w-md md:max-w-lg mx-auto px-4 mt-3">
-      <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-muted text-sm" aria-hidden="true">
-          ✓
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[13.5px] font-semibold">You are registered</span>
-          <span className="block text-xs text-muted-foreground">No payment needed for you</span>
-        </span>
-        <span className="shrink-0 text-xs font-semibold text-muted-foreground">
-          No fee
-        </span>
       </div>
     </div>
   )
@@ -318,6 +312,7 @@ function ScheduleTab({
   paid,
   exempt,
   sessionPrice,
+  sessionCourtCount,
   sessionNotes,
   registrationOpensAt,
   onRegister,
@@ -335,6 +330,7 @@ function ScheduleTab({
   paid: boolean | null
   exempt: boolean | null
   sessionPrice: number | null
+  sessionCourtCount: number | null
   sessionNotes: string | null
   registrationOpensAt: string | null
   onRegister: () => void
@@ -355,15 +351,14 @@ function ScheduleTab({
   const { status } = useRealtime(resolvedId, refreshAll, {
     onPoll: courtsClosed ? undefined : refreshCourts,
   })
-  const { phoneNumber, qrCodeUrl, isLoading: paymentSettingsLoading } = usePaymentSettings()
+  const { phoneNumber, qrCodeUrl } = usePaymentSettings()
   const hasPaymentInfo = phoneNumber != null || qrCodeUrl != null
   const showPaymentInfo = shouldShowPaymentInfo({ isRegistered, paid, exempt, hasPaymentInfo })
-  // Once matches exist the schedule itself proves registration, so a settled
-  // player (paid or no-fee) gets no fee row on top of their games. An unpaid
-  // player keeps the payment card regardless — they must keep seeing they owe.
-  const scheduleExists = !isLoading && matches.length > 0
-  const showWaived = !isLoading && !scheduleExists && isRegistered && exempt === true && paid !== true
-  const showPaidBar = !isLoading && !scheduleExists && isRegistered && paid === true
+  // Before games: no game of yours exists yet, so the step list is the page. It also carries the payment
+  // step, with the GCash details and the receipt button, so the separate payment card only shows once the
+  // schedule exists and the player still owes.
+  // Once the schedule is locked the steps are over: a player with no games then gets one plain line instead.
+  const beforeGames = !isLoading && matches.length === 0 && !loadFailed && !SCHEDULED_STATUSES.has(sessionStatus ?? '')
 
   const { receipts, activeReceiptCount, isUploading, uploadReceipt, deleteReceipt } =
     useSessionReceipts(isRegistered ? sessionId : undefined, isRegistered ? playerId : undefined)
@@ -382,64 +377,96 @@ function ScheduleTab({
   const firstQueuedIndex = matches.findIndex((m) => m.status === 'queued')
   const playingMatch = matches.find((m) => m.status === 'playing')
   const nextUpMatch = firstQueuedIndex >= 0 ? matches[firstQueuedIndex] : null
+  const live = sessionStatus === 'in_progress'
+
+  const receiptButton = (
+    <button
+      onClick={() => setUploadOpen(true)}
+      disabled={isUploading}
+      className={`mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg text-body font-semibold transition-[background-color,transform] duration-150 ease-out-quint active:scale-[0.97] motion-reduce:transform-none disabled:opacity-50 ${
+        receipts.length > 0
+          ? 'bg-muted text-foreground hover:bg-muted/80'
+          : 'bg-primary text-primary-foreground hover:bg-primary/90'
+      }`}
+    >
+      <Paperclip className="h-4 w-4" aria-hidden="true" />
+      {receipts.length > 0 ? 'Add another receipt' : 'Add receipt + note'}
+    </button>
+  )
+  const receiptCount = receipts.length > 0 && receipts.length < MAX_RECEIPTS_PER_SESSION && (
+    <p className="mt-1.5 text-center text-cap text-muted-foreground tabular-nums">
+      {receipts.length} of {MAX_RECEIPTS_PER_SESSION} submitted
+    </p>
+  )
+
+  // What sits under the payment step while the player still owes: how to pay, then the receipt.
+  const paymentAction = showPaymentInfo && (paymentState === 'unpaid' || paymentState === 'submitted') ? (
+    <div className="mt-3 space-y-2">
+      {paymentState === 'unpaid' && (
+        <>
+          <p className="text-small text-muted-foreground">
+            Send {sessionPrice != null ? <b className="font-semibold text-foreground tabular-nums">₱{sessionPrice}</b> : 'the fee'} on GCash. Then add the receipt.
+          </p>
+          <GcashDetails phoneNumber={phoneNumber} qrCodeUrl={qrCodeUrl} onCopy={handleCopyPhone} />
+        </>
+      )}
+      <SubmittedReceipts receipts={receipts} canRemove={paid !== true} onRemove={(r) => { void deleteReceipt(r) }} />
+      {receiptButton}
+      {receiptCount}
+    </div>
+  ) : null
+
+  const startsLabel = (() => {
+    if (!sessionDate) return null
+    const d = new Date(`${sessionDate}T00:00:00`)
+    if (Number.isNaN(d.getTime())) return null
+    const day = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+    const time = formatSessionTime(sessionTime)
+    return time ? `${day} · ${time}` : day
+  })()
 
   return (
     <div className="relative">
-      <LiveIndicator status={status} onRefresh={refresh} />
       {isLoading ? (
-        <div className="bg-primary px-4 py-5 animate-pulse">
-          <div className="h-7 w-32 bg-primary-foreground/30 rounded mb-1" />
-          <div className="h-4 w-48 bg-primary-foreground/20 rounded" />
-        </div>
+        <PlayerScheduleHeaderSkeleton />
       ) : (
         <PlayerScheduleHeader
-          nameSlug={playerDisplayName}
-          avatarUrl={playerAvatarUrl}
           sessionName={sessionName}
           sessionDate={sessionDate}
           sessionVenue={sessionVenue}
           sessionTime={sessionTime}
           sessionDuration={sessionDuration}
-          gameCount={matches.length}
-          sessionId={resolvedId}
+          price={sessionPrice}
+          courtCount={sessionCourtCount}
+          live={live}
+          connection={status}
+          onRefresh={refreshAll}
         />
       )}
 
-      {showPaidBar && <SessionFeePaidBar />}
-
-      {showWaived && <SessionFeeWaivedLine />}
-
-      {/* Payment — shown whenever registered + unpaid + configured, regardless
-          of session status (a player may still owe after registration closes,
-          the schedule locks, or the session starts).
+      {/* Payment card once the schedule exists: the player may still owe after games are made or the session
+          starts. Before that, the Before-games payment step carries the same details.
 
           Three steps rather than one wall of instructions: the flow ends with
           something the player cannot do themselves, and saying so is the point. */}
-      {isRegistered && showPaymentInfo && (
-        <div className="max-w-sm sm:max-w-md md:max-w-lg mx-auto px-4 mt-3">
-          <div className="rounded-2xl border border-border bg-card p-3.5">
-            <div className="mb-4 flex items-center gap-2.5">
-              <span className="text-[13px] font-semibold text-muted-foreground">
-                Session fee
-              </span>
+      {isRegistered && showPaymentInfo && !beforeGames && !isLoading && (
+        <div className="mx-auto mt-3 max-w-sm px-4 sm:max-w-md md:max-w-lg">
+          <div className="rounded-box border border-border bg-card p-4">
+            <div className="mb-4 flex items-baseline gap-2.5">
+              <span className="text-small font-semibold text-muted-foreground">Session fee</span>
               {sessionPrice != null && (
-                <span className="ml-auto text-[28px] font-bold leading-none tracking-[-0.03em] tabular-nums">
+                <span className="ml-auto text-display font-[650] leading-none tracking-[-0.03em] tabular-nums">
                   ₱{sessionPrice}
                 </span>
               )}
-              <span
-                className={`inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold ${
-                  paymentState === 'submitted' ? 'text-gold-ink' : 'text-destructive'
-                }`}
-              >
-                <span className={`h-1.5 w-1.5 rounded-full ${paymentState === 'submitted' ? 'bg-gold' : 'bg-destructive'}`} aria-hidden="true" />
+              <span className={`shrink-0 text-small font-semibold ${paymentState === 'submitted' ? 'text-gold-ink' : 'text-destructive'}`}>
                 {paymentState === 'submitted' ? 'Sent' : 'Unpaid'}
               </span>
             </div>
 
             <div className="relative">
               {/* the rail the step markers sit on */}
-              <span className="absolute left-[12.5px] top-6 bottom-3 w-px bg-border" aria-hidden="true" />
+              <span className="absolute bottom-3 left-[12.5px] top-6 w-px bg-border" aria-hidden="true" />
 
               {/* Always `done`: this card only mounts when `isRegistered` is
                   true, so the step exists to show the player where they already
@@ -448,35 +475,7 @@ function ScheduleTab({
 
               <PayStep n={2} state={paymentState === 'unpaid' ? 'on' : 'done'} title={`Send ${sessionPrice != null ? `₱${sessionPrice}` : 'the fee'} on GCash`}>
                 {paymentState === 'unpaid' && (
-                  <>
-                    {phoneNumber && (
-                      <div className="flex items-center justify-between gap-2.5 rounded-[10px] border border-border bg-background px-3 py-2.5">
-                        <span className="text-[15px] font-semibold tabular-nums">{phoneNumber}</span>
-                        <button
-                          onClick={handleCopyPhone}
-                          className="shrink-0 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary"
-                        >
-                          Copy
-                        </button>
-                      </div>
-                    )}
-                    {qrCodeUrl && (
-                      <details className="mt-2">
-                        <summary className="cursor-pointer list-none text-center text-xs font-semibold text-muted-foreground [&::-webkit-details-marker]:hidden">
-                          Show QR instead ⌄
-                        </summary>
-                        <img
-                          src={qrCodeUrl}
-                          alt="GCash payment QR code"
-                          className="mx-auto mt-2.5 h-36 w-36 rounded-lg border border-border object-contain"
-                          onError={(e) => { e.currentTarget.style.display = 'none' }}
-                        />
-                        <p className="mt-1.5 text-center text-[11px] text-muted-foreground">
-                          Press and hold to save it
-                        </p>
-                      </details>
-                    )}
-                  </>
+                  <GcashDetails phoneNumber={phoneNumber} qrCodeUrl={qrCodeUrl} onCopy={handleCopyPhone} />
                 )}
               </PayStep>
 
@@ -486,7 +485,7 @@ function ScheduleTab({
                 title="Upload the receipt"
               >
                 {paymentState === 'unpaid' && (
-                  <p className="mb-2.5 text-xs leading-relaxed text-muted-foreground">
+                  <p className="mb-2.5 text-small text-muted-foreground">
                     A GCash or bank transfer screenshot is enough.
                   </p>
                 )}
@@ -495,30 +494,15 @@ function ScheduleTab({
                   canRemove={paid !== true}
                   onRemove={(r) => { void deleteReceipt(r) }}
                 />
-                <button
-                  onClick={() => setUploadOpen(true)}
-                  disabled={isUploading}
-                  className={`mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-[11px] text-sm font-semibold transition-colors disabled:opacity-50 ${
-                    receipts.length > 0
-                      ? 'border border-border text-foreground hover:border-primary'
-                      : 'bg-primary text-primary-foreground hover:bg-primary/90'
-                  }`}
-                >
-                  <Paperclip className="h-4 w-4" />
-                  {receipts.length > 0 ? 'Add another receipt' : 'Add receipt'}
-                </button>
-                {receipts.length > 0 && receipts.length < MAX_RECEIPTS_PER_SESSION && (
-                  <p className="mt-1.5 text-center text-[11px] text-muted-foreground">
-                    {receipts.length} of {MAX_RECEIPTS_PER_SESSION} submitted
-                  </p>
-                )}
+                {receiptButton}
+                {receiptCount}
               </PayStep>
 
               <PayStep n={4} state={paymentState === 'submitted' ? 'on' : 'off'} title="Please wait while the admin confirms it" last>
                 {/* The wait only starts once a receipt exists, which is also the
                     only moment the duration is worth stating. */}
                 {paymentState === 'submitted' && (
-                  <p className="text-xs leading-relaxed text-muted-foreground">
+                  <p className="text-small text-muted-foreground">
                     Nothing more to do — the admin checks your receipt, then marks it paid.
                     This usually takes a few hours, and can take up to a day.
                   </p>
@@ -526,168 +510,155 @@ function ScheduleTab({
               </PayStep>
             </div>
           </div>
-
-          <ReceiptUploadDialog
-            open={uploadOpen}
-            onOpenChange={setUploadOpen}
-            onSubmit={uploadReceipt}
-            isUploading={isUploading}
-            currentCount={activeReceiptCount}
-          />
         </div>
       )}
 
-      {/* Registration banner */}
-      {sessionStatus === 'registration_open' && (
-        <div className="max-w-sm sm:max-w-md md:max-w-lg mx-auto px-4 mt-3">
-          {isRegistered ? (
-            /* The fallback for when the payment card is not rendering — either
-               the player is already paid, or no GCash details are configured.
-               Gated on `paymentSettingsLoading` because the settings query
-               starts at `null`: without it this banner painted on the first
-               frame of every unpaid visit and was replaced by the payment card
-               a moment later. Gated on the schedule (`isLoading`) too: the
-               "no fee" row waits for it, so a no-fee player saw this banner
-               flash until the schedule landed (2026-10-12). */
-            !showPaymentInfo && !showWaived && !paymentSettingsLoading && !isLoading && (
-              <div className="flex items-center gap-2 border-y border-border py-3 text-sm font-semibold">
-                <CircleCheck className="h-[18px] w-[18px] shrink-0 text-green-700 dark:text-green-500" aria-hidden="true" />
-                You&apos;re registered
+      {isRegistered && showPaymentInfo && (
+        <ReceiptUploadDialog
+          open={uploadOpen}
+          onOpenChange={setUploadOpen}
+          onSubmit={uploadReceipt}
+          isUploading={isUploading}
+          currentCount={activeReceiptCount}
+        />
+      )}
+
+      {/* Registration panel for a player who is not registered yet. A registered player sees
+          "You're registered" as step 1 of the Before-games list instead. */}
+      {sessionStatus === 'registration_open' && !isRegistered && (() => {
+        const opensLater = registrationOpensAt && new Date(registrationOpensAt) > new Date()
+        const opensLabel = opensLater
+          ? new Date(registrationOpensAt!).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }) +
+            ' · ' + new Date(registrationOpensAt!).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+          : null
+        const primaryButton = 'min-h-11 w-full rounded-lg bg-primary text-body font-semibold text-primary-foreground transition-[opacity,transform] duration-150 ease-out-quint active:scale-[0.97] motion-reduce:transform-none disabled:opacity-50'
+        return (
+          <div className="mx-auto max-w-sm space-y-3 border-b border-border px-5 py-4 sm:max-w-md md:max-w-lg">
+            {sessionNotes && <p className="text-small text-muted-foreground">{sessionNotes}</p>}
+            {opensLater ? (
+              <div className="flex min-h-11 w-full items-center justify-center rounded-lg bg-muted text-body font-semibold text-muted-foreground">
+                Opens at {opensLabel}
               </div>
-            )
-          ) : (() => {
-            const opensLater = registrationOpensAt && new Date(registrationOpensAt) > new Date()
-            const opensLabel = opensLater
-              ? new Date(registrationOpensAt!).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }) +
-                ' · ' + new Date(registrationOpensAt!).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-              : null
-            return (
-              <div className="px-4 py-4 rounded-xl border border-border bg-card space-y-3">
-                {(sessionPrice != null || sessionNotes) && (
+            ) : waitlistPlace(waitlist.entries, playerId) !== null ? (
+              <>
+                <div className="flex items-center gap-3">
+                  <span className="text-display font-[650] leading-none tabular-nums text-gold-ink" aria-hidden="true">
+                    #{waitlistPlace(waitlist.entries, playerId)}
+                  </span>
                   <div className="space-y-0.5">
-                    {sessionPrice != null && <p className="text-sm font-semibold">₱{sessionPrice}</p>}
-                    {sessionNotes && <p className="text-xs text-muted-foreground">{sessionNotes}</p>}
+                    <p className="text-body">You are on the waitlist.</p>
+                    <p className="text-small text-muted-foreground">If a spot opens, the admin picks who moves in.</p>
                   </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onLeaveWaitlist}
+                  disabled={isJoiningWaitlist}
+                  className="min-h-11 text-small font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+                >
+                  Leave waitlist
+                </button>
+              </>
+            ) : !waitlist.isLoading && !waitlist.error && mustJoinWaitlist(waitlist.registeredCount, waitlist.maxPlayers, waitlist.entries.length) ? (
+              <>
+                <p className="text-body">
+                  {waitlist.isFull
+                    ? <>All <b className="font-semibold">{waitlist.maxPlayers} spots</b> are taken.{waitlist.entries.length > 0 && ` ${waitlistSentence(waitlist.entries.length)}`}</>
+                    : <>{waitlistSentence(waitlist.entries.length)} The admin picks who moves in to the open spot.</>}
+                </p>
+                <button onClick={onJoinWaitlist} disabled={isJoiningWaitlist} className={primaryButton}>
+                  {isJoiningWaitlist ? 'Joining…' : 'Join waitlist'}
+                </button>
+              </>
+            ) : (
+              <>
+                {waitlist.error && (
+                  <p role="alert" className="text-small text-destructive">Could not check the waitlist. Reload the page to try again.</p>
                 )}
-                {opensLater ? (
-                  <div className="w-full py-2.5 rounded-lg bg-muted text-muted-foreground text-sm font-semibold text-center">
-                    Opens at {opensLabel}
-                  </div>
-                ) : waitlistPlace(waitlist.entries, playerId) !== null ? (
-                  <>
-                    <div className="flex items-center gap-3">
-                      <span className="text-[26px] font-extrabold leading-none tabular-nums text-gold-ink" aria-hidden="true">
-                        #{waitlistPlace(waitlist.entries, playerId)}
-                      </span>
-                      <div className="space-y-0.5 text-sm">
-                        <p>You are on the waitlist.</p>
-                        <p className="text-xs text-muted-foreground">If a spot opens, the admin picks who moves in.</p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={onLeaveWaitlist}
-                      disabled={isJoiningWaitlist}
-                      className="min-h-11 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground disabled:opacity-50"
-                    >
-                      Leave waitlist
-                    </button>
-                  </>
-                ) : !waitlist.isLoading && !waitlist.error && mustJoinWaitlist(waitlist.registeredCount, waitlist.maxPlayers, waitlist.entries.length) ? (
-                  <>
-                    <p className="text-sm">
-                      {waitlist.isFull
-                        ? <>All <b className="font-semibold">{waitlist.maxPlayers} spots</b> are taken.{waitlist.entries.length > 0 && ` ${waitlistSentence(waitlist.entries.length)}`}</>
-                        : <>{waitlistSentence(waitlist.entries.length)} The admin picks who moves in to the open spot.</>}
-                    </p>
-                    <button
-                      onClick={onJoinWaitlist}
-                      disabled={isJoiningWaitlist}
-                      className="w-full py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold transition-opacity disabled:opacity-50"
-                    >
-                      {isJoiningWaitlist ? 'Joining…' : 'Join waitlist'}
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    {waitlist.error && (
-                      <p role="alert" className="text-xs text-destructive">Could not check the waitlist. Reload the page to try again.</p>
-                    )}
-                    <button
-                      onClick={onRegister}
-                      disabled={isRegistering || waitlist.isLoading}
-                      className="w-full py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold transition-opacity disabled:opacity-50"
-                    >
-                      {isRegistering ? 'Registering…' : 'Register for this session'}
-                    </button>
-                  </>
-                )}
-              </div>
-            )
-          })()}
-        </div>
-      )}
+                <button onClick={onRegister} disabled={isRegistering || waitlist.isLoading} className={primaryButton}>
+                  {isRegistering ? 'Registering…' : 'Register for this session'}
+                </button>
+              </>
+            )}
+          </div>
+        )
+      })()}
 
       {!isLoading && (playingMatch || (nextUpMatch && nextUpMatch.gameNumber <= 2)) && (
-        <TurnBanner playing={!!playingMatch} />
+        <TurnBanner playing={!!playingMatch} courtNumber={playingMatch?.courtNumber ?? null} />
       )}
 
       {/*
         Scheduled means the admin has locked matches; anything earlier has none
         to show. Showing the court strip in registration_closed rendered one
         empty "No match on this court" card per court for a schedule that did
-        not exist yet — NoScheduleYet (shared with the Schedule tab) replaces
-        both that and the "no games" text below with one explanation.
+        not exist yet — the Before-games list replaces both that and the
+        "no games" text below with one explanation.
       */}
       {!isLoading && resolvedId && SCHEDULED_STATUSES.has(sessionStatus ?? '') && (
-        <div className="max-w-sm sm:max-w-md md:max-w-lg mx-auto px-4 pt-4">
+        <div className="mx-auto max-w-sm px-4 pt-4 sm:max-w-md md:max-w-lg">
           <PlayerCourtTabs courts={courts} isLoading={courtsLoading} />
         </div>
       )}
 
-      <div className="max-w-sm sm:max-w-md md:max-w-lg mx-auto px-4 py-4">
-        {SCHEDULED_STATUSES.has(sessionStatus ?? '') && (
-          <SessionProgress
-            sessionPlayed={sessionMatchPlayed}
-            sessionTotal={sessionMatchTotal}
-            yourPlayed={matches.filter((m) => m.status === 'complete').length}
-            yourTotal={matches.length}
+      {beforeGames ? (
+        <div className="mx-auto max-w-sm pb-6 sm:max-w-md md:max-w-lg">
+          <BeforeGamesChecklist
+            steps={beforeGamesSteps({
+              registered: isRegistered,
+              paymentState,
+              registrationClosed: sessionStatus != null && sessionStatus !== 'setup' && sessionStatus !== 'registration_open',
+              startsLabel,
+            })}
+            paymentAction={paymentAction}
           />
-        )}
+        </div>
+      ) : (
+        <div className="mx-auto max-w-sm px-4 py-4 sm:max-w-md md:max-w-lg">
+          {SCHEDULED_STATUSES.has(sessionStatus ?? '') && (
+            <SessionProgress
+              sessionPlayed={sessionMatchPlayed}
+              sessionTotal={sessionMatchTotal}
+              yourPlayed={matches.filter((m) => m.status === 'complete').length}
+              yourTotal={matches.length}
+            />
+          )}
 
-        {isLoading
-          ? Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-[86px] rounded-xl bg-muted animate-pulse" />
-            ))
-          : loadFailed && matches.length === 0
-          ? (
-              <p role="alert" className="py-6 text-center text-sm text-muted-foreground">
-                Couldn&apos;t load your games. Retrying…
-              </p>
-            )
-          : matches.length === 0
-          ? (
-              <NoScheduleYet
-                paymentState={paymentState}
-                registered={isRegistered}
-                registrationClosed={sessionStatus != null && sessionStatus !== 'setup' && sessionStatus !== 'registration_open'}
-              />
-            )
-          : matches.map((m, i) => (
-              // Your live game is already a full card in the court strip above,
-              // so rendering it again here just duplicates a court.
-              m.status === 'playing' ? null : (
-                <PersonalGameCard
-                  key={m.id}
-                  match={m}
-                  you={playerDisplayName}
-                  yourAvatarUrl={playerAvatarUrl}
-                  isNextUp={i === firstQueuedIndex}
-                  promote={!playingMatch && i === firstQueuedIndex}
-                />
-              )
-            ))}
-      </div>
+          {isLoading ? (
+            <div className="space-y-2" aria-hidden="true">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="h-[86px] rounded-lg bg-muted animate-pulse" />
+              ))}
+            </div>
+          ) : loadFailed && matches.length === 0 ? (
+            <p role="alert" className="py-6 text-center text-body text-muted-foreground">
+              Couldn&apos;t load your games. Retrying…
+            </p>
+          ) : matches.length === 0 ? (
+            <p className="py-6 text-center text-body text-muted-foreground">You have no games in this session.</p>
+          ) : (
+            <>
+              {matches.some((m) => m.status !== 'playing') && (
+                <h2 className="pb-2 pt-4 text-small font-semibold text-muted-foreground">Your games</h2>
+              )}
+              {matches.map((m, i) => (
+                // Your live game is already a full card in the court strip above,
+                // so rendering it again here just duplicates a court.
+                m.status === 'playing' ? null : (
+                  <PersonalGameCard
+                    key={m.id}
+                    match={m}
+                    you={playerDisplayName}
+                    yourAvatarUrl={playerAvatarUrl}
+                    isNextUp={i === firstQueuedIndex}
+                    promote={!playingMatch && i === firstQueuedIndex}
+                  />
+                )
+              ))}
+            </>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -730,33 +701,33 @@ function LeaderboardTab({ sessionId, session }: { sessionId: string; session: { 
 
   if (isLoading) {
     return (
-      <div className="max-w-sm sm:max-w-md md:max-w-lg mx-auto px-4 pt-6 space-y-3">
+      <div className="mx-auto mt-4 max-w-sm divide-y divide-border border-y border-border sm:max-w-md md:max-w-lg" aria-hidden="true">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="h-14 bg-muted rounded-xl animate-pulse" />
+          <div key={i} className="flex items-center gap-3 px-5 py-3">
+            <div className="h-7 w-7 rounded-full bg-muted animate-pulse" />
+            <div className="h-4 flex-1 rounded bg-muted animate-pulse" />
+          </div>
         ))}
       </div>
     )
   }
 
   return (
-    <div className="max-w-sm sm:max-w-md md:max-w-lg mx-auto px-4 pt-6 pb-10 space-y-6">
+    <div className="mx-auto max-w-sm px-4 pb-10 sm:max-w-md md:max-w-lg">
       {entries.length === 0 ? (
         <NoResultsYet />
       ) : (
         <>
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-3 pb-1">
-              <p className="text-xs text-muted-foreground">Ranked by win rate this session</p>
-              {canShare && session && <ShareLeaderboardDialog session={session} entries={entries} />}
-            </div>
-            <RankedBoard
-              entries={entries}
-              tiedNoun="players"
-              keyOf={(entry) => entry.playerId}
-              renderRow={(entry, variant) => <PlayerRowBody entry={entry} variant={variant} />}
-            />
+          <div className="flex min-h-11 items-center justify-between gap-3 py-1.5">
+            <p className="text-small text-muted-foreground">Ranked by win rate this session</p>
+            {canShare && session && <ShareLeaderboardDialog session={session} entries={entries} />}
           </div>
-
+          <RankedBoard
+            entries={entries}
+            tiedNoun="players"
+            keyOf={(entry) => entry.playerId}
+            renderRow={(entry, variant) => <PlayerRowBody entry={entry} variant={variant} />}
+          />
         </>
       )}
     </div>
@@ -788,6 +759,7 @@ export function SessionPlayerDetailView() {
   const [exempt, setExempt] = useState<boolean | null>(null)
   const [sessionStatus, setSessionStatus] = useState<string | null>(null)
   const [sessionPrice, setSessionPrice] = useState<number | null>(null)
+  const [sessionCourtCount, setSessionCourtCount] = useState<number | null>(null)
   const [sessionNotes, setSessionNotes] = useState<string | null>(null)
   const [sessionInfo, setSessionInfo] = useState<{ name: string; date: string } | null>(null)
   const [registrationOpensAt, setRegistrationOpensAt] = useState<string | null>(null)
@@ -812,14 +784,15 @@ export function SessionPlayerDetailView() {
     if (!sessionId || !user) return
     // A session whose scheduled opening time has passed opens before we read its status (D1).
     openDueRegistrations().then(() => Promise.all([
-      supabase.from('sessions').select('status, price, session_notes, registration_opens_at, name, date').eq('id', sessionId).maybeSingle(),
+      supabase.from('sessions').select('status, price, court_count, session_notes, registration_opens_at, name, date').eq('id', sessionId).maybeSingle(),
       // Own paid/exempt status via my_registrations (not readable as columns since migration 101).
       supabase.rpc('my_registrations', { p_session_id: sessionId }),
     ])).then(([sessionRes, regRes]) => {
-      const s = sessionRes.data as { status: string; price: number | null; session_notes: string | null; registration_opens_at: string | null; name: string; date: string } | null
+      const s = sessionRes.data as { status: string; price: number | null; court_count: number | null; session_notes: string | null; registration_opens_at: string | null; name: string; date: string } | null
       const r = regRes.data?.[0] ?? null
       setSessionStatus(s?.status ?? null)
       setSessionPrice(s?.price ?? null)
+      setSessionCourtCount(s?.court_count ?? null)
       setSessionNotes(s?.session_notes ?? null)
       setSessionInfo(s ? { name: s.name, date: s.date } : null)
       setRegistrationOpensAt(s?.registration_opens_at ?? null)
@@ -912,7 +885,7 @@ export function SessionPlayerDetailView() {
               aria-selected={tab === t}
               aria-controls={`tabpanel-${t}`}
               onClick={() => setTab(t)}
-              className={`relative min-h-11 py-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`relative min-h-11 py-3 text-body font-[550] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 tab === t
                   ? 'text-foreground shadow-[inset_0_-2px_0_var(--primary-ink)]'
                   : 'text-muted-foreground hover:text-foreground'
@@ -930,7 +903,7 @@ export function SessionPlayerDetailView() {
           {slugLoading ? (
             <div className="max-w-sm sm:max-w-md md:max-w-lg mx-auto px-4 pt-6 space-y-3">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-14 bg-muted rounded-xl animate-pulse" />
+                <div key={i} className="h-14 rounded-lg bg-muted animate-pulse" />
               ))}
             </div>
           ) : nameSlug && sessionId ? (
@@ -944,6 +917,7 @@ export function SessionPlayerDetailView() {
               paid={paid}
               exempt={exempt}
               sessionPrice={sessionPrice}
+              sessionCourtCount={sessionCourtCount}
               sessionNotes={sessionNotes}
               registrationOpensAt={registrationOpensAt}
               onRegister={handleRegister}
@@ -954,12 +928,12 @@ export function SessionPlayerDetailView() {
             />
           ) : slugError ? (
             <div className="h-48 flex flex-col items-center justify-center gap-1 px-6 text-center">
-              <p className="text-sm font-medium">Couldn&apos;t load your player profile.</p>
-              <p className="text-xs text-muted-foreground">{slugError} — refresh the page to try again.</p>
+              <p className="text-body font-medium">Couldn&apos;t load your player profile.</p>
+              <p className="text-small text-muted-foreground">{slugError} — refresh the page to try again.</p>
             </div>
           ) : (
             <div className="h-48 flex items-center justify-center">
-              <p className="text-muted-foreground text-sm">No schedule found for your account.</p>
+              <p className="text-body text-muted-foreground">No schedule found for your account.</p>
             </div>
           )}
         </div>

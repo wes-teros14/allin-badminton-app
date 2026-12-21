@@ -50,14 +50,14 @@ export function OfflineBackupButton({ sessionId, canIncludeLevels }: { sessionId
     <div className="space-y-1.5">
       <Button
         variant="outline"
-        className="w-full border-primary-ink/60 text-primary-ink"
+        className="h-11 w-full gap-2 border-border text-body font-medium text-primary-ink transition-transform duration-150 ease-out-quint active:scale-[0.97] motion-reduce:transform-none"
         disabled={busy}
         onClick={() => (canIncludeLevels ? setOpen(true) : void download(false))}
       >
         <Download className="h-4 w-4" aria-hidden="true" />
         {busy && !open ? 'Saving backup…' : 'Download offline backup'}
       </Button>
-      <p className="text-center text-xs text-muted-foreground">
+      <p className="text-center text-cap text-muted-foreground">
         A read-only copy of the schedule for your phone, in case the internet or server goes down.
       </p>
 
@@ -65,10 +65,10 @@ export function OfflineBackupButton({ sessionId, canIncludeLevels }: { sessionId
         <DialogPrimitive.Root open={open} onOpenChange={(o) => { if (!busy) setOpen(o) }}>
           <DialogPrimitive.Portal>
             <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/45 duration-150 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
-            <DialogPrimitive.Popup className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-md rounded-t-2xl border-t border-border bg-card px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2.5 outline-none duration-200 data-open:animate-in data-open:slide-in-from-bottom-6 data-closed:animate-out data-closed:slide-out-to-bottom-6 motion-reduce:animate-none">
+            <DialogPrimitive.Popup className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-md rounded-t-box border-t border-border bg-card px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2.5 outline-none duration-200 data-open:animate-in data-open:slide-in-from-bottom-6 data-closed:animate-out data-closed:slide-out-to-bottom-6 motion-reduce:animate-none">
               <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-border" aria-hidden="true" />
-              <DialogPrimitive.Title className="text-base font-semibold">Download offline backup</DialogPrimitive.Title>
-              <DialogPrimitive.Description className="mb-3 mt-1 text-sm text-muted-foreground">
+              <DialogPrimitive.Title className="text-lead font-[650]">Download offline backup</DialogPrimitive.Title>
+              <DialogPrimitive.Description className="mb-3 mt-1 text-small text-muted-foreground">
                 Read-only copy of the schedule as it is now. Download a fresh one if things change.
               </DialogPrimitive.Description>
               <div className="grid gap-2">
@@ -76,24 +76,24 @@ export function OfflineBackupButton({ sessionId, canIncludeLevels }: { sessionId
                   type="button"
                   disabled={busy}
                   onClick={() => void download(false)}
-                  className="grid gap-0.5 rounded-xl border border-border bg-background p-3 text-left transition-colors hover:border-primary-ink disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="grid min-h-11 gap-0.5 rounded-lg border border-border bg-background px-3.5 py-3 text-left transition-[transform,border-color] duration-150 ease-out-quint hover:border-primary-ink active:scale-[0.97] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none"
                 >
-                  <span className="text-sm font-semibold">Moderator copy</span>
-                  <span className="text-xs text-muted-foreground">No levels. Safe to send to a moderator.</span>
+                  <span className="text-body font-semibold">Moderator copy</span>
+                  <span className="text-small text-muted-foreground">No levels. Safe to send to a moderator.</span>
                 </button>
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => void download(true)}
-                  className="grid gap-0.5 rounded-xl border border-border bg-background p-3 text-left transition-colors hover:border-primary-ink disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="grid min-h-11 gap-0.5 rounded-lg border border-border bg-background px-3.5 py-3 text-left transition-[transform,border-color] duration-150 ease-out-quint hover:border-primary-ink active:scale-[0.97] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none"
                 >
-                  <span className="text-sm font-semibold">Admin copy</span>
-                  <span className="text-xs text-muted-foreground">
-                    Adds levels beside every name. <span className="font-semibold text-amber-600 dark:text-amber-400">For your phone only.</span>
+                  <span className="text-body font-semibold">Admin copy</span>
+                  <span className="text-small text-muted-foreground">
+                    Adds levels beside every name. <span className="font-semibold text-gold-ink">For your phone only.</span>
                   </span>
                 </button>
                 <DialogPrimitive.Close
-                  render={<Button variant="outline" className="w-full" disabled={busy} />}
+                  render={<Button variant="secondary" className="h-11 w-full text-body" disabled={busy} />}
                 >
                   {busy ? 'Saving…' : 'Cancel'}
                 </DialogPrimitive.Close>

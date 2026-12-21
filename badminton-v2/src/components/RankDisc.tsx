@@ -10,8 +10,8 @@
 const FILL = ['bg-gold', 'bg-[#B8B2C0]', 'bg-[#C98A55]'] as const
 
 const SIZE = {
-  sm: 'h-6 w-6 text-xs',
-  md: 'h-[34px] w-[34px] text-[15px]',
+  sm: 'h-6 w-6 text-cap',
+  md: 'h-[34px] w-[34px] text-body',
   lg: 'h-[52px] w-[52px] text-2xl',
 } as const
 
@@ -19,7 +19,7 @@ export function RankDisc({ rank, size = 'sm', className = '' }: { rank: number; 
   const medal = rank >= 1 && rank <= 3
   return (
     <span
-      className={`grid shrink-0 place-items-center rounded-full font-extrabold tabular-nums ${SIZE[size]} ${
+      className={`grid shrink-0 place-items-center rounded-full font-[650] tabular-nums ${SIZE[size]} ${
         medal ? `${FILL[rank - 1]} text-[#1B1220]` : 'bg-secondary text-foreground'
       } ${className}`}
       aria-label={`Rank ${rank}`}

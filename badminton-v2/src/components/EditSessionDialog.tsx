@@ -20,9 +20,24 @@ import {
  *   (get_session_finance), so it re-prices money already collected.
  * - Date warns on a finished session: it reorders history, and with it
  *   attendance streaks.
+ *
+ * Pass `open` and `onOpenChange` to open it from somewhere else (the ⋯ menu on admin pages); the dialog then
+ * shows no Edit button of its own.
  */
-export function EditSessionDialog({ session, onSaved }: { session: Session; onSaved: () => void }) {
-  const [open, setOpen] = useState(false)
+export function EditSessionDialog({
+  session,
+  onSaved,
+  open: controlledOpen,
+  onOpenChange,
+}: {
+  session: Session
+  onSaved: () => void
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+}) {
+  const controlled = controlledOpen !== undefined
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
+  const open = controlled ? controlledOpen : uncontrolledOpen
   const [name, setName] = useState('')
   const [date, setDate] = useState('')
   const [time, setTime] = useState('')
@@ -38,10 +53,17 @@ export function EditSessionDialog({ session, onSaved }: { session: Session; onSa
   const courtsLocked = session.status === 'in_progress' || session.status === 'complete'
   const originalPrice = session.price != null ? String(session.price) : ''
 
-  // Reset the draft from the saved row on open (not on every refetch, which
-  // would wipe what is being typed), so a cancelled edit never leaks into the next.
-  function handleOpenChange(next: boolean) {
-    if (next) {
+  function setOpen(next: boolean) {
+    if (controlled) onOpenChange?.(next)
+    else setUncontrolledOpen(next)
+  }
+
+  // Reset the draft from the saved row each time the dialog opens (not on every refetch, which would wipe
+  // what is being typed), so a cancelled edit never leaks into the next.
+  const [wasOpen, setWasOpen] = useState(false)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) {
       setName(session.name)
       setDate(session.date)
       setTime(session.time ?? '')
@@ -52,7 +74,6 @@ export function EditSessionDialog({ session, onSaved }: { session: Session; onSa
       setNotes(session.session_notes ?? '')
       setPaidCount(null)
     }
-    setOpen(next)
   }
 
   useEffect(() => {
@@ -102,14 +123,16 @@ export function EditSessionDialog({ session, onSaved }: { session: Session; onSa
   const dateChanged = date !== session.date
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger render={<Button variant="outline" size="sm" className="shrink-0" />}>
-        <Pencil aria-hidden="true" />
-        Edit
-      </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
+    <Dialog open={open} onOpenChange={setOpen}>
+      {!controlled && (
+        <DialogTrigger render={<Button variant="outline" className="h-11 shrink-0 px-3.5 text-body" />}>
+          <Pencil aria-hidden="true" />
+          Edit
+        </DialogTrigger>
+      )}
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-box sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Edit session</DialogTitle>
+          <DialogTitle className="text-lead font-[650]">Edit session</DialogTitle>
           <DialogDescription>Changes show to players straight away.</DialogDescription>
         </DialogHeader>
 
@@ -129,7 +152,7 @@ export function EditSessionDialog({ session, onSaved }: { session: Session; onSa
             </div>
           </div>
           {dateChanged && session.status === 'complete' && (
-            <p role="status" className="rounded-md bg-amber-500/10 px-2 py-1.5 text-xs text-amber-700 dark:text-amber-300">
+            <p role="status" className="rounded-md bg-muted px-3 py-2 text-small text-gold-ink">
               This session is finished. Moving its date reorders it in history and can change attendance streaks.
             </p>
           )}
@@ -144,7 +167,7 @@ export function EditSessionDialog({ session, onSaved }: { session: Session; onSa
             </div>
           </div>
           {priceChanged && paidCount != null && paidCount > 0 && (
-            <p role="status" className="rounded-md bg-amber-500/10 px-2 py-1.5 text-xs text-amber-700 dark:text-amber-300">
+            <p role="status" className="rounded-md bg-muted px-3 py-2 text-small text-gold-ink">
               {paidCount} {paidCount === 1 ? 'player has' : 'players have'} already paid{originalPrice ? ` ₱${originalPrice}` : ''}.
               Finance will count each of them at ₱{price || '0'} instead.
             </p>
@@ -166,7 +189,7 @@ export function EditSessionDialog({ session, onSaved }: { session: Session; onSa
               onChange={(e) => setCourtCount(e.target.value)}
             />
             {courtsLocked && (
-              <p id={`${ids}-courts-why`} className="text-xs text-muted-foreground">Locked: games are already on courts.</p>
+              <p id={`${ids}-courts-why`} className="text-cap text-muted-foreground">Locked: games are already on courts.</p>
             )}
           </div>
           <div className="space-y-1">
@@ -179,13 +202,13 @@ export function EditSessionDialog({ session, onSaved }: { session: Session; onSa
               rows={3}
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y"
             />
-            <p className="text-xs text-muted-foreground">Separate rules with | to show them as chips to players.</p>
+            <p className="text-cap text-muted-foreground">Separate rules with | to show them as chips to players.</p>
           </div>
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
-          <Button onClick={handleSave} disabled={saving}>{saving ? 'Saving...' : 'Save'}</Button>
+          <Button variant="outline" className="h-11 px-4 text-body" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
+          <Button className="h-11 px-4 text-body" onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

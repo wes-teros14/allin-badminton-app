@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+import { Check } from 'lucide-react'
 import { Avatar } from '@/components/Avatar'
 import type { MatchOutcome } from '@/lib/matchResults'
 import type { PaymentState } from '@/lib/paymentState'
@@ -5,8 +7,8 @@ import type { PaymentState } from '@/lib/paymentState'
 /**
  * The All Games board.
  *
- * Sorted by state, not by number: whatever is on court renders as a full
- * 2-versus-2 band, the next few as medium rows, the rest as one-liners, and
+ * Sorted by state, not by number: whatever is on court renders as a scoreboard
+ * card, the next few as two-line rows with a hint, the rest as plain rows, and
  * everything played folds behind a disclosure with the winner recorded.
  * Twenty identical cards told you nothing about which one mattered.
  *
@@ -16,6 +18,8 @@ import type { PaymentState } from '@/lib/paymentState'
  */
 
 export interface BoardPlayer {
+  /** Profile id. Optional: only surfaces that mark the viewer's own pair need it. */
+  id?: string
   name: string
   avatarUrl: string | null
 }
@@ -26,7 +30,6 @@ export interface BoardMatch {
   status: 'queued' | 'playing' | 'complete'
   courtNumber: number | null
   startedAt: string | null
-  /** 1, 2, or null when the match has no recorded result. */
   /** Null until the match is played. `draw` means one game each. */
   outcome: MatchOutcome | null
   team1: BoardPlayer[]
@@ -48,100 +51,148 @@ function pairNames(pair: BoardPlayer[]) {
   return pair.map((p) => p.name).join(' & ')
 }
 
-/** Court 1 borrows the brand purple; court 2 needs its own hue to be tellable apart at 20px. */
-function courtChipClass(courtNumber: number) {
-  return courtNumber === 1
-    ? 'bg-primary-subtle text-primary dark:text-[#DCC2EE]'
-    : 'bg-court2/15 text-court2'
-}
-
+/** Section head: sentence case, 13 px, muted. The count sits on the right. */
 function ZoneHeading({ label, count }: { label: string; count?: number }) {
   return (
-    <div className="flex items-center gap-2 mb-2.5">
-      <h2 className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{label}</h2>
+    <div className="mb-2 flex items-baseline gap-2">
+      <h2 className="text-small font-semibold text-muted-foreground">{label}</h2>
       {count != null && (
-        <span className="ml-auto text-[10px] font-semibold text-muted-foreground tabular-nums">{count}</span>
+        <span className="ml-auto text-small font-semibold tabular-nums text-muted-foreground">{count}</span>
       )}
     </div>
   )
 }
 
-/** Four faces in a row, two a side, with the divider between them. */
-function MiniBand({ match, size }: { match: Pick<BoardMatch, 'team1' | 'team2'>; size: number }) {
+/** Two faces that overlap, as one pair. The ring cuts the second face from the first. */
+function PairFaces({ pair, size = 26 }: { pair: BoardPlayer[]; size?: number }) {
   return (
-    <div className="flex items-center gap-1">
-      {match.team1.map((p, i) => (
-        <Avatar key={`t1-${i}`} url={p.avatarUrl} name={p.name} size={size} />
+    <span className="inline-flex shrink-0">
+      {pair.map((p, i) => (
+        <Avatar
+          key={i}
+          url={p.avatarUrl}
+          name={p.name}
+          size={size}
+          className={`ring-2 ring-card ${i > 0 ? '-ml-2' : ''}`}
+        />
       ))}
-      <span className="px-1 text-[8.5px] font-bold uppercase tracking-[0.1em] text-muted-foreground shrink-0">vs</span>
-      {match.team2.map((p, i) => (
-        <Avatar key={`t2-${i}`} url={p.avatarUrl} name={p.name} size={size} />
-      ))}
-    </div>
+    </span>
   )
 }
 
 /**
- * "Game N" is what a player scans a card for, so it outranks everything else on
- * one — full contrast and the largest text there. Shared by the live court card
- * and the personal card: the two were identical copies, and enlarging only the
- * first left "Your next game" behind at 11 px muted grey.
+ * "Game N" in the scoreboard's top line. Shared by the live court card and the
+ * personal card, so both name the game the same way.
  */
 function GameNumber({ gameNumber }: { gameNumber: number }) {
-  return (
-    <p className="mb-2.5 text-center font-mono text-[20px] font-bold leading-none tracking-[0.01em] tabular-nums text-foreground">
-      Game {gameNumber}
-    </p>
-  )
+  return <span className="tabular-nums text-muted-foreground">Game {gameNumber}</span>
 }
 
-/** The hero. Two left, two right, a net down the middle — the shape of the game. */
-export function MatchupBand({ match, elapsed }: { match: BoardMatch; elapsed: string | null }) {
-  const court = match.courtNumber ?? 1
+/**
+ * The scoreboard card: one container, a top line (court · game · time · status),
+ * then one row per pair. Pairs are stacked, not side by side, so names get the
+ * full width at 375 px. The 3 px mark tells the courts apart: court 1 purple,
+ * court 2 teal.
+ */
+function Scoreboard({
+  mark,
+  top,
+  pairs,
+}: {
+  mark: 'court1' | 'court2' | 'none'
+  top: ReactNode
+  pairs: Array<{ players: BoardPlayer[]; mine: boolean }>
+}) {
   return (
-    <div
-      className="rounded-2xl border bg-card p-3 mb-2.5"
-      style={{ borderColor: `color-mix(in srgb, var(--${court === 1 ? 'primary' : 'court2'}) 55%, transparent)` }}
-    >
-      <div className="flex items-center gap-2 mb-3">
-        {match.courtNumber != null && (
-          <span className={`shrink-0 rounded-md px-2 py-1.5 text-[10px] font-bold uppercase tracking-[0.1em] ${courtChipClass(court)}`}>
-            Court {match.courtNumber}
-          </span>
+    <div className="mb-2.5 overflow-hidden rounded-box border border-border bg-card">
+      <div className="flex items-stretch gap-2.5 px-3.5 pb-[9px] pt-[11px] text-small">
+        {mark !== 'none' && (
+          <span
+            aria-hidden="true"
+            className={`w-[3px] shrink-0 rounded-full ${mark === 'court2' ? 'bg-court2' : 'bg-primary-ink'}`}
+          />
         )}
-        {elapsed && <span className="font-mono text-xs font-semibold text-gold-ink">{elapsed}</span>}
-        <span className="ml-auto flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-destructive">
-          <span className="h-1.5 w-1.5 rounded-full bg-destructive animate-pulse" />
-          Live
-        </span>
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">{top}</div>
       </div>
-
-      <GameNumber gameNumber={match.gameNumber} />
-
-      <div className="grid items-start gap-1" style={{ gridTemplateColumns: '1fr 26px 1fr' }}>
-        <BandSide players={match.team1} />
-        <div className="flex flex-col items-center justify-center pt-3.5">
-          <span className="font-mono text-[9px] font-bold tracking-[0.1em] text-muted-foreground">vs</span>
-          <span className="my-1.5 block h-5 w-px bg-border" />
+      {pairs.map(({ players, mine }, i) => (
+        <div
+          key={i}
+          className={`flex items-center gap-2.5 border-t border-border px-3.5 py-[9px] text-body font-[550] ${
+            mine ? 'text-primary-ink' : 'text-foreground'
+          }`}
+        >
+          <PairFaces pair={players} />
+          {/* Names wrap rather than truncate — nicknames run long. */}
+          <span className="min-w-0 break-words">{pairNames(players)}</span>
+          {mine && <span className="ml-auto shrink-0 text-cap font-medium text-muted-foreground">You</span>}
         </div>
-        <BandSide players={match.team2} />
-      </div>
+      ))}
     </div>
   )
 }
 
-function BandSide({ players }: { players: BoardPlayer[] }) {
+/** Court label, game, timer and "Live" for a game that is on court. */
+function LiveTop({ courtNumber, gameNumber, elapsed }: { courtNumber: number | null; gameNumber: number; elapsed: string | null }) {
   return (
-    <div className="flex justify-evenly gap-1.5">
-      {players.map((p, i) => (
-        <div key={i} className="w-16 text-center">
-          <div className="mx-auto mb-1.5 w-fit">
-            <Avatar url={p.avatarUrl} name={p.name} size={48} />
-          </div>
-          {/* Names wrap rather than truncate — nicknames run long. */}
-          <p className="text-[11.5px] font-semibold leading-tight tracking-[-0.01em] break-words">{p.name}</p>
-        </div>
-      ))}
+    <>
+      {courtNumber != null && <span className="font-[650] text-foreground">Court {courtNumber}</span>}
+      <GameNumber gameNumber={gameNumber} />
+      <span className="ml-auto flex items-baseline gap-2.5">
+        {elapsed && <span className="font-[550] tabular-nums text-muted-foreground">{elapsed}</span>}
+        <span className="font-[650] text-live">Live</span>
+      </span>
+    </>
+  )
+}
+
+function courtMark(courtNumber: number | null): 'court1' | 'court2' {
+  return (courtNumber ?? 1) === 2 ? 'court2' : 'court1'
+}
+
+/** True when the signed-in player is one of this pair. */
+function hasViewer(pair: BoardPlayer[], viewerId: string | null | undefined) {
+  return viewerId != null && pair.some((p) => p.id === viewerId)
+}
+
+/** The live game as a scoreboard card. `viewerId` tints the viewer's own pair. */
+export function MatchupBand({
+  match,
+  elapsed,
+  viewerId,
+}: {
+  match: BoardMatch
+  elapsed: string | null
+  viewerId?: string | null
+}) {
+  return (
+    <Scoreboard
+      mark={courtMark(match.courtNumber)}
+      top={<LiveTop courtNumber={match.courtNumber} gameNumber={match.gameNumber} elapsed={elapsed} />}
+      pairs={[
+        { players: match.team1, mine: hasViewer(match.team1, viewerId) },
+        { players: match.team2, mine: hasViewer(match.team2, viewerId) },
+      ]}
+    />
+  )
+}
+
+/** A ruled game row: number on the left, two lines of text, optional item on the right. */
+function GameRow({
+  gameNumber,
+  children,
+  trailing,
+  className = '',
+}: {
+  gameNumber: number
+  children: ReactNode
+  trailing?: ReactNode
+  className?: string
+}) {
+  return (
+    <div className={`flex items-center gap-3 border-b border-border py-[11px] text-sm ${className}`}>
+      <span className="w-[26px] shrink-0 font-[550] tabular-nums text-muted-foreground">{gameNumber}</span>
+      <div className="min-w-0 flex-1 leading-[1.35]">{children}</div>
+      {trailing}
     </div>
   )
 }
@@ -169,39 +220,35 @@ export function PaymentBanner({
   scheduleDrawn: boolean
 }) {
   const amount = price != null ? `₱${price}` : null
+  const buttonMotion = 'transition-[transform,background-color] duration-150 ease-out-quint active:scale-[0.97] motion-reduce:transform-none'
 
   if (paymentState === 'paid') {
     return (
-      <span className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-success/15 px-2 py-1.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-success">
-        ✓ Paid{amount ? ` ${amount}` : ''}
-      </span>
+      <p className="mt-3 flex items-center gap-1.5 text-small font-semibold text-success-ink">
+        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+        Paid{amount ? <span className="tabular-nums">{` ${amount}`}</span> : ''}
+      </p>
     )
   }
 
   if (paymentState === 'exempt') {
     // On the Settings "don't pay" list: one quiet line, nothing to act on.
-    return (
-      <span className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-1.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
-        No fee for you
-      </span>
-    )
+    return <p className="mt-3 text-small text-muted-foreground">No fee for you</p>
   }
 
   if (paymentState === 'submitted') {
     return (
-      <div className="mt-3 rounded-2xl border border-gold/50 bg-gold/10 p-3">
-        <div className="flex items-center gap-2">
-          <span className="shrink-0 rounded-md bg-gold/20 px-2 py-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-gold-ink">
-            Awaiting confirmation
-          </span>
-          {amount && <span className="ml-auto text-[17px] font-bold tracking-[-0.02em] tabular-nums">{amount}</span>}
+      <div className="mt-3 rounded-box border border-border bg-card p-3.5">
+        <div className="flex items-baseline gap-2">
+          <span className="text-small font-semibold text-gold-ink">Awaiting confirmation</span>
+          {amount && <span className="ml-auto text-lead font-semibold tabular-nums">{amount}</span>}
         </div>
-        <p className="mt-2 text-[12.5px] leading-snug text-muted-foreground">
+        <p className="mt-1.5 text-small leading-snug text-muted-foreground">
           Receipt received — nothing more to do until it&apos;s confirmed.
         </p>
         <a
           href={`/sessions/${sessionId}`}
-          className="mt-2.5 flex min-h-11 w-full items-center justify-center rounded-[10px] border border-border text-[13.5px] font-semibold text-foreground transition-colors hover:bg-muted"
+          className={`mt-3 flex min-h-11 w-full items-center justify-center rounded-lg border border-border text-sm font-semibold text-foreground hover:bg-muted ${buttonMotion}`}
         >
           View my receipt
         </a>
@@ -210,16 +257,12 @@ export function PaymentBanner({
   }
 
   return (
-    <div className="mt-3 rounded-2xl border border-destructive/45 bg-destructive/[0.09] p-3">
-      <div className="flex items-center gap-2">
-        <span className="shrink-0 rounded-md bg-destructive/20 px-2 py-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-destructive">
-          Unpaid
-        </span>
-        {amount && (
-          <span className="ml-auto text-[17px] font-bold tracking-[-0.02em] tabular-nums text-destructive">{amount}</span>
-        )}
+    <div className="mt-3 rounded-box border border-destructive/40 bg-card p-3.5">
+      <div className="flex items-baseline gap-2">
+        <span className="text-small font-semibold text-destructive">Unpaid</span>
+        {amount && <span className="ml-auto text-lead font-semibold tabular-nums text-destructive">{amount}</span>}
       </div>
-      <p className="mt-2 text-[12.5px] leading-snug text-muted-foreground">
+      <p className="mt-1.5 text-small leading-snug text-muted-foreground">
         {scheduleDrawn && yourGameCount != null && yourGameCount > 0
           ? `Your games are created and you're in ${yourGameCount} of them. `
           : ''}
@@ -227,7 +270,7 @@ export function PaymentBanner({
       </p>
       <a
         href={`/sessions/${sessionId}`}
-        className="mt-2.5 flex min-h-11 w-full items-center justify-center rounded-[10px] bg-primary text-[13.5px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+        className={`mt-3 flex min-h-11 w-full items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 ${buttonMotion}`}
       >
         Pay &amp; upload receipt
       </a>
@@ -246,6 +289,26 @@ const STATUS_LABEL: Record<string, string> = {
   schedule_locked: 'Schedule locked',
   in_progress: 'In progress',
   complete: 'Complete',
+}
+
+/** Session progress bar plus its caption. Shared by the board header and the personal list. */
+function ProgressBar({ played, total, right }: { played: number; total: number; right: ReactNode }) {
+  return (
+    <>
+      <div className="h-1 overflow-hidden rounded-full bg-muted">
+        <div
+          className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out-quint motion-reduce:transition-none"
+          style={{ width: `${Math.round((played / total) * 100)}%` }}
+        />
+      </div>
+      <div className="mt-2 flex justify-between gap-3 text-small tabular-nums text-muted-foreground">
+        <span>
+          <span className="font-semibold text-foreground">{played}</span> of {total} played
+        </span>
+        {right}
+      </div>
+    </>
+  )
 }
 
 export function BoardHeader({
@@ -270,26 +333,47 @@ export function BoardHeader({
     : null
   const statusLabel = sessionStatus ? STATUS_LABEL[sessionStatus] ?? sessionStatus : null
   const showMeter = total > 0
+  const parts: ReactNode[] = []
+  if (formattedDate) parts.push(<span key="d">{formattedDate}</span>)
+  if (statusLabel) {
+    parts.push(
+      <span key="s" className={sessionStatus === 'in_progress' ? 'font-semibold text-live' : undefined}>
+        {statusLabel}
+      </span>,
+    )
+  }
+  if (venue) parts.push(<span key="v">{venue}</span>)
 
   return (
     <>
       {/* The title row stays clear of the top-right corner: LiveIndicator is
           absolutely positioned there and its offline state is a full button. */}
-      <h1 className="text-[17px] font-semibold tracking-[-0.01em] pr-24">{sessionName || 'All Games'}</h1>
-      {(formattedDate || statusLabel || venue) && (
-        <p className="mt-1 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-          {[formattedDate, statusLabel, venue].filter(Boolean).join(' · ')}
+      <h1 className="pr-24 text-display font-[650] leading-tight tracking-[-0.025em]">{sessionName || 'All Games'}</h1>
+      {parts.length > 0 && (
+        <p className="mt-1 text-small text-muted-foreground">
+          {parts.map((part, i) => (
+            <span key={i}>
+              {i > 0 && ' · '}
+              {part}
+            </span>
+          ))}
         </p>
       )}
       {showMeter && (
-        <div className="mt-2.5">
-          <div className="h-1 overflow-hidden rounded-full bg-muted">
-            <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${Math.round((played / total) * 100)}%` }} />
-          </div>
-          <div className="mt-1.5 flex justify-between font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-            <span>{played} of {total} played</span>
-            <span>{liveCount > 0 ? `${liveCount} on court` : played === total ? 'finished' : 'not started'}</span>
-          </div>
+        <div className="mt-3.5">
+          <ProgressBar
+            played={played}
+            total={total}
+            right={
+              <span>
+                {liveCount > 0 ? (
+                  <>
+                    <span className="font-semibold text-foreground">{liveCount}</span> on court
+                  </>
+                ) : played === total ? 'finished' : 'not started'}
+              </span>
+            }
+          />
         </div>
       )}
     </>
@@ -328,20 +412,25 @@ export function NoScheduleYet({
 
   return (
     <div className="mt-6">
-      <h2 className="text-[17px] font-bold tracking-[-0.01em]">Matches aren&apos;t created yet</h2>
+      <h2 className="text-lead font-[650] tracking-[-0.01em]">Matches aren&apos;t created yet</h2>
       <p className="mt-1 max-w-[40ch] text-sm leading-relaxed text-muted-foreground">
         The schedule is generated once registration closes. Every game will show up here.
       </p>
-      <div className="mt-3 border-t border-border pt-2">
-        {steps.map((s) => (
-          <div key={s.label} className={`flex items-start gap-2.5 py-1.5 text-sm ${s.done ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
-            <span className={`mt-px grid h-4 w-4 shrink-0 place-items-center rounded-full font-mono text-[9px] font-bold ${s.done ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
-              {s.done ? '✓' : steps.indexOf(s) + 1}
+      <ol className="mt-3 border-t border-border">
+        {steps.map((s, i) => (
+          <li
+            key={s.label}
+            className={`flex items-center gap-3 border-b border-border py-2.5 text-sm ${s.done ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}
+          >
+            <span
+              className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-cap font-semibold tabular-nums ${s.done ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}
+            >
+              {s.done ? <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" /> : i + 1}
             </span>
             <span>{s.label}</span>
-          </div>
+          </li>
         ))}
-      </div>
+      </ol>
     </div>
   )
 }
@@ -357,7 +446,7 @@ export function NoScheduleYet({
 export function NoResultsYet() {
   return (
     <div className="mt-6">
-      <h2 className="text-[17px] font-bold tracking-[-0.01em]">No results yet</h2>
+      <h2 className="text-lead font-[650] tracking-[-0.01em]">No results yet</h2>
       <p className="mt-1 max-w-[40ch] text-sm leading-relaxed text-muted-foreground">
         Scores show up here as soon as the first game finishes.
       </p>
@@ -410,7 +499,7 @@ export function MatchBoard({
   return (
     <>
       {live.length > 0 && (
-        <section className="mt-5">
+        <section className="mt-6">
           <ZoneHeading label="On court now" />
           {live.map((m) => (
             <MatchupBand key={m.id} match={m} elapsed={elapsedByMatchId[m.id] ?? null} />
@@ -419,81 +508,71 @@ export function MatchBoard({
       )}
 
       {upNext.length > 0 && (
-        <section className="mt-5">
+        <section className="mt-6">
           <ZoneHeading
             label={grouped ? (sessionStarted ? 'Up next' : 'Starts with') : 'Upcoming'}
             count={upNext.length}
           />
-          {upNext.map((m, i) => (
-            <div key={m.id} className="mb-1.5 flex items-center gap-2.5 rounded-xl border border-border bg-card p-2.5">
-              <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[9px] bg-muted font-mono text-xs font-bold text-muted-foreground">
-                {m.gameNumber}
-              </span>
-              <div className="min-w-0 flex-1">
-                <MiniBand match={m} size={26} />
-                <p className="mt-1.5 truncate text-xs font-semibold">
-                  {pairNames(m.team1)} vs {pairNames(m.team2)}
-                </p>
+          <div className="border-t border-border">
+            {upNext.map((m, i) => (
+              <GameRow key={m.id} gameNumber={m.gameNumber}>
+                <div className="truncate">
+                  {pairNames(m.team1)} <span className="text-muted-foreground">vs</span> {pairNames(m.team2)}
+                </div>
                 {grouped && (
-                  <p className="mt-1.5 font-mono text-[9.5px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
+                  <div className="truncate text-small text-muted-foreground">
                     {sessionStarted
                       ? i === 0 ? 'First open court' : `${i + 1} games away`
                       : 'First on court'}
-                  </p>
+                  </div>
                 )}
-              </div>
-            </div>
-          ))}
+              </GameRow>
+            ))}
+          </div>
         </section>
       )}
 
       {later.length > 0 && (
-        <section className="mt-5">
+        <section className="mt-6">
           <ZoneHeading label="Later" count={later.length} />
-          {later.map((m) => (
-            <div key={m.id} className="flex items-center gap-2.5 border-b border-border py-2 last:border-b-0">
-              <span className="w-[22px] shrink-0 text-right font-mono text-[11px] font-bold text-muted-foreground">
-                {m.gameNumber}
-              </span>
-              <MiniBand match={m} size={18} />
-              <span className="min-w-0 truncate text-xs text-muted-foreground">
-                {pairNames(m.team1)} vs {pairNames(m.team2)}
-              </span>
-            </div>
-          ))}
+          <div className="border-t border-border">
+            {later.map((m) => (
+              <GameRow key={m.id} gameNumber={m.gameNumber}>
+                <div className="truncate">{pairNames(m.team1)}</div>
+                <div className="truncate text-muted-foreground">vs {pairNames(m.team2)}</div>
+              </GameRow>
+            ))}
+          </div>
         </section>
       )}
 
       {played.length > 0 && (
-        <details className="mt-5 border-t border-border pt-3.5" open={allDone}>
-          <summary className="flex cursor-pointer list-none items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground [&::-webkit-details-marker]:hidden">
+        <details className="group mt-6" open={allDone}>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-small font-semibold text-muted-foreground [&::-webkit-details-marker]:hidden">
             {allDone ? 'All results' : 'Played'}
             <span className="ml-auto tabular-nums">{played.length}</span>
           </summary>
-          <div className="mt-2.5">
+          <div className="border-t border-border">
             {[...played].reverse().map((m) => {
-              // A draw has no winner to promote, so neither pair is gilded and
-              // neither is greyed out — they are drawn as equals, in queue order.
+              // A draw has no winner to promote, so neither pair is set in bold
+              // and neither is greyed out — they are drawn as equals, in queue order.
               const isDraw = m.outcome === 'draw'
               const leading = m.outcome === 'team2' ? m.team2 : m.team1
               const trailing = m.outcome === 'team2' ? m.team1 : m.team2
               const verb = m.outcome == null ? 'vs' : isDraw ? 'tied with' : 'beat'
+              const hasWinner = m.outcome != null && !isDraw
               return (
-                <div key={m.id} className="flex items-center gap-2.5 border-b border-border py-2.5 last:border-b-0">
-                  <span className="w-[22px] shrink-0 text-right font-mono text-[11px] font-bold text-muted-foreground">
-                    {m.gameNumber}
-                  </span>
-                  {leading.map((p, i) => (
-                    <Avatar key={i} url={p.avatarUrl} name={p.name} size={18} />
-                  ))}
-                  <span className={`min-w-0 truncate text-xs ${m.outcome == null || isDraw ? 'text-foreground' : 'font-semibold text-gold-ink'}`}>
-                    {pairNames(leading)}
-                  </span>
-                  <span className="shrink-0 whitespace-nowrap px-0.5 text-xs text-muted-foreground">{verb}</span>
-                  <span className={`min-w-0 truncate text-xs ${isDraw ? 'text-foreground' : 'text-muted-foreground'}`}>
-                    {pairNames(trailing)}
-                  </span>
-                </div>
+                <GameRow key={m.id} gameNumber={m.gameNumber}>
+                  <div className="truncate">
+                    <span className={hasWinner ? 'font-semibold text-foreground' : 'text-foreground'}>
+                      {pairNames(leading)}
+                    </span>{' '}
+                    <span className="text-muted-foreground">{verb}</span>{' '}
+                    <span className={hasWinner ? 'text-muted-foreground' : 'text-foreground'}>
+                      {pairNames(trailing)}
+                    </span>
+                  </div>
+                </GameRow>
               )
             })}
           </div>
@@ -508,14 +587,14 @@ export function MatchBoard({
 // ---------------------------------------------------------------------------
 
 /**
- * The same A3 treatment applied to a player's own five-or-so games rather than
+ * The same treatment applied to a player's own five-or-so games rather than
  * all twenty.
  *
  * The board's zones are deliberately NOT reused here. Sorting five games into
  * "on court / up next / later" gains nothing and costs the one thing a personal
  * list has going for it — a predictable order you can read down. What carries
- * over is the weight: your live game is a full 2-versus-2 band, everything else
- * is a compact row.
+ * over is the weight: your live game is a scoreboard card, everything else
+ * is a ruled row.
  */
 export interface PersonalMatch {
   id: string
@@ -533,16 +612,21 @@ export interface PersonalMatch {
 }
 
 function OutcomeChip({ outcome, won }: { outcome: PersonalMatch['outcome']; won: boolean | null }) {
+  const base = 'w-[22px] shrink-0 text-right text-body font-semibold'
   if (outcome === 'draw') {
-    return <span className="w-4 shrink-0 text-center text-[13px] font-extrabold text-muted-foreground" aria-label="Draw">D</span>
+    return <span className={`${base} text-muted-foreground`} aria-label="Draw">D</span>
   }
   if (won === true) {
-    return <span className="w-4 shrink-0 text-center text-[13px] font-extrabold text-success" aria-label="Win">W</span>
+    return <span className={`${base} text-success-ink`} aria-label="Win">W</span>
   }
   if (won === false) {
-    return <span className="w-4 shrink-0 text-center text-[13px] font-extrabold text-destructive" aria-label="Loss">L</span>
+    return <span className={`${base} text-destructive`} aria-label="Loss">L</span>
   }
-  return <span className="w-4 shrink-0 text-center text-sm font-bold text-success" aria-label="Played">✓</span>
+  return (
+    <span className={`${base} flex justify-end text-success-ink`} aria-label="Played">
+      <Check className="h-4 w-4" aria-hidden="true" />
+    </span>
+  )
 }
 
 /**
@@ -565,17 +649,16 @@ export function SessionProgress({
 }) {
   if (sessionTotal === 0) return null
   return (
-    <div className="mb-3.5">
-      <div className="h-1 overflow-hidden rounded-full bg-muted">
-        <div
-          className="h-full rounded-full bg-primary transition-[width] duration-500"
-          style={{ width: `${Math.round((sessionPlayed / sessionTotal) * 100)}%` }}
-        />
-      </div>
-      <div className="mt-1.5 flex justify-between font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-        <span>{sessionPlayed} of {sessionTotal} played</span>
-        <span className="text-foreground">You: {yourPlayed} of {yourTotal}</span>
-      </div>
+    <div className="mb-4">
+      <ProgressBar
+        played={sessionPlayed}
+        total={sessionTotal}
+        right={
+          <span>
+            You: <span className="font-semibold text-foreground">{yourPlayed}</span> of {yourTotal}
+          </span>
+        }
+      />
     </div>
   )
 }
@@ -592,7 +675,7 @@ export function PersonalGameCard({
   yourAvatarUrl: string | null
   isNextUp: boolean
   /**
-   * Render this one as the full band even though it is not live. The caller
+   * Render this one as the full card even though it is not live. The caller
    * sets it on the next game only when nothing is running, so the list always
    * has exactly one thing to look at first — and never two.
    */
@@ -610,71 +693,47 @@ export function PersonalGameCard({
     { name: match.opp2NameSlug, avatarUrl: match.opp2AvatarUrl },
   ]
 
-  // The band, for whatever the list should be looking at: a live game, or —
+  // The card, for whatever the list should be looking at: a live game, or —
   // when nothing is running — the next one.
   if (isLive || promote) {
     return (
-      <div
-        className={`mb-2.5 rounded-2xl border p-3 ${isLive ? 'bg-card' : 'bg-primary-subtle'}`}
-        style={{
-          borderColor: isLive
-            ? `color-mix(in srgb, var(--${(match.courtNumber ?? 1) === 1 ? 'primary' : 'court2'}) 55%, transparent)`
-            : 'color-mix(in srgb, var(--primary) 40%, transparent)',
-        }}
-      >
-        <div className="flex items-center gap-2 mb-3">
-          {isLive ? (
-            <>
-              {/* No court number on a queued game — none is assigned until the
-                  admin sends it on, so the chip says what is actually true. */}
-              {match.courtNumber != null && (
-                <span className={`shrink-0 rounded-md px-2 py-1.5 text-[10px] font-bold uppercase tracking-[0.1em] ${courtChipClass(match.courtNumber)}`}>
-                  Court {match.courtNumber}
-                </span>
-              )}
-              <span className="ml-auto flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-destructive">
-                <span className="h-1.5 w-1.5 rounded-full bg-destructive animate-pulse" />
-                Live
-              </span>
-            </>
+      <Scoreboard
+        mark={isLive ? courtMark(match.courtNumber) : 'court1'}
+        top={
+          isLive ? (
+            // No court number on a queued game — none is assigned until the
+            // admin sends it on, so the top line says what is actually true.
+            <LiveTop courtNumber={match.courtNumber} gameNumber={match.gameNumber} elapsed={null} />
           ) : (
-            <span className="shrink-0 text-xs font-semibold text-primary-ink">
-              Your next game
-            </span>
-          )}
-        </div>
-        <GameNumber gameNumber={match.gameNumber} />
-        <div className="grid items-start gap-1" style={{ gridTemplateColumns: '1fr 26px 1fr' }}>
-          <BandSide players={mine} />
-          <div className="flex flex-col items-center justify-center pt-3.5">
-            <span className="font-mono text-[9px] font-bold tracking-[0.1em] text-muted-foreground">vs</span>
-            <span className="my-1.5 block h-5 w-px bg-border" />
-          </div>
-          <BandSide players={theirs} />
-        </div>
-      </div>
+            <>
+              <span className="font-[650] text-primary-ink">Your next game</span>
+              <GameNumber gameNumber={match.gameNumber} />
+            </>
+          )
+        }
+        pairs={[
+          { players: mine, mine: true },
+          { players: theirs, mine: false },
+        ]}
+      />
     )
   }
 
-  // Everything else: one line laid out exactly like an All Games row — four
-  // faces (you and your partner, "vs", the opponents) and both pairs by name.
-  // It used to drop your own face, which read as a lopsided "1 v 2".
+  // Everything else: a ruled row. Your pair on line 1, the opponents on line 2.
   return (
-    <div className={`flex items-center gap-2.5 border-b border-border py-2 last:border-b-0 ${isNextUp ? 'font-semibold' : ''}`}>
-      <span className="w-[22px] shrink-0 text-right font-mono text-[11px] font-bold text-muted-foreground">
-        {match.gameNumber}
-      </span>
-      <MiniBand match={{ team1: mine, team2: theirs }} size={18} />
-      <span className={`min-w-0 flex-1 truncate text-xs ${isNextUp ? 'text-foreground' : 'text-muted-foreground'}`}>
-        {pairNames(mine)} vs {pairNames(theirs)}
-      </span>
-      {isDone ? (
-        <OutcomeChip outcome={match.outcome} won={match.won} />
-      ) : isNextUp ? (
-        <span className="shrink-0 text-xs font-semibold text-primary-ink">
-          Next
-        </span>
-      ) : null}
-    </div>
+    <GameRow
+      className="last:border-b-0"
+      gameNumber={match.gameNumber}
+      trailing={
+        isDone ? (
+          <OutcomeChip outcome={match.outcome} won={match.won} />
+        ) : isNextUp ? (
+          <span className="shrink-0 text-small font-semibold text-primary-ink">Next</span>
+        ) : null
+      }
+    >
+      <div className={`truncate ${isNextUp ? 'font-semibold' : ''} text-foreground`}>{pairNames(mine)}</div>
+      <div className="truncate text-muted-foreground">vs {pairNames(theirs)}</div>
+    </GameRow>
   )
 }

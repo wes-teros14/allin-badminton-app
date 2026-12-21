@@ -63,9 +63,9 @@ export function ManualAllocationEditor({
         {formError && (
           <p className="text-sm text-destructive">{formError}</p>
         )}
-        <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+        <p className="py-2 text-body text-muted-foreground">
           No manual batches selected yet.
-        </div>
+        </p>
       </div>
     )
   }
@@ -80,11 +80,12 @@ export function ManualAllocationEditor({
           <TableRow>
             <TableHead>Tube ID</TableHead>
             <TableHead>Brand</TableHead>
-            <TableHead className="text-center whitespace-normal w-24">Shuttles Left</TableHead>
-            <TableHead className="w-32 text-right">Used</TableHead>
-            <TableHead className="text-right">Cost/Tube</TableHead>
-            <TableHead>Notes</TableHead>
-            <TableHead className="text-right">Action</TableHead>
+            <TableHead className="text-right whitespace-normal">Left</TableHead>
+            <TableHead className="text-right">Used</TableHead>
+            {/* Low-value columns hide on a phone. */}
+            <TableHead className="hidden text-right sm:table-cell">Cost/Tube</TableHead>
+            <TableHead className="hidden sm:table-cell">Notes</TableHead>
+            <TableHead className="text-right"><span className="sr-only">Action</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -94,11 +95,11 @@ export function ManualAllocationEditor({
 
             return (
             <TableRow key={row.batchId}>
-              <TableCell className="text-sm font-mono">
+              <TableCell className="text-sm text-muted-foreground">
                 {row.tubeId !== null ? `T-${row.tubeId}` : 'T-?'}
               </TableCell>
-              <TableCell className="text-sm">{row.brand}</TableCell>
-              <TableCell className="text-center text-sm">{row.shuttlesRemaining}</TableCell>
+              <TableCell className="text-sm font-medium whitespace-normal">{row.brand}</TableCell>
+              <TableCell className="text-right text-sm">{row.shuttlesRemaining}</TableCell>
               <TableCell className="text-right">
                 <div className="space-y-1">
                   <Input
@@ -107,30 +108,30 @@ export function ManualAllocationEditor({
                     step={1}
                     value={inputValue}
                     aria-invalid={errors.length > 0}
-                    className={`ml-auto w-24 text-right ${errors.length > 0 ? 'border-destructive focus-visible:ring-destructive/40' : ''}`}
+                    className={`ml-auto h-11 w-16 text-right text-base ${errors.length > 0 ? 'border-destructive focus-visible:ring-destructive/40' : ''}`}
                     onChange={(event) => {
                       const nextValue = Number.parseFloat(event.target.value)
                       onRowChange(row.batchId, nextValue)
                     }}
                   />
                   {errors.map((error) => (
-                    <p key={`${row.batchId}-${error}`} className="text-left text-xs text-destructive">
+                    <p key={`${row.batchId}-${error}`} className="max-w-32 text-left text-cap whitespace-normal text-destructive">
                       {error}
                     </p>
                   ))}
                 </div>
               </TableCell>
-              <TableCell className="text-right text-sm">{formatPeso(row.costPerTube)}</TableCell>
-              <TableCell className="max-w-[220px] whitespace-normal text-sm text-muted-foreground">
+              <TableCell className="hidden text-right text-sm sm:table-cell">{formatPeso(row.costPerTube)}</TableCell>
+              <TableCell className="hidden max-w-[220px] whitespace-normal text-sm text-muted-foreground sm:table-cell">
                 {row.notes ?? '-'}
               </TableCell>
               <TableCell className="text-right">
                 <button
                   type="button"
                   onClick={() => handleRemoveClick(row.batchId)}
-                  className={`rounded px-2 py-1 text-xs transition-colors ${
+                  className={`min-h-11 rounded-md px-2 text-small font-medium transition-colors ${
                     pendingRemove === row.batchId
-                      ? 'bg-destructive text-white'
+                      ? 'bg-destructive-fill text-white'
                       : 'text-destructive hover:bg-destructive/10'
                   }`}
                 >
@@ -143,9 +144,9 @@ export function ManualAllocationEditor({
         </TableBody>
       </Table>
 
-      <div className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-2 text-sm">
+      <div className="flex items-center justify-between border-t border-border pt-3 text-body">
         <span className="font-medium">Total logged shuttles</span>
-        <span>{totalShuttles}</span>
+        <span className="font-semibold tabular-nums">{totalShuttles}</span>
       </div>
     </div>
   )

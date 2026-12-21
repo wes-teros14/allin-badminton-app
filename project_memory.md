@@ -1,6 +1,6 @@
 # Project Memory — All-In Badminton
 
-Last updated: 2026-12-20
+Last updated: 2026-12-21
 
 Durable knowledge only. Transient status lives in `handoff.md`.
 
@@ -576,22 +576,21 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 - **`--muted` is a *surface*, not a text colour.** 106 uses of `bg-muted`, zero bare `text-muted` —
   every muted text in the app is `text-muted-foreground`. The light block shipped with
   `--muted: #6B7280`, a mid-grey text colour, which would have slabbed all 106. It is now
-  `#F1ECF6`. If you ever see a grey block where a skeleton should be, this token is why.
+  `#EFEDEA` (neutral since the 2026-12-21 redesign). If you ever see a grey block where a skeleton should be, this token is why.
 - Light-mode values that deliberately differ from dark, all because they land on white:
   `--gold` `#B87A00`, `--destructive` `#B3252B` (6.55 : 1; `#DC595E` was 3.71 : 1),
   `--ring` `#6F3E87`. `--primary` `#6F3E87` is 7.69 : 1 on white and is the same in both.
-- **The nav bar is `bg-primary` in both themes**, so it needs no light-mode work — but anything
-  drawn on it must use `currentColor`, never `var(--foreground)` (2.37 : 1 on that purple).
-  `ThemeToggle` follows this rule so it can be moved onto the nav later without a rewrite.
+- **The bottom tab bar is `bg-card`** (flat since 2026-12-21; active tab = ink + 2 px top mark). Its unread
+  dot is `bg-gold`.
 - **No hardcoded hex in `className`.** `#FEFE6A` (the live board's neon yellow) and `#FFB200` were
-  written literally in 13 places and all of them vanished in light mode. They now use tokens. The
-  two survivors are the `bg-[#FEFE6A]` notification dot in `BottomTabBar`, which are correct because
-  that bar is `bg-primary` in both themes. When auditing colours, sweep arbitrary values:
+  written literally in 13 places and all of them vanished in light mode. They now use tokens. Allowed
+  exceptions: medal fills (`RankDisc`, `CelebrationCard`), `PhotoViewer`, the kiosk, Dev login panel.
+  When auditing colours, sweep arbitrary values:
   `grep -rEo "(text|bg|border|fill|stroke|ring)-\[#[0-9A-Fa-f]{3,8}\]" src --include=*.tsx`.
-- The toggle mark is one element, `.theme-orb`: a crescent that fills into a disc and throws eight
-  rays via `box-shadow`. Not two icons crossfading — nothing pops mid-transition.
-- Design options that were considered and rejected are preserved in
-  `badminton-v2/docs/visual/theme-toggle-options.html`.
+- Theme control on Profile is a square "Dark | Light" switch (`ThemeToggle.tsx`, 2026-12-21); the old `.theme-orb`
+  crescent mark and its CSS are deleted. Older options: `badminton-v2/docs/visual/theme-toggle-options.html`.
+- `ThemeContext` sets `color-scheme` on `<html>` and the `theme-color` meta (page background per theme; same
+  values in the `index.html` pre-paint script — change both together).
 - **`--primary-ink` (2026-09-19) is `--primary`'s text-safe pair, same split as `--gold`/`--gold-ink`.**
   `--primary` (`#6F3E87`) was only ever contrast-checked as a background/border/accent; used as body
   text on the dark card/background it measures 2.5:1, well under the 4.5:1 floor. Light mode repeats
@@ -599,8 +598,8 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   `--swap-ink`'s dark value already uses. Use `text-primary-ink` for any purple body/heading text on a
   dark surface; `text-primary` is still correct for buttons paired with `text-primary-foreground`.
 - **Native `<select>` popups do not follow the `.dark` class.** Chromium takes a popup's background
-  from the element's used `color-scheme`, which is `light` unless declared — the app declares it
-  nowhere, so dark mode opens *white* system popups. `--swap-ink` (`#6F3E87` light, `#D8B4F0` dark)
+  from the element's used `color-scheme`, which is `light` unless declared (ThemeContext now sets it on `<html>`,
+  but keep the per-select pins). `--swap-ink` (`#6F3E87` light, `#D8B4F0` dark)
   is the first token that had to care: `select.player-select` pins `color-scheme` per theme, scoped
   to those selects because putting it on `.dark` would also repaint every scrollbar. No single
   colour can serve both popups — 4.5:1 on white needs luminance ≤ 0.183, on near-black ≥ 0.283 —
@@ -617,7 +616,7 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   emoji falls back to itself, so a new award needs a `BY_EMOJI` entry to get an icon.
 - Medals are `components/RankDisc.tsx` (numbered gold/silver/bronze disc, sizes sm/md/lg) on every board,
   Today, profile and the celebration card — never 🥇🥈🥉. `RankedBoard` is a ruled list (`divide-y`), podium
-  places a faint tint band, no bordered card per place.
+  rows taller (no tint band since 2026-12-21), tied rows each show the same disc (1, 1, 2), no "N tied" header.
 - Modern Web Guidance review (2026-12-19, `docs/visual/modern-web-guidance-review.html`): rejected `toSorted()`/`toReversed()` —
   needs iOS 16+, Vite adds no polyfill, no browser policy exists. `<meta name="text-scale">` deferred until the ~150
   `text-[Npx]` sizes move to rem (else only rem text scales). Text inputs with a custom Enter handler check
@@ -638,10 +637,38 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   so it has its own 28×24 viewBox and `width: auto` — slightly wider than its neighbours on purpose. Live
   (`in_progress`) sessions use a date-only header, so price and courts don't show there.
 
+## Whole-app redesign (decided 2026-12-21, owner: "go with recommendation for all")
+
+- Plan: `tasks/redesign-plan.md` (review: `tasks/redesign-plan-review.md`). Look: `badminton-v2/temporary_files/modern-ui-whole-app.html`.
+  Rejected earlier: `temporary_files/modern-ui-directions.html` (A/B/C, "still AI slop"); only B's date tile (THU / 19 / NOV) survived.
+- Direction: neutral surfaces (new values for existing tokens), purple only as accent; Geist only, rem type scale, tabular figures,
+  no `font-mono`; ruled lists, one container level; date tile wherever a session appears. New tokens: `--live`,
+  `--destructive-fill` (white text on red), `--success-ink`; `@theme`: `text-cap/small/body/lead/title/display/score`
+  (12/13/15/17/22/28/40 px), `rounded-box` (14 px), `ease-out-quint`, `ease-drawer`.
+- **Built 2026-12-21** (phase 0a commit 1151ac8, then all screens). Shared pieces: `DateTile`, `SessionMeta`/`MetaItem`,
+  `PaymentStatusLine`, `BeforeGamesChecklist`, `AdminMoreMenu` (⋯ with two-tap confirm), `ListGroup`/`SectionHead`;
+  `lib/nextSession.ts` (Home's one-shot read), `lib/sessionStamp.ts` `dateTileParts`/`formatSessionTime`.
+- **`cn()` must know the type scale:** `lib/utils.ts` uses `extendTailwindMerge` with the 7 `text-*` size names; plain
+  `twMerge` read them as colours and dropped one of `text-body text-primary-foreground` (test `cnTypeScale.test.ts`).
+  A new size token needs adding there too.
+- Settings = section select `?section=` (all sections stay mounted); `/payment-settings` → `?section=payments`.
+  Players = list + `BottomSheet` editor (nickname saves on Enter, blur and close). Admin rows/courts use ⋯ menus.
+- Live board (kiosk) is NOT redesigned: owner 2026-12-21 "keep as current". Token changes must not alter it: pin today's dark values in `.live-board-dark`. On a light-theme tablet the kiosk is broken today (white card, white text; seen on DEV 2026-12-21), so the pins show the dark board there.
+- Review answers (owner 2026-12-21, "do what is recommended"): Finance keeps a real `<table>` (specs read cells); tested copy kept ("Payment: …", Home instruction line, leaderboard rule text on screen); type-scale/easing tokens must not reuse Tailwind names (`--text-sm`, `--ease-out`); new `--destructive-fill`, `--success-ink`. Owner OK "update tests if needed": structural test updates allowed, never weakening assertions; fix ~20 already-failing assertions in a separate commit first.
+- Owner calls: keep 6 staff tabs; Finance session keeps 3 saves; Home shows next session; Pay button on Before-games checklist;
+  live header still hides price/courts; celebration = bottom sheet with own placing only (no top 3: would need new data), ConfettiBurst stays; Warmups + Cool-down group = "Exercises".
+- Owner corrections during review: ties show the same RankDisc on every tied row (rejected "="); session details keep icons
+  (muted, 14 px; only the calendar icon goes beside the date tile); court icon must be `CourtIcon.tsx`;
+  season review row not grouped with exercises; Gallery icon = lucide Images / ImagePlus instead of camera.
+
 ## Testing
 
 - `npm run test:unit` — vitest, `include: ['src/**/*.test.ts']`, `environment: 'node'`. **Node only: there is no DOM or React Testing Library setup**, so pure functions get unit tests and components do not. Extracting logic into a testable helper is the established response to this — and the helper must live in `src/lib/`, not be exported from the component. A test importing a view or component pulls in `AuthContext` → `src/lib/supabase.ts`, which calls `createClient` at module scope and throws `supabaseUrl is required` with no env: the file fails to *collect*, reporting "no tests" rather than a failure. This is why `navMatch.ts` is a lib module.
 - `npm run test:e2e` — Playwright, `tests/*.spec.ts`, boots the dev server itself and needs a live Supabase plus `npm run seed` data.
+  **Mostly broken since the Neon move:** 2026-12-21 baseline (before the redesign) = 5 passed, 22 failed, 23 did not run —
+  specs seed Supabase DEV while the app reads Neon dev, plus stale copy ("All-time Leaderboard"). The 3 `finance-totals`
+  specs and the `/register` no-token spec pass. `public-homepage.spec.ts:75` is flaky: S1 Alex has uncheered seed games,
+  so the cheer gate can cover Home before "Welcome back!" is seen (2/4 failed after the redesign; pre-redesign rate not measured).
 - `npm run build` runs `tsc -b && vite build`. Vercel uses the same strict flags, so an unused import that is harmless in the editor fails the deploy.
 - To verify a UI change without Supabase reachable: launch Chromium via Playwright, stub `**/auth/v1/**` and `**/rest/v1/**` with `page.route`, and patch `localStorage.getItem` to answer any `sb-*-auth-token` lookup with a fake session. This renders the real component against fixed data and is how the admin-shortcut work was verified.
 

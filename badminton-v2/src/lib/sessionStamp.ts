@@ -42,3 +42,26 @@ export function formatSessionStamp(
   if (trimmedName && formattedDate) return `${trimmedName} · ${formattedDate}`
   return trimmedName ?? formattedDate
 }
+
+/**
+ * The three lines of the date tile: "THU" / "19" / "NOV". Same local-midnight parsing as formatSessionDate.
+ * Returns null for anything unparseable, so the tile is left out instead of showing "Invalid Date".
+ */
+export function dateTileParts(date: string | null | undefined): { weekday: string; day: string; month: string } | null {
+  if (!date) return null
+  const d = new Date(`${date}T00:00:00`)
+  if (Number.isNaN(d.getTime())) return null
+  return {
+    weekday: d.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase(),
+    day: String(d.getDate()),
+    month: d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
+  }
+}
+
+/** "6:00 PM" from a `sessions.time` value ("18:00:00"), or null. */
+export function formatSessionTime(time: string | null | undefined): string | null {
+  if (!time) return null
+  const d = new Date(`1970-01-01T${time}`)
+  if (Number.isNaN(d.getTime())) return null
+  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+}

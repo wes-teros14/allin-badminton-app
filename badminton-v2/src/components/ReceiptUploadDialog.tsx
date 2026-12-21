@@ -114,9 +114,9 @@ export function ReceiptUploadDialog({ open, onOpenChange, onSubmit, isUploading,
                     onClick={() => { if (previewUrl) URL.revokeObjectURL(previewUrl); setFile(null); setPreviewUrl(null) }}
                     disabled={isUploading}
                     aria-label="Remove selected image"
-                    className="absolute top-2 right-2 rounded-full bg-background/90 border border-border p-1 hover:bg-muted disabled:opacity-50"
+                    className="absolute top-1 right-1 grid size-11 place-items-center rounded-full disabled:opacity-50"
                   >
-                    <X className="w-4 h-4" />
+                    <span className="grid size-7 place-items-center rounded-full border border-border bg-background/90 hover:bg-muted"><X className="w-4 h-4" /></span>
                   </button>
                 </div>
               ) : (
@@ -124,11 +124,11 @@ export function ReceiptUploadDialog({ open, onOpenChange, onSubmit, isUploading,
                   type="button"
                   onClick={() => inputRef.current?.click()}
                   disabled={isUploading}
-                  className="w-full flex flex-col items-center justify-center gap-2 py-8 rounded-lg border-2 border-dashed border-border hover:border-primary/50 hover:bg-muted/50 transition-colors disabled:opacity-50"
+                  className="w-full flex flex-col items-center justify-center gap-2 py-8 rounded-lg border-[1.5px] border-dashed border-border hover:bg-muted/50 transition-colors disabled:opacity-50"
                 >
                   <ImageIcon className="w-6 h-6 text-muted-foreground" />
                   <span className="text-sm font-medium">Choose a photo</span>
-                  <span className="text-xs text-muted-foreground">Screenshot of your GCash payment</span>
+                  <span className="text-cap text-muted-foreground">Screenshot of your GCash payment</span>
                 </button>
               )}
               {/*
@@ -152,7 +152,7 @@ export function ReceiptUploadDialog({ open, onOpenChange, onSubmit, isUploading,
             <div>
               <div className="flex items-baseline justify-between mb-1">
                 <label htmlFor="receipt-note" className="text-sm font-medium">Note (optional)</label>
-                <span className={`text-xs ${note.length > MAX_RECEIPT_NOTE_LENGTH ? 'text-destructive' : 'text-muted-foreground'}`}>
+                <span className={`text-cap ${note.length > MAX_RECEIPT_NOTE_LENGTH ? 'text-destructive' : 'text-muted-foreground'}`}>
                   {note.length}/{MAX_RECEIPT_NOTE_LENGTH}
                 </span>
               </div>
@@ -164,7 +164,7 @@ export function ReceiptUploadDialog({ open, onOpenChange, onSubmit, isUploading,
                 onChange={(e) => setNote(e.target.value)}
                 disabled={isUploading}
                 placeholder="e.g. partial, or for 2 persons"
-                className="w-full text-sm rounded-lg border border-input bg-background px-3 py-2 focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
+                className="w-full text-base rounded-lg border border-input bg-background px-3 py-2 focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
               />
             </div>
 
@@ -179,7 +179,7 @@ export function ReceiptUploadDialog({ open, onOpenChange, onSubmit, isUploading,
               </Button>
             </div>
             {isUploading && (
-              <p className="text-xs text-center text-muted-foreground">
+              <p className="text-cap text-center text-muted-foreground">
                 Compressing and uploading — please keep this open.
               </p>
             )}

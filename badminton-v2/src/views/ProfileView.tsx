@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '@/hooks/useAuth'
 import { usePastSeasonCards, useSeasonBadges, useSeasonStats, type PastSeasonCard, type SeasonStatsLoad } from '@/hooks/useSeasonStats'
@@ -10,12 +10,11 @@ import { listenLive } from '@/hooks/useLiveChannel'
 import { createCoalescedRunner, profileRefreshDelay } from '@/lib/realtimePolicy'
 import { boardScope, localToday } from '@/lib/season'
 import { seasonStartLine, seasonSummaryLine } from '@/lib/seasonCopy'
-import { SeasonSections, SectionError } from '@/components/profile/SeasonSections'
+import { SeasonSections, SectionError, SectionHeader } from '@/components/profile/SeasonSections'
 import { resizeImageFile } from '@/lib/imageResize'
 import { toast } from 'sonner'
 import { Avatar } from '@/components/Avatar'
 import { ThemeToggle } from '@/components/ThemeToggle'
-import { useTheme } from '@/contexts/ThemeContext'
 import { Camera, ChevronRight, Flame, Snowflake, Trophy } from 'lucide-react'
 import { ROUTINES, exerciseCountText, fetchWarmupCount, type Routine } from '@/lib/warmups'
 import { APP_BUILD_STAMP } from '@/lib/appBuild'
@@ -42,7 +41,7 @@ function BuildStamp() {
       type="button"
       onClick={handleCopy}
       title="Copy this app version"
-      className="mx-auto block select-all rounded-md px-2 py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:bg-muted"
+      className="mx-auto mt-6 block select-all rounded-md px-2 py-1 text-cap text-muted-foreground tabular-nums transition-colors hover:bg-muted"
     >
       {APP_BUILD_STAMP}
     </button>
@@ -58,22 +57,32 @@ const MAX_AVATAR_DIM = 1024
 const MAX_AVATAR_BYTES = 1 * 1024 * 1024 // enforced after client-side resize/compression below
 const MAX_AVATAR_INPUT_BYTES = 20 * 1024 * 1024 // reject absurdly large originals before we even try to process them
 
+/** A grouped list: one bordered container, hairlines between rows. */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <SectionHeader title={title} />
+      <div className="divide-y divide-border overflow-hidden rounded-box border border-border bg-card">{children}</div>
+    </section>
+  )
+}
+
+const ROW = 'flex min-h-12 w-full items-center gap-3 px-3.5 py-2.5 text-left'
+const LINK_ROW = `${ROW} transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring`
+
 /**
  * "Your 2026 season · 21 sessions · 88 games", opening that season's page. No board place: computing it
  * would mean a full past-season board read on every profile open; the place lives on the year page.
  */
 function PastSeasonLink({ card }: { card: PastSeasonCard }) {
   return (
-    <Link
-      to={`/profile/season/${card.season.id}`}
-      className="flex min-h-11 w-full items-center gap-3 rounded-[14px] border border-gold/35 bg-gold/[0.06] px-3.5 py-3 text-left transition-colors hover:bg-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <Trophy className="h-[22px] w-[22px] shrink-0 text-gold-ink" strokeWidth={2} aria-hidden="true" />
+    <Link to={`/profile/season/${card.season.id}`} className={LINK_ROW}>
+      <Trophy className="h-[18px] w-[18px] shrink-0 text-gold-ink" strokeWidth={2} aria-hidden="true" />
       <span className="min-w-0 flex-1">
-        <b className="block text-sm font-bold text-foreground">Your {card.season.id} season</b>
-        <span className="text-xs text-muted-foreground tabular-nums">{seasonSummaryLine(card.sessions, card.games)}</span>
+        <span className="block truncate text-body font-medium text-foreground">Your {card.season.id} season</span>
+        <span className="block text-small text-muted-foreground tabular-nums">{seasonSummaryLine(card.sessions, card.games)}</span>
       </span>
-      <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
     </Link>
   )
 }
@@ -89,26 +98,31 @@ function RoutineLink({ routine }: { routine: Routine }) {
     return () => { live = false }
   }, [routine])
   return (
-    <Link
-      to={meta.path}
-      className="flex min-h-[46px] w-full items-center gap-3 rounded-lg border border-border pl-3.5 pr-2 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <Icon className="h-[18px] w-[18px] shrink-0 text-primary-ink" aria-hidden="true" />
-      <span className="flex-1 text-sm text-foreground">{meta.title}</span>
-      {count !== null && <span className="text-[13px] text-muted-foreground tabular-nums">{exerciseCountText(count)}</span>}
-      <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+    <Link to={meta.path} className={LINK_ROW}>
+      <Icon className="h-[18px] w-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
+      <span className="flex-1 text-body font-medium text-foreground">{meta.title}</span>
+      {count !== null && <span className="text-small text-muted-foreground tabular-nums">{exerciseCountText(count)}</span>}
+      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
     </Link>
   )
 }
 
+/** The "Past seasons" group: one row per past season played. Hidden when there is none. */
 function PastSeasons({ load }: { load: ReturnType<typeof usePastSeasonCards> }) {
-  if (load.error) return <SectionError what="your past seasons" onRetry={load.refresh} />
-  if (load.cards === null) return <div className="h-16 rounded-[14px] bg-muted animate-pulse" />
+  if (load.error) {
+    return (
+      <section>
+        <SectionHeader title="Past seasons" />
+        <SectionError what="your past seasons" onRetry={load.refresh} />
+      </section>
+    )
+  }
+  if (load.cards === null) return <div className="h-12 rounded-box bg-muted animate-pulse" />
   if (load.cards.length === 0) return null
   return (
-    <div className="space-y-2">
+    <Group title="Past seasons">
       {load.cards.map((card) => <PastSeasonLink key={card.season.id} card={card} />)}
-    </div>
+    </Group>
   )
 }
 
@@ -129,11 +143,11 @@ export function ProfileView() {
   const { refresh: refreshStats } = seasonStats
   const { refresh: refreshBadges } = badges
   const { markAllRead } = useNotifications()
-  const { theme } = useTheme()
   const [nickname, setNickname] = useState('')
   const [editingNickname, setEditingNickname] = useState(false)
   const [savingNickname, setSavingNickname] = useState(false)
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
+  const [profileLoaded, setProfileLoaded] = useState(false)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const avatarInputRef = useRef<HTMLInputElement>(null)
 
@@ -144,6 +158,8 @@ export function ProfileView() {
     if (!user) return
     supabase.from('profiles').select('nickname, avatar_url').eq('id', user.id).maybeSingle()
       .then(({ data }) => {
+        // A failed or empty read still ends the wait: the heading then falls back to the account name.
+        setProfileLoaded(true)
         if (!data) return
         const row = data as NicknameRow
         setNickname(row.nickname ?? '')
@@ -253,102 +269,111 @@ export function ProfileView() {
       ? seasonStartLine(scope.season, status.nextDate, 'Your')
       : null
 
-  return (
-    <div className="p-6 max-w-lg mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-4">
-        <div className="relative shrink-0">
-          <Avatar url={avatarUrl} name={displayName} size={72} />
-          <button
-            onClick={() => avatarInputRef.current?.click()}
-            disabled={uploadingAvatar}
-            title="Change profile picture"
-            className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow disabled:opacity-50 hover:bg-primary/90 transition-colors"
-          >
-            <Camera className="h-3.5 w-3.5" />
-          </button>
-          <input
-            ref={avatarInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handleAvatarChange}
-          />
-        </div>
-        <div className="min-w-0">
-          <h1 className="text-lg font-semibold truncate">{displayName}</h1>
-          <p className="text-sm text-muted-foreground truncate">{user.email}</p>
-          {uploadingAvatar && <p className="text-xs text-muted-foreground mt-0.5">Uploading…</p>}
-        </div>
-      </div>
+  // The nickname is the heading. Without one, the Google name (or the email) stands in; the email line then only
+  // shows when it says something the heading does not.
+  const heading = nickname.trim() || displayName
+  const showEmail = !!user.email && heading !== user.email
 
-      {/* Nickname */}
-      <div className="flex items-center gap-2">
+  return (
+    <div className="mx-auto max-w-lg space-y-7 px-5 pt-7 pb-8">
+      {/* Header: avatar (tap to change), nickname, email */}
+      <div className="flex items-center gap-4">
+        <button
+          type="button"
+          onClick={() => avatarInputRef.current?.click()}
+          disabled={uploadingAvatar}
+          aria-label="Change profile picture"
+          title="Change profile picture"
+          className="relative shrink-0 rounded-full transition-transform duration-150 ease-out-quint active:scale-[0.97] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transform-none"
+        >
+          <Avatar url={avatarUrl} name={displayName} size={64} />
+          <span className="absolute -right-0.5 -bottom-0.5 grid h-6 w-6 place-items-center rounded-full border-2 border-background bg-secondary text-foreground" aria-hidden="true">
+            <Camera className="h-3 w-3" />
+          </span>
+        </button>
+        <input
+          ref={avatarInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={handleAvatarChange}
+        />
         {editingNickname ? (
-          <>
+          <div className="min-w-0 flex-1">
             <input
               autoFocus
               type="text"
+              aria-label="Nickname"
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
               placeholder="Add a nickname…"
-              className="flex-1 h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+              className="h-11 w-full rounded-md border border-input bg-background px-3 text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
             />
+            <div className="mt-2 flex gap-2">
+              <button
+                onClick={handleSaveNickname}
+                disabled={savingNickname}
+                className="h-11 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-transform duration-150 ease-out-quint hover:bg-primary/90 active:scale-[0.97] disabled:opacity-50 motion-reduce:transform-none"
+              >
+                {savingNickname ? 'Saving…' : 'Save'}
+              </button>
+              <button
+                onClick={() => setEditingNickname(false)}
+                className="h-11 rounded-md border border-border px-3 text-sm text-muted-foreground transition-transform duration-150 ease-out-quint hover:text-foreground active:scale-[0.97] motion-reduce:transform-none"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="min-w-0 flex-1">
+              {profileLoaded ? (
+                <h1 className="truncate text-display font-[650] tracking-[-0.025em]">{heading}</h1>
+              ) : (
+                <div className="my-1 h-7 w-32 rounded-md bg-muted animate-pulse" />
+              )}
+              {showEmail && <p className="truncate text-small text-muted-foreground">{user.email}</p>}
+              {uploadingAvatar && <p className="mt-0.5 text-cap text-muted-foreground">Uploading…</p>}
+            </div>
             <button
-              onClick={handleSaveNickname}
-              disabled={savingNickname}
-              className="px-4 h-9 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors shrink-0"
+              onClick={() => setEditingNickname(true)}
+              aria-label="Edit nickname"
+              title="Edit nickname"
+              className="min-h-11 shrink-0 rounded-md px-2 text-sm font-semibold text-primary-ink transition-transform duration-150 ease-out-quint hover:bg-muted active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none"
             >
-              {savingNickname ? 'Saving…' : 'Save'}
-            </button>
-            <button
-              onClick={() => setEditingNickname(false)}
-              className="px-3 h-9 rounded-md border text-sm text-muted-foreground hover:text-foreground transition-colors shrink-0"
-            >
-              Cancel
+              Edit
             </button>
           </>
-        ) : (
-          <button
-            onClick={() => setEditingNickname(true)}
-            className="flex items-center gap-1.5 text-sm text-foreground hover:text-primary transition-colors"
-            title="Edit nickname"
-          >
-            <span className="text-muted-foreground">Nickname: </span>
-            <span>{nickname || <span className="text-muted-foreground">No nickname set</span>}</span>
-            <span className="text-muted-foreground text-xs">edit</span>
-          </button>
         )}
       </div>
 
-      {/* Appearance, Warmups and Cool-down: one-line rows of the same height (owner, 2026-12-13) */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-border pl-3.5 pr-0.5">
-          <p className="text-sm text-foreground">Appearance</p>
-          <span className="flex items-center gap-1 text-[13px] text-muted-foreground">
-            {theme === 'dark' ? 'Dark' : 'Light'}
-            <ThemeToggle />
-          </span>
-        </div>
-        <RoutineLink routine="warmup" />
-        <RoutineLink routine="cooldown" />
-      </div>
-
-      {/* Sign out */}
-      <button
-        onClick={() => supabase.auth.signOut()}
-        className="w-full py-2 rounded-lg border border-border text-sm text-muted-foreground hover:text-destructive hover:border-destructive transition-colors"
-      >
-        Sign out
-      </button>
-
-      {/* One card per past season played, above this season's sections */}
-      <PastSeasons load={pastCards} />
-
       <SeasonSections scope={scope} stats={stats} badges={badges} lead={lead} />
 
-      <BuildStamp />
+      {/* One row per past season played */}
+      <PastSeasons load={pastCards} />
 
+      <Group title="Exercises">
+        <RoutineLink routine="warmup" />
+        <RoutineLink routine="cooldown" />
+      </Group>
+
+      <Group title="App">
+        <div className={ROW}>
+          <span className="flex-1 text-body font-medium text-foreground">Theme</span>
+          <ThemeToggle />
+        </div>
+      </Group>
+
+      <div>
+        <button
+          onClick={() => supabase.auth.signOut()}
+          className="-ml-2 min-h-11 rounded-md px-2 text-body font-semibold text-destructive transition-transform duration-150 ease-out-quint hover:bg-muted active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none"
+        >
+          Sign out
+        </button>
+        <BuildStamp />
+      </div>
     </div>
   )
 }

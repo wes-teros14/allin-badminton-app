@@ -113,11 +113,11 @@ export function ShareImageDialog({
           </DialogHeader>
 
           {state.kind === 'loading' && (
-            <div className="aspect-[4/5] w-full animate-pulse rounded-xl bg-muted" aria-label="Making the image" />
+            <div className="aspect-[4/5] w-full animate-pulse rounded-lg bg-muted" aria-label="Making the image" />
           )}
 
           {state.kind === 'error' && (
-            <div className="space-y-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
+            <div className="space-y-3 rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm">
               <p className="font-medium text-destructive">Could not make the image.</p>
               <p className="text-muted-foreground">{state.message}</p>
               <Button variant="outline" size="sm" onClick={() => setAttempt((a) => a + 1)}>Try again</Button>
@@ -127,12 +127,12 @@ export function ShareImageDialog({
           {state.kind === 'ready' && (
             <>
               {state.notice && (
-                <p className="rounded-lg bg-gold/10 px-3 py-2 text-xs text-gold-ink">{state.notice}</p>
+                <p className="rounded-md bg-gold/10 px-3 py-2 text-cap text-gold-ink">{state.notice}</p>
               )}
               <img
                 src={state.url}
                 alt={shareTitle}
-                className="w-full rounded-xl border border-border"
+                className="w-full rounded-lg border border-border"
               />
             </>
           )}

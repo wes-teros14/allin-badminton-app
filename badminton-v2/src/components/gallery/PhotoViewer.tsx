@@ -67,7 +67,7 @@ export function PhotoViewer({ photos, index, sessionLabel, userId, canChange, ow
           <DialogPrimitive.Title className="sr-only">Photo by {mine ? 'you' : p.nickname}</DialogPrimitive.Title>
           <div className="flex items-center justify-between px-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-2 text-sm">
             <span className="tabular-nums">{index + 1} of {photos.length}</span>
-            <DialogPrimitive.Close aria-label="Close" className="grid h-10 w-10 place-items-center rounded-full bg-white/10 hover:bg-white/20">
+            <DialogPrimitive.Close aria-label="Close" className="grid h-11 w-11 place-items-center rounded-full bg-white/10 hover:bg-white/20">
               <X className="h-5 w-5" />
             </DialogPrimitive.Close>
           </div>
@@ -105,9 +105,9 @@ export function PhotoViewer({ photos, index, sessionLabel, userId, canChange, ow
           </div>
 
           <div className="px-4.5 pt-3 pb-1.5 text-sm leading-relaxed">
-            <span className="font-bold">{mine ? 'You' : p.nickname}</span>
+            <span className="font-semibold">{mine ? 'You' : p.nickname}</span>
             {p.caption ? ` — ${p.caption}` : ''}
-            <span className="mt-0.5 block text-xs text-[#B39DBB]">
+            <span className="mt-0.5 block text-small text-[#B39DBB]">
               {ownOnly ? 'Only you can see this until your first session completes' : sessionLabel}
             </span>
           </div>
@@ -115,22 +115,22 @@ export function PhotoViewer({ photos, index, sessionLabel, userId, canChange, ow
           <div className="px-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2.5">
             {editable ? (
               <div className="flex gap-2">
-                <button type="button" onClick={() => onReplace(p)} className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/10 text-sm font-semibold">
+                <button type="button" onClick={() => onReplace(p)} className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/10 text-sm font-semibold">
                   <RefreshCw className="h-4 w-4" />Replace
                 </button>
-                <button type="button" onClick={() => onCaption(p)} className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/10 text-sm font-semibold">
+                <button type="button" onClick={() => onCaption(p)} className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/10 text-sm font-semibold">
                   <Pencil className="h-4 w-4" />Caption
                 </button>
-                <button type="button" onClick={() => onDelete(p)} className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#DC595E]/40 bg-[#DC595E]/15 text-sm font-semibold text-[#FF9A9E]">
+                <button type="button" onClick={() => onDelete(p)} className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#DC595E]/40 bg-[#DC595E]/15 text-sm font-semibold text-[#FF9A9E]">
                   <Trash2 className="h-4 w-4" />Delete
                 </button>
               </div>
             ) : mine ? (
-              <p className="flex min-h-10 items-center gap-1.5 text-xs text-[#B39DBB]">
+              <p className="flex min-h-11 items-center gap-1.5 text-xs text-[#B39DBB]">
                 <Lock className="h-3.5 w-3.5" />Your photo is locked — the session is closed.
               </p>
             ) : (
-              <div className="min-h-10" />
+              <div className="min-h-11" />
             )}
           </div>
         </DialogPrimitive.Popup>

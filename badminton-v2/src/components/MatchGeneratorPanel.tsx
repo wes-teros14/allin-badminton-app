@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
-import { CircleCheck, Lock } from 'lucide-react'
+import { ChevronDown, CircleCheck, Lock } from 'lucide-react'
 import { useRegisteredPlayers } from '@/hooks/useRegisteredPlayers'
 import { useAuth } from '@/hooks/useAuth'
 import { supabase } from '@/lib/supabase'
@@ -36,12 +36,14 @@ import {
 export { buildRosterVersion }
 
 const MATCH_TYPE_COLOR: Record<string, string> = {
-  "Men's Doubles":   'text-red-500',
-  "Women's Doubles": 'text-pink-500',
-  'Mixed Doubles':   'text-green-500',
-  '2Mvs2F Doubles':  'text-blue-900',
-  '3-1 Doubles':     'text-blue-400',
+  "Men's Doubles":   'text-primary-ink',
+  "Women's Doubles": 'text-live',
+  'Mixed Doubles':   'text-success-ink',
+  '2Mvs2F Doubles':  'text-court2',
+  '3-1 Doubles':     'text-gold-ink',
 }
+
+const bigButton = 'h-11 w-full text-body font-semibold transition-transform duration-150 ease-out-quint active:scale-[0.97] motion-reduce:transform-none'
 
 interface Props {
   sessionId: string
@@ -483,23 +485,28 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Match Schedule</CardTitle>
+        <CardTitle className="text-body font-semibold">Match Schedule</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">{players.length} players registered</p>
+        <p className="text-body text-muted-foreground tabular-nums">{players.length} players registered</p>
 
         {/* Settings toggle */}
         <button
           type="button"
-          className="text-xs text-muted-foreground underline underline-offset-2"
+          aria-expanded={showSettings}
+          className="-my-1 flex min-h-11 w-full items-center justify-between text-body font-medium"
           onClick={() => setShowSettings((v) => !v)}
         >
-          {showSettings ? 'Hide Settings ▲' : 'Settings ▼'}
+          Generator settings
+          <ChevronDown
+            className={`size-4 text-muted-foreground transition-transform duration-200 ease-out-quint ${showSettings ? 'rotate-180' : ''}`}
+            aria-hidden="true"
+          />
         </button>
 
         {/* ── Settings Panel ─────────────────────────────────── */}
         {showSettings && (
-          <div className="space-y-4 rounded-md border p-3 text-sm">
+          <div className="space-y-4 border-y border-border py-4 text-sm">
 
             {/* Presets — a saved scoring philosophy, reused across weeks.
                 Never touches pinnedGames/wishlistStr; see toPresetSettings. */}
@@ -565,8 +572,8 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
 
             {/* Match Rules */}
             <div className="space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Match Rules
+              <p className="text-small font-semibold text-muted-foreground">
+                Match rules
               </p>
 
               <SliderField
@@ -618,15 +625,15 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
 
             {/* Fixed Opening Games — rare, so closed unless something is pinned */}
             <details open={pinsOpen} onToggle={(e) => setPinsOpen(e.currentTarget.open)}>
-              <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-muted-foreground select-none">
-                Fixed Opening Games {pinsOpen ? '▲' : '▼'}
+              <summary className="cursor-pointer text-small font-semibold text-muted-foreground select-none">
+                Fixed opening games
                 {pinnedCount > 0 && (
-                  <span className="ml-2 rounded border border-gold/40 px-1 text-[10px] font-bold tracking-wide text-gold-ink">
+                  <span className="ml-2 text-cap font-semibold text-gold-ink">
                     {pinnedCount} pinned
                   </span>
                 )}
               </summary>
-              <p className="mt-1 mb-2 text-[11px] text-muted-foreground">
+              <p className="mt-1 mb-2 text-cap text-muted-foreground">
                 Pick the players for the games that start together. The engine fills the rest around them.
               </p>
               <div className="space-y-2">
@@ -634,7 +641,7 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
                 const slots = settings.pinnedGames[i] ?? null
                 const previousPinned = i === 0 || settings.pinnedGames[i - 1] != null
                 return (
-                  <div key={i} className="rounded-md border p-2 space-y-2">
+                  <div key={i} className="space-y-2 border-t border-border pt-2">
                     <div className="flex items-center gap-2 text-xs">
                       <CheckField
                         label="Pin"
@@ -664,7 +671,7 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
 
             {/* Optimizer */}
             <div className="space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <p className="text-small font-semibold text-muted-foreground">
                 Optimizer
               </p>
 
@@ -700,15 +707,15 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
             {/* Scoring Weights — controls both generation and optimizer */}
             <hr />
             <details>
-              <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-muted-foreground select-none">
-                Scoring Weights ▼
+              <summary className="cursor-pointer text-small font-semibold text-muted-foreground select-none">
+                Scoring weights
               </summary>
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-cap text-muted-foreground">
                 Controls how the engine scores matches. Used by both generation and optimizer.
               </p>
               {WEIGHT_GROUPS.map((group) => (
                 <div key={group.name} className="mt-3 first:mt-2">
-                  <p className="text-[11px] font-extrabold uppercase tracking-widest text-muted-foreground">
+                  <p className="text-small font-semibold text-foreground">
                     {group.name}
                   </p>
                   <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-2">
@@ -784,8 +791,8 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
 
         {/* ── Generate Buttons ───────────────────────────────── */}
         {stage === 'idle' ? (
-          <Button onClick={handleGenerate} disabled={players.length < 4} className="w-full">
-            {`Generate Schedule (${settings.numStarts}×${settings.numTrials})`}
+          <Button onClick={handleGenerate} disabled={players.length < 4} className={bigButton}>
+            Generate schedule
           </Button>
         ) : stage === 'generating' ? (
           <div className="space-y-2">
@@ -798,10 +805,10 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
           </div>
         ) : stage === 'preview' ? (
           <>
-            <Button variant="outline" onClick={handleGenerate} disabled={isRegenerating} className="w-full">
+            <Button variant="secondary" onClick={handleGenerate} disabled={isRegenerating} className={bigButton}>
               {isRegenerating
                 ? <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full border-2 border-current border-t-transparent animate-spin" />Generating…</span>
-                : `Generate Again (${settings.numStarts}×${settings.numTrials})`}
+                : 'Generate again'}
             </Button>
 
             {/* Engine Audit Report */}
@@ -837,9 +844,9 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
                   <AuditMetric label="Clean Start Reward" value={audit.earlyRestClean} delta={audit.earlyRestClean > 0 ? { text: '+bonus', good: true } : undefined} />
                 </div>
 
-                <details className="rounded-md border p-2 text-xs">
-                  <summary className="cursor-pointer font-semibold select-none">Scoring Math ▼</summary>
-                  <div className="mt-2 space-y-1 font-mono">
+                <details className="border-t border-border pt-2 text-xs">
+                  <summary className="flex min-h-11 cursor-pointer select-none items-center text-small font-semibold">Scoring math</summary>
+                  <div className="mt-2 space-y-1 tabular-nums">
                     <ScoringRow label={`Base score (${matches.length} × 500)`} value={matches.length * 500} />
                     <ScoringRow label={`Level Imbalance (${audit.levelGaps} × ${settings.imbalancePenalty})`}       value={-(audit.levelGaps * settings.imbalancePenalty)} />
                     <ScoringRow label={`Participation Gap (${audit.participationGap} × ${settings.fairnessWeight})`} value={-(audit.participationGap * settings.fairnessWeight)} />
@@ -851,7 +858,7 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
                     <ScoringRow label={`First-on-Court Repeats (${audit.openingRepeats} × ${settings.openingRepeatPenalty}+)`} value={-(audit.openingRepeats * settings.openingRepeatPenalty)} />
                     <ScoringRow label={`Clean Start Reward (${audit.earlyRestClean} × ${settings.earlyRestReward})`} value={audit.earlyRestClean * settings.earlyRestReward} />
                     <ScoringRow label={`Wishes Granted (${audit.wishesGranted} × ${settings.wishlistReward})`}       value={audit.wishesGranted * settings.wishlistReward} />
-                    <div className="border-t pt-1 flex justify-between font-bold text-foreground">
+                    <div className="border-t pt-1 flex justify-between font-semibold text-foreground">
                       <span>Final Score</span><span>{audit.score.toLocaleString()}</span>
                     </div>
                   </div>
@@ -863,21 +870,21 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
             {matches.length > 0 && (
               <div className="grid grid-cols-1 gap-4 text-xs">
                 <div>
-                  <p className="font-semibold mb-2 text-xs uppercase tracking-wide text-muted-foreground">
+                  <p className="mb-2 text-small font-semibold text-muted-foreground">
                     Player Participation ({countParticipants(matches)}/{players.length})
                   </p>
                   <ParticipationChart matches={matches} nameMap={nameMap} allPlayerIds={players.map((p) => p.id)} />
                 </div>
                 <div>
-                  <p className="font-semibold mb-2 text-xs uppercase tracking-wide text-muted-foreground">Match Type Summary</p>
+                  <p className="mb-2 text-small font-semibold text-muted-foreground">Match Type Summary</p>
                   <MatchTypeChart matches={matches} />
                 </div>
                 <div>
-                  <p className="font-semibold mb-2 text-xs uppercase tracking-wide text-muted-foreground">Consecutive Game Audit</p>
+                  <p className="mb-2 text-small font-semibold text-muted-foreground">Consecutive Game Audit</p>
                   <ConsecutiveAudit matches={matches} nameMap={nameMap} />
                 </div>
                 <div>
-                  <p className="font-semibold mb-2 text-xs uppercase tracking-wide text-muted-foreground">
+                  <p className="mb-2 text-small font-semibold text-muted-foreground">
                     Rest Spacing Grid
                     <span className="ml-1 font-normal normal-case text-muted-foreground">(ideal rest: {settings.idealRestGames})</span>
                   </p>
@@ -888,8 +895,8 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
 
             {/* Partner Pairing Summary */}
             {matches.length > 0 && (
-              <details className="rounded-md border p-2 text-xs">
-                <summary className="cursor-pointer font-semibold select-none">Partner Pairing Summary ▼</summary>
+              <details className="border-t border-border pt-2 text-xs">
+                <summary className="flex min-h-11 cursor-pointer select-none items-center text-small font-semibold">Partner pairing summary</summary>
                 <div className="mt-2 max-h-48 overflow-y-auto">
                   <PartnerPairChart matches={matches} nameMap={nameMap} />
                 </div>
@@ -898,10 +905,10 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
 
             {/* Match Breakdown */}
             {matches.length > 0 && (
-              <details className="rounded-md border p-2 text-xs">
-                <summary className="cursor-pointer font-semibold select-none">Match Breakdown ▼</summary>
+              <details className="border-t border-border pt-2 text-xs">
+                <summary className="flex min-h-11 cursor-pointer select-none items-center text-small font-semibold">Match breakdown</summary>
                 <div className="mt-2 max-h-48 overflow-y-auto">
-                  <table className="w-full text-[11px]">
+                  <table className="w-full text-cap">
                     <thead>
                       <tr className="border-b text-muted-foreground text-left">
                         <th className="py-1 pr-2">#</th>
@@ -919,7 +926,7 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
                             <td className="py-1 pr-2 font-medium">{m.gameNumber}</td>
                             <td className="py-1 pr-2">{m.type}</td>
                             <td className="py-1 pr-2">{m.team1Level}v{m.team2Level}</td>
-                            <td className={`py-1 pr-2 ${gap > 2 ? 'text-red-500' : gap > 0 ? 'text-amber-500' : 'text-green-500'}`}>{gap}</td>
+                            <td className={`py-1 pr-2 ${gap > 2 ? 'text-destructive' : gap > 0 ? 'text-gold-ink' : 'text-success-ink'}`}>{gap}</td>
                             <td className="py-1 text-muted-foreground">
                               {name(m.team1Player1)}&nbsp;+&nbsp;{name(m.team1Player2)} vs {name(m.team2Player1)}&nbsp;+&nbsp;{name(m.team2Player2)}
                             </td>
@@ -953,7 +960,7 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
               <Button
                 variant={confirmingLock ? 'destructive' : 'default'}
                 onClick={handleLock}
-                className="w-full"
+                className={bigButton}
               >
                 {confirmingLock ? 'Confirm Lock? (tap again)' : 'Save & Lock Schedule'}
               </Button>
@@ -968,7 +975,7 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
           </div>
         ) : stage === 'locked' ? (
           <>
-            <div className="flex items-center gap-2 rounded-md border border-green-500/30 bg-green-500/10 px-3 py-2 text-xs text-green-700 dark:text-green-500">
+            <div className="flex items-center gap-2 rounded-md bg-muted px-3 py-2.5 text-small text-success-ink">
               <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="font-semibold">Schedule locked — {matches.length} matches queued</span>
             </div>
@@ -983,21 +990,21 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
               return (
                 <div className="grid grid-cols-1 gap-4 text-xs">
                   <div>
-                    <p className="font-semibold mb-2 text-xs uppercase tracking-wide text-muted-foreground">
+                    <p className="mb-2 text-small font-semibold text-muted-foreground">
                       Player Participation ({countParticipants(enrichedMatches)}/{players.length})
                     </p>
                     <ParticipationChart matches={enrichedMatches} nameMap={nameMap} allPlayerIds={players.map((p) => p.id)} />
                   </div>
                   <div>
-                    <p className="font-semibold mb-2 text-xs uppercase tracking-wide text-muted-foreground">Match Type Summary</p>
+                    <p className="mb-2 text-small font-semibold text-muted-foreground">Match Type Summary</p>
                     <MatchTypeChart matches={enrichedMatches} />
                   </div>
                   <div>
-                    <p className="font-semibold mb-2 text-xs uppercase tracking-wide text-muted-foreground">Consecutive Game Audit</p>
+                    <p className="mb-2 text-small font-semibold text-muted-foreground">Consecutive Game Audit</p>
                     <ConsecutiveAudit matches={enrichedMatches} nameMap={nameMap} />
                   </div>
                   <div>
-                    <p className="font-semibold mb-2 text-xs uppercase tracking-wide text-muted-foreground">
+                    <p className="mb-2 text-small font-semibold text-muted-foreground">
                       Rest Spacing Grid
                       <span className="ml-1 font-normal normal-case text-muted-foreground">(ideal rest: {settings.idealRestGames})</span>
                     </p>
@@ -1009,8 +1016,8 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
 
             {/* Partner Pairing Summary */}
             {matches.length > 0 && (
-              <details className="rounded-md border p-2 text-xs">
-                <summary className="cursor-pointer font-semibold select-none">Partner Pairing Summary ▼</summary>
+              <details className="border-t border-border pt-2 text-xs">
+                <summary className="flex min-h-11 cursor-pointer select-none items-center text-small font-semibold">Partner pairing summary</summary>
                 <div className="mt-2 max-h-48 overflow-y-auto">
                   <PartnerPairChart matches={matches} nameMap={nameMap} />
                 </div>
@@ -1113,7 +1120,7 @@ function HelpPopover({ text }: { text: string }) {
       {open && (
         <span
           role="tooltip"
-          className="absolute left-0 top-5 z-10 w-56 rounded-lg border border-primary-ink bg-popover p-2.5 text-[11.5px] font-normal leading-snug normal-case tracking-normal text-popover-foreground shadow-lg"
+          className="absolute left-0 top-5 z-10 w-56 rounded-lg border border-primary-ink bg-popover p-2.5 text-small font-normal leading-snug normal-case tracking-normal text-popover-foreground shadow-lg"
         >
           {text}
         </span>
@@ -1198,7 +1205,7 @@ function CheckField({
 
 function PinnedChip() {
   return (
-    <span className="mr-2 rounded border border-gold/40 px-1 text-[10px] font-bold uppercase tracking-wide text-gold-ink">
+    <span className="mr-2 text-cap font-semibold text-gold-ink">
       Pinned
     </span>
   )
@@ -1248,14 +1255,14 @@ function FourSlotPicker({
   )
   return (
     <div className="grid grid-cols-[1fr_auto_1fr] gap-2 items-center">
-      <div className="rounded-md border border-blue-500/30 bg-blue-500/5 p-2 space-y-1">
-        <p className="text-[10px] font-semibold text-blue-500 uppercase tracking-wide mb-1">Team 1</p>
+      <div className="space-y-1 rounded-md bg-muted p-2">
+        <p className="mb-1 text-cap font-semibold text-primary-ink">Team 1</p>
         {renderSelect('t1p1', 0)}
         {renderSelect('t1p2', 1)}
       </div>
-      <span className="text-xs font-bold text-muted-foreground text-center">vs</span>
-      <div className="rounded-md border border-orange-500/30 bg-orange-500/5 p-2 space-y-1">
-        <p className="text-[10px] font-semibold text-orange-500 uppercase tracking-wide mb-1">Team 2</p>
+      <span className="text-center text-small font-semibold text-muted-foreground">vs</span>
+      <div className="space-y-1 rounded-md bg-muted p-2">
+        <p className="mb-1 text-cap font-semibold text-court2">Team 2</p>
         {renderSelect('t2p1', 0)}
         {renderSelect('t2p2', 1)}
       </div>
@@ -1277,10 +1284,10 @@ function AuditMetric({
 }) {
   return (
     <div className={`rounded border p-2 space-y-0.5 ${highlight ? 'border-primary/40 bg-primary/5' : ''}`}>
-      <p className="text-[10px] text-muted-foreground leading-tight">{label}</p>
-      <p className={`font-bold text-sm ${highlight ? 'text-primary' : ''}`}>{value}</p>
+      <p className="text-cap text-muted-foreground leading-tight">{label}</p>
+      <p className={`text-body font-semibold tabular-nums ${highlight ? 'text-primary-ink' : ''}`}>{value}</p>
       {delta && (
-        <p className={`text-[10px] font-medium ${delta.good ? 'text-green-600' : 'text-amber-600'}`}>
+        <p className={`text-cap font-medium ${delta.good ? 'text-success-ink' : 'text-gold-ink'}`}>
           {delta.text}
         </p>
       )}
@@ -1292,7 +1299,7 @@ function ScoringRow({ label, value }: { label: string; value: number }) {
   const isBonus = value > 0 && label.includes('Wishes')
   const isPenalty = value < 0
   return (
-    <div className={`flex justify-between text-[11px] ${isPenalty ? 'text-red-500' : isBonus ? 'text-green-600' : 'text-muted-foreground'}`}>
+    <div className={`flex justify-between text-cap ${isPenalty ? 'text-destructive' : isBonus ? 'text-success-ink' : 'text-muted-foreground'}`}>
       <span>{isPenalty ? '−' : isBonus ? '+' : ''} {label}</span>
       <span>{Math.abs(value).toLocaleString()}</span>
     </div>
@@ -1332,14 +1339,14 @@ function ParticipationChart({
     <div className="space-y-1">
       {entries.map(([id, count]) => (
         <div key={id} className="flex items-center gap-2">
-          <span className={`w-20 truncate text-right text-[11px] shrink-0 ${count === 0 ? 'text-red-500 font-semibold' : 'text-muted-foreground'}`}>{nameMap.get(id) ?? id}</span>
+          <span className={`w-20 truncate text-right text-cap shrink-0 ${count === 0 ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>{nameMap.get(id) ?? id}</span>
           <div className="flex-1 bg-muted rounded h-4 overflow-hidden">
             <div
-              className={`h-4 rounded ${count === 0 ? 'bg-red-500' : 'bg-primary'}`}
+              className={`h-4 rounded ${count === 0 ? 'bg-destructive' : 'bg-primary'}`}
               style={{ width: `${(count / max) * 100}%` }}
             />
           </div>
-          <span className={`w-4 text-[11px] shrink-0 ${count === 0 ? 'text-red-500 font-semibold' : 'text-muted-foreground'}`}>{count}</span>
+          <span className={`w-4 text-cap shrink-0 ${count === 0 ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>{count}</span>
         </div>
       ))}
     </div>
@@ -1354,24 +1361,24 @@ function MatchTypeChart({ matches }: { matches: GeneratedMatch[] }) {
   const entries = [...counts.entries()].sort((a, b) => b[1] - a[1])
   const max = Math.max(...entries.map(([, c]) => c), 1)
   const colorMap: Record<string, string> = {
-    "Men's Doubles":   'bg-red-500',
-    "Women's Doubles": 'bg-pink-500',
-    'Mixed Doubles':   'bg-green-500',
-    '2Mvs2F Doubles':  'bg-blue-900',
-    '3-1 Doubles':     'bg-blue-400',
+    "Men's Doubles":   'bg-primary-ink',
+    "Women's Doubles": 'bg-live',
+    'Mixed Doubles':   'bg-success-ink',
+    '2Mvs2F Doubles':  'bg-court2',
+    '3-1 Doubles':     'bg-gold-ink',
   }
   return (
     <div className="space-y-1">
       {entries.map(([type, count]) => (
         <div key={type} className="flex items-center gap-2">
-          <span className="w-28 truncate text-right text-[11px] text-muted-foreground shrink-0">{type}</span>
+          <span className="w-28 truncate text-right text-cap text-muted-foreground shrink-0">{type}</span>
           <div className="flex-1 bg-muted rounded h-4 overflow-hidden">
             <div
-              className={`h-4 rounded ${colorMap[type] ?? 'bg-slate-400'}`}
+              className={`h-4 rounded ${colorMap[type] ?? 'bg-muted-foreground/60'}`}
               style={{ width: `${(count / max) * 100}%` }}
             />
           </div>
-          <span className="w-4 text-[11px] text-muted-foreground shrink-0">{count}</span>
+          <span className="w-4 text-cap text-muted-foreground shrink-0">{count}</span>
         </div>
       ))}
     </div>
@@ -1401,16 +1408,16 @@ function PartnerPairChart({
         const isHigh = count > 1 && count >= max / 2
         return (
           <div key={key} className="flex items-center gap-2">
-            <span className={`w-40 truncate text-right text-[11px] shrink-0 ${isHigh ? 'text-orange-500 font-semibold' : 'text-muted-foreground'}`} title={label}>
+            <span className={`w-40 truncate text-right text-cap shrink-0 ${isHigh ? 'text-gold-ink font-semibold' : 'text-muted-foreground'}`} title={label}>
               {label}
             </span>
             <div className="flex-1 bg-muted rounded h-4 overflow-hidden">
               <div
-                className={`h-4 rounded ${isHigh ? 'bg-orange-500' : 'bg-slate-400'}`}
+                className={`h-4 rounded ${isHigh ? 'bg-gold' : 'bg-muted-foreground/60'}`}
                 style={{ width: `${(count / max) * 100}%` }}
               />
             </div>
-            <span className={`w-4 text-[11px] shrink-0 ${isHigh ? 'text-orange-500 font-semibold' : 'text-muted-foreground'}`}>{count}</span>
+            <span className={`w-4 text-cap shrink-0 ${isHigh ? 'text-gold-ink font-semibold' : 'text-muted-foreground'}`}>{count}</span>
           </div>
         )
       })}
@@ -1437,14 +1444,14 @@ function ConsecutiveAudit({
   }
   if (violations.length === 0) {
     return (
-      <p className="flex items-center gap-1.5 text-xs text-green-700 dark:text-green-500">
+      <p className="flex items-center gap-1.5 text-small text-success-ink">
         <CircleCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         Clean schedule — no consecutive games
       </p>
     )
   }
   return (
-    <table className="w-full text-[11px]">
+    <table className="w-full text-cap">
       <thead>
         <tr className="text-muted-foreground border-b">
           <th className="text-left py-0.5">Player</th>
@@ -1504,7 +1511,7 @@ function RestSpacingChart({
           const sortedGames = [...gameSet].sort((a, b) => a - b)
           return (
             <div key={id} className="flex items-center gap-0 mb-0.5">
-              <span className="w-20 truncate text-right text-[10px] text-muted-foreground shrink-0 pr-1">
+              <span className="w-20 truncate text-right text-cap text-muted-foreground shrink-0 pr-1">
                 {nameMap.get(id) ?? id}
               </span>
               {Array.from({ length: numGames }, (_, i) => {
@@ -1519,9 +1526,9 @@ function RestSpacingChart({
                   } else {
                     const gap = g - prev
                     const under = idealGap - gap  // positive = rested less than ideal
-                    if (under <= 0) dotColor = 'bg-green-500'        // rested enough or more
-                    else if (under === 1) dotColor = 'bg-amber-400'  // 1 less than ideal
-                    else dotColor = 'bg-red-500'                      // 2+ less than ideal
+                    if (under <= 0) dotColor = 'bg-success'        // rested enough or more
+                    else if (under === 1) dotColor = 'bg-gold'  // 1 less than ideal
+                    else dotColor = 'bg-destructive'                      // 2+ less than ideal
                   }
                 }
                 return (
@@ -1537,10 +1544,10 @@ function RestSpacingChart({
           )
         })}
         {/* Legend */}
-        <div className="flex items-center gap-3 mt-2 pl-20 text-[10px] text-muted-foreground">
-          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-green-500 inline-block" /> Ideal or more rest</span>
-          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block" /> 1 game short</span>
-          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-red-500 inline-block" /> 2+ games short</span>
+        <div className="flex items-center gap-3 mt-2 pl-20 text-cap text-muted-foreground">
+          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-success inline-block" /> Ideal or more rest</span>
+          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-gold inline-block" /> 1 game short</span>
+          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-destructive inline-block" /> 2+ games short</span>
           <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-primary inline-block" /> First game</span>
         </div>
       </div>
