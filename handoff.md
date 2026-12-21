@@ -10,6 +10,7 @@ Updated: 2026-12-21 (night). Overwrite this file on every update; it is never a 
 - Old colours + old accents restored (POC `temporary_files/old-palette-poc.html`, option C) on branch `feature/old-colours`,
   merged to dev and main (production deploy via Vercel).
 - Owner pixel art: 1st/2nd/3rd bunnies in `RankDisc`; 6 tab-bar icons (`src/assets/nav/`). Merged to dev and main.
+- Home tab art replaced (owner's second version, same file `assets/nav/home.png`).
 - Toughest opponents keeps numbered discs (owner: no bunnies there).
 - Pushed `feature/old-colours` (1d1f809) to GitHub to keep the palette snapshot.
 
