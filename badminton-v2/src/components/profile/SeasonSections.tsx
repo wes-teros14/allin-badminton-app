@@ -57,8 +57,10 @@ function StatFigure({ value, label }: { value: string; label: string }) {
   )
 }
 
-function RankList({ label, items, subLabel }: {
+function RankList({ label, items, subLabel, plainRanks = false }: {
   label: string
+  /** Numbered discs only, no bunnies (owner, 2026-12-21: not for Toughest opponents). */
+  plainRanks?: boolean
   items: Array<{ nameSlug: string; count: number }>
   subLabel: (count: number) => string
 }) {
@@ -71,7 +73,7 @@ function RankList({ label, items, subLabel }: {
         <ul className="divide-y divide-border border-y border-border">
           {items.map((item, i) => (
             <li key={i} className="flex min-h-12 items-center gap-3 py-2">
-              <RankDisc rank={i + 1} />
+              <RankDisc rank={i + 1} plain={plainRanks} />
               <span className="min-w-0 flex-1 truncate text-body font-medium">{item.nameSlug}</span>
               <span className="shrink-0 text-small text-muted-foreground tabular-nums">{subLabel(item.count)}</span>
             </li>
@@ -254,6 +256,7 @@ export function SeasonSections({
           />
           <RankList
             label="Toughest opponents"
+            plainRanks
             items={s.toughestOpponents.map((o) => ({ nameSlug: o.nameSlug, count: o.losses }))}
             subLabel={(l) => `Lost ${l}×`}
           />

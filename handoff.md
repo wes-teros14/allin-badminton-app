@@ -10,6 +10,8 @@ Updated: 2026-12-21 (night). Overwrite this file on every update; it is never a 
 - Old colours + old accents restored (POC `temporary_files/old-palette-poc.html`, option C) on branch `feature/old-colours`,
   merged to dev and main (production deploy via Vercel).
 - Owner pixel art: 1st/2nd/3rd bunnies in `RankDisc`; 6 tab-bar icons (`src/assets/nav/`). Merged to dev and main.
+- Toughest opponents keeps numbered discs (owner: no bunnies there).
+- Pushed `feature/old-colours` (1d1f809) to GitHub to keep the palette snapshot.
 
 ## Current state
 - Pixel art checked in browser (DEV, 390 px, dark): leaderboard, season page, tab bar. NOT checked: light theme, 64 px celebration card.
@@ -25,8 +27,6 @@ Updated: 2026-12-21 (night). Overwrite this file on every update; it is never a 
 4. Carried over: delete Neon branch `before-waitlist-108`; counter removal step C (migration 106) per `tasks/todo.md`.
 
 ## Open questions
-- Push local branch `feature/old-colours` (1d1f809) to GitHub to keep the palette? Asked, no answer yet.
-- Bunnies on "Toughest opponents" too, or leaderboards only?
 - Admin session rows: add a per-session player/game count (new read)?
 - Move the e2e suite to seed Neon dev (mostly dead since the Neon move)?
 - Untracked folders in the repo root (`.agents/`, `.claude/skills/*`, `.codex/`, `agent/`, `temp/`, `new gc logo.png`): commit, ignore, or delete?

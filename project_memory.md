@@ -655,7 +655,8 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 - **Owner pixel art (2026-12-21), all 32 px PNG.** Assets: imported art in `badminton-v2/src/assets/` (hashed by Vite;
   put new sprites here, grouped by use), fixed-URL files in `public/` (favicon, PWA icons, `/bunny-thumbsup.png`).
   `assets/ranks/rank-{1-gold,2-silver,3-bronze}.png` replace the medal fills in `RankDisc` (every place badge: boards,
-  session Leaderboard tab, profile lists incl. Toughest opponents, celebration card). `assets/nav/*.png` = the 6 tab-bar
+  session Leaderboard tab, Best partners, Where you finished, celebration card). **Not on Toughest opponents** (owner
+  2026-12-21): `RankDisc plain` / `RankList plainRanks` keep numbered discs there. `assets/nav/*.png` = the 6 tab-bar
   icons (Home art has its own purple circle; raised 64 px, `ring-primary-ink` when active). Rule: render pixel art only at
   whole multiples (32 / 64 px) with `[image-rendering:pixelated]`; 24/34/52 px smears it. 4th+ keep the numbered disc.
   `assets/logo-nav.png` is now unused.
