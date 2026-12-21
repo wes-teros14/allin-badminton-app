@@ -2,8 +2,8 @@ import { dateTileParts } from '@/lib/sessionStamp'
 
 /**
  * A calendar page for a session: weekday, day, month ("THU / 19 / NOV"). Owner's pick from the redesign POC
- * (2026-12-21). `live` fills it with the brand purple: the one purple block on a list, so the session in play
- * stands out. The full date is in the sr-only text, so a screen reader hears "Thursday, November 19".
+ * (2026-12-21). `live` fills it with the brand purple, so the session in play
+ * stands out; the others sit on a purple tint (owner, 2026-12-21: old colours + accents). The full date is in the sr-only text, so a screen reader hears "Thursday, November 19".
  */
 export function DateTile({
   date,
@@ -22,8 +22,8 @@ export function DateTile({
   const box = size === 'md' ? 'w-[50px] rounded-lg pt-1.5 pb-[7px]' : 'w-10 rounded-md py-[5px]'
   const small = size === 'md' ? 'text-[10.5px]' : 'text-[9px]'
   const big = size === 'md' ? 'my-[3px] text-[22px]' : 'my-0.5 text-[17px]'
-  const tone = live ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'
-  const smallTone = live ? 'text-primary-foreground/80' : 'text-muted-foreground'
+  const tone = live ? 'bg-primary text-primary-foreground' : 'bg-primary-subtle text-foreground'
+  const smallTone = live ? 'text-primary-foreground/80' : 'text-primary-ink'
   return (
     <span className={`flex-none text-center leading-none ${box} ${tone} ${className}`}>
       <span className="sr-only">{long}</span>

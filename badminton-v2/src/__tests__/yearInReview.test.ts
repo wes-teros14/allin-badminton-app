@@ -71,9 +71,9 @@ describe('whereYouFinished', () => {
       cheers: [cheer('me', { defense: 31, offense: 2 }, 100), cheer('x', { offense: 10, defense: 5 })],
     })
     expect(rows).toEqual([
-      { board: 'Individual', detail: '4th · 55%' },
-      { board: 'Partners', detail: '2nd with raj name' },
-      { board: 'Cheers · Iron Defense', detail: '1st · 31%' },
+      { board: 'Individual', rank: 4, detail: '55%' },
+      { board: 'Partners', rank: 2, detail: 'with raj name' },
+      { board: 'Cheers · Iron Defense', rank: 1, detail: '31%' },
     ])
   })
 
@@ -83,7 +83,7 @@ describe('whereYouFinished', () => {
       pairs: [pair(1, 'raj', 'me')],
       cheers: [cheer('x', { offense: 10 })],
     })
-    expect(rows).toEqual([{ board: 'Partners', detail: '1st with raj name' }])
+    expect(rows).toEqual([{ board: 'Partners', rank: 1, detail: 'with raj name' }])
   })
 
   it('is empty when the player placed nowhere', () => {

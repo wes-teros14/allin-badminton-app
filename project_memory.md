@@ -576,7 +576,7 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 - **`--muted` is a *surface*, not a text colour.** 106 uses of `bg-muted`, zero bare `text-muted` —
   every muted text in the app is `text-muted-foreground`. The light block shipped with
   `--muted: #6B7280`, a mid-grey text colour, which would have slabbed all 106. It is now
-  `#EFEDEA` (neutral since the 2026-12-21 redesign). If you ever see a grey block where a skeleton should be, this token is why.
+  `#F1ECF6` light / `#1E1230` dark (purple-tinted; briefly neutral `#EFEDEA` during the 2026-12-21 redesign). If you ever see a grey block where a skeleton should be, this token is why.
 - Light-mode values that deliberately differ from dark, all because they land on white:
   `--gold` `#B87A00`, `--destructive` `#B3252B` (6.55 : 1; `#DC595E` was 3.71 : 1),
   `--ring` `#6F3E87`. `--primary` `#6F3E87` is 7.69 : 1 on white and is the same in both.
@@ -641,10 +641,17 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 
 - Plan: `tasks/redesign-plan.md` (review: `tasks/redesign-plan-review.md`). Look: `badminton-v2/temporary_files/modern-ui-whole-app.html`.
   Rejected earlier: `temporary_files/modern-ui-directions.html` (A/B/C, "still AI slop"); only B's date tile (THU / 19 / NOV) survived.
-- Direction: neutral surfaces (new values for existing tokens), purple only as accent; Geist only, rem type scale, tabular figures,
+- Direction: ~~neutral surfaces~~ (reverted same day, see next bullet), purple only as accent; Geist only, rem type scale, tabular figures,
   no `font-mono`; ruled lists, one container level; date tile wherever a session appears. New tokens: `--live`,
   `--destructive-fill` (white text on red), `--success-ink`; `@theme`: `text-cap/small/body/lead/title/display/score`
   (12/13/15/17/22/28/40 px), `rounded-box` (14 px), `ease-out-quint`, `ease-drawer`.
+- **Old colours + old accents back (owner, 2026-12-21: "app looks generic, the soul gone"; picked option C of
+  `temporary_files/old-palette-poc.html`).** Neutrals = pre-redesign purple-tinted values (dark bg `#0F0A18`, card `#1A1025`,
+  muted `#1E1230`, border `#2D1A40`, muted text `#B39DBB`; light `#FAF7FB` / `#F1ECF6` / `#E7E0EC` / `#6B5F73`). Accents:
+  `--rose` session-fact icons (`#A84767` light, `#C0577A` dark: old value is 3.4:1 on dark), date tiles on `bg-primary-subtle`
+  with purple day/month, tab bar pill behind active icon + raised 52 px rabbit, purple active tab labels (Leaderboard,
+  session detail, Data), gold band on the viewer's own leaderboard row always (`RankedBoard` `isOwnRow`; shimmer is now
+  `sweepOwnRow`). Rejected: tokens only (option B), grey (A). Layout, type scale, components of the redesign stay.
 - **Built 2026-12-21** (phase 0a commit 1151ac8, then all screens). Shared pieces: `DateTile`, `SessionMeta`/`MetaItem`,
   `PaymentStatusLine`, `BeforeGamesChecklist`, `AdminMoreMenu` (⋯ with two-tap confirm), `ListGroup`/`SectionHead`;
   `lib/nextSession.ts` (Home's one-shot read), `lib/sessionStamp.ts` `dateTileParts`/`formatSessionTime`.
@@ -658,7 +665,7 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 - Owner calls: keep 6 staff tabs; Finance session keeps 3 saves; Home shows next session; Pay button on Before-games checklist;
   live header still hides price/courts; celebration = bottom sheet with own placing only (no top 3: would need new data), ConfettiBurst stays; Warmups + Cool-down group = "Exercises".
 - Owner corrections during review: ties show the same RankDisc on every tied row (rejected "="); session details keep icons
-  (muted, 14 px; only the calendar icon goes beside the date tile); court icon must be `CourtIcon.tsx`;
+  (14 px, rose since the old-accents decision; only the calendar icon goes beside the date tile); court icon must be `CourtIcon.tsx`;
   season review row not grouped with exercises; Gallery icon = lucide Images / ImagePlus instead of camera.
 
 ## Testing
@@ -668,7 +675,8 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   **Mostly broken since the Neon move:** 2026-12-21 baseline (before the redesign) = 5 passed, 22 failed, 23 did not run —
   specs seed Supabase DEV while the app reads Neon dev, plus stale copy ("All-time Leaderboard"). The 3 `finance-totals`
   specs and the `/register` no-token spec pass. `public-homepage.spec.ts:75` is flaky: S1 Alex has uncheered seed games,
-  so the cheer gate can cover Home before "Welcome back!" is seen (2/4 failed after the redesign; pre-redesign rate not measured).
+  so the cheer gate can cover Home before "Welcome back!" is seen (2/4 failed after the redesign). Not a redesign regression: measured 2026-12-21 with `--repeat-each=8` on the same DEV data,
+  pre-redesign 92dd2b1 = 8/8 failed (no "Notice Board"), current = 8/8 passed; outcome depends on whether Alex owes cheers that day.
 - `npm run build` runs `tsc -b && vite build`. Vercel uses the same strict flags, so an unused import that is harmless in the editor fails the deploy.
 - To verify a UI change without Supabase reachable: launch Chromium via Playwright, stub `**/auth/v1/**` and `**/rest/v1/**` with `page.route`, and patch `localStorage.getItem` to answer any `sb-*-auth-token` lookup with a fake session. This renders the real component against fixed data and is how the admin-shortcut work was verified.
 

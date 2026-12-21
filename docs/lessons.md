@@ -87,3 +87,4 @@
 - Do not invent a category name for a group of rows. "Training" was my word for Warmups + Cool-down; the owner rejected it. Use a plain word that names what the rows hold ("Exercises") or ask.
 - In a POC, copy the app's custom icons (e.g. `CourtIcon.tsx` geometry, 28x24 box) instead of drawing my own. My made-up court with a net line looked wrong to the owner.
 - A new Tailwind theme name in an existing namespace (`--text-body` etc.) must also be registered in `extendTailwindMerge` (`lib/utils.ts`). Plain `twMerge` reads unknown `text-*` as a colour and silently drops one of `text-body text-primary-foreground` inside `cn()`.
+- Before measuring contrast in a POC, remove any `transition` on colour/background. `getComputedStyle` right after a theme switch returns the mid-transition colour; my first audit reported ~100 false failures.

@@ -81,8 +81,7 @@ export function CheersPanel({
     <div className="max-w-sm mx-auto px-4 pt-6 pb-10">
       {/* Header: who you cheer, where you are, then the question. No card — the rows are the content. */}
       <div className="flex items-center gap-3">
-        {/* No photo in the pending-cheer data, so this is the name-coloured initial disc. */}
-        <Avatar url={null} name={current.displayName} size={44} />
+        <Avatar url={current.avatarUrl ?? null} name={current.displayName} size={44} />
         <div className="min-w-0">
           <p className="text-small text-muted-foreground tabular-nums">
             Game {pendingMatch.gameNumber} done · cheer {cheeredCount + 1} of {totalPlayers}

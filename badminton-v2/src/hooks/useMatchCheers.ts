@@ -27,15 +27,17 @@ export interface UseMatchCheersResult {
   refresh: () => void
 }
 
-/** Display names for player ids; a failed lookup leaves names out (they then show as ids, as before). */
-async function fetchNames(ids: string[]): Promise<Map<string, string>> {
+/** Display names and photos for player ids; a failed lookup leaves them out (names then show as ids, as before). */
+async function fetchProfiles(ids: string[]): Promise<{ names: Map<string, string>; avatars: Map<string, string | null> }> {
   const names = new Map<string, string>()
-  if (ids.length === 0) return names
-  const { data } = await supabase.from('profiles').select('id, nickname, name_slug').in('id', ids)
-  for (const p of (data ?? []) as Array<{ id: string; nickname: string | null; name_slug: string }>) {
+  const avatars = new Map<string, string | null>()
+  if (ids.length === 0) return { names, avatars }
+  const { data } = await supabase.from('profiles').select('id, nickname, name_slug, avatar_url').in('id', ids)
+  for (const p of (data ?? []) as Array<{ id: string; nickname: string | null; name_slug: string; avatar_url: string | null }>) {
     names.set(p.id, formatDisplayName(p.nickname, p.name_slug))
+    avatars.set(p.id, p.avatar_url)
   }
-  return names
+  return { names, avatars }
 }
 
 /**
@@ -101,8 +103,8 @@ export function useMatchCheers(sessionIds: string[], liveSessionIds: string[] = 
       if (cheersRes.error) throw cheersRes.error
       const allMatches = (matchesRes.data ?? []) as CheerMatchRow[]
       const allCheers = (cheersRes.data ?? []) as Array<{ match_id: string; receiver_id: string }>
-      const nameMap = await fetchNames(otherPlayerIds(allMatches, userId))
-      setPendingRows(buildPendingRows(allMatches, allCheers, nameMap, userId))
+      const { names, avatars } = await fetchProfiles(otherPlayerIds(allMatches, userId))
+      setPendingRows(buildPendingRows(allMatches, allCheers, names, userId, avatars))
     } catch (error) {
       console.error('Failed to load pending cheers', error)
     } finally {
@@ -138,14 +140,14 @@ export function useMatchCheers(sessionIds: string[], liveSessionIds: string[] = 
       if (matchesRes.error) throw matchesRes.error
       const matches = (matchesRes.data ?? []) as CheerMatchRow[]
       const mine = myFinishedGames(matches, userId)
-      const [cheersRes, nameMap] = await Promise.all([
+      const [cheersRes, profiles] = await Promise.all([
         mine.length > 0
           ? supabase.from('cheers').select('match_id, receiver_id').eq('giver_id', userId).in('match_id', mine.map((m) => m.id))
           : Promise.resolve({ data: [], error: null }),
-        fetchNames(otherPlayerIds(matches, userId)),
+        fetchProfiles(otherPlayerIds(matches, userId)),
       ])
       if (cheersRes.error) throw cheersRes.error
-      const rows = buildPendingRows(matches, (cheersRes.data ?? []) as Array<{ match_id: string; receiver_id: string }>, nameMap, userId)
+      const rows = buildPendingRows(matches, (cheersRes.data ?? []) as Array<{ match_id: string; receiver_id: string }>, profiles.names, userId, profiles.avatars)
       setPendingRows((previous) => mergeSessionRows(previous, sessionId, rows))
     } catch (error) {
       console.error('Failed to reload pending cheers', error)

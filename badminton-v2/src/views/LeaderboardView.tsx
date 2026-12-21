@@ -237,7 +237,8 @@ function WinsLeaderboard({ view }: { view: SeasonView }) {
             entries={entries}
             tiedNoun="players"
             keyOf={(entry) => entry.playerId}
-            isOwnRow={swept ? (entry) => entry.playerId === view.viewerId : undefined}
+            isOwnRow={(entry) => entry.playerId === view.viewerId}
+            sweepOwnRow={swept}
             renderRow={(entry, variant) => <PlayerRowBody entry={entry} variant={variant} />}
           />
         )
@@ -274,7 +275,8 @@ function PairsLeaderboard({ view }: { view: SeasonView }) {
             entries={entries}
             tiedNoun="partnerships"
             keyOf={(entry) => entry.key}
-            isOwnRow={swept ? (entry) => entry.players.some((p) => p.id === view.viewerId) : undefined}
+            isOwnRow={(entry) => entry.players.some((p) => p.id === view.viewerId)}
+            sweepOwnRow={swept}
             renderRow={(entry, variant) => <PairRowBody entry={entry} variant={variant} />}
           />
         )
@@ -369,7 +371,8 @@ function CheerShareList({
           entries={ranked}
           tiedNoun="players"
           keyOf={(row) => row.playerId}
-          isOwnRow={swept ? (row) => row.playerId === viewerId : undefined}
+          isOwnRow={(row) => row.playerId === viewerId}
+          sweepOwnRow={swept}
           renderRow={(row, variant) => (
             <CheerShareRowBody name={names.get(row.playerId) ?? ''} row={row} variant={variant} />
           )}
@@ -552,7 +555,8 @@ function AwardsLeaderboard({ view }: { view: SeasonView }) {
                   entries={selected.rows}
                   tiedNoun="players"
                   keyOf={(row) => row.playerId}
-                  isOwnRow={swept ? (row) => row.playerId === view.viewerId : undefined}
+                  isOwnRow={(row) => row.playerId === view.viewerId}
+                  sweepOwnRow={swept}
                   renderRow={(row, variant) => (
                     <AwardRowBody
                       row={row}
@@ -661,7 +665,7 @@ export function LeaderboardView() {
             onClick={() => setTab(t)}
             className={`min-h-11 py-3 text-body font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               tab === t
-                ? 'text-foreground shadow-[inset_0_-2px_0_var(--primary-ink)]'
+                ? 'text-primary-ink shadow-[inset_0_-2px_0_var(--primary-ink)]'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >

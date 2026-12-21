@@ -11,23 +11,24 @@
     /* Height of the bottom tab bar (BottomTabBar.tsx: h-16 + the phone's safe area). Pages pad by
        it and the "Cheer later" bar sits on it, so nothing hides behind the bar. Theme-independent. */
     --tabbar-h: calc(4rem + env(safe-area-inset-bottom));
-    --background: #F6F5F3;
-    --foreground: #19171C;
+    /* Neutrals carry the brand purple again (owner, 2026-12-21: pre-redesign colours + accents, POC option C). */
+    --background: #FAF7FB;
+    --foreground: #1B1220;
     --card: #FFFFFF;
-    --card-foreground: #19171C;
+    --card-foreground: #1B1220;
     --popover: #FFFFFF;
-    --popover-foreground: #19171C;
+    --popover-foreground: #1B1220;
     --primary: #6F3E87;
     --primary-foreground: #ffffff;
-    --secondary: #EFEDEA;
-    --secondary-foreground: #19171C;
-    --muted: #EFEDEA;
-    --muted-foreground: #66616B;
-    --accent: #EFEDEA;
-    --accent-foreground: #19171C;
+    --secondary: #F1ECF6;
+    --secondary-foreground: #1B1220;
+    --muted: #F1ECF6;
+    --muted-foreground: #6B5F73;
+    --accent: #F1ECF6;
+    --accent-foreground: #1B1220;
     --destructive: #B3252B;
-    --border: #E3E0DB;
-    --input: #E3E0DB;
+    --border: #E7E0EC;
+    --input: #E7E0EC;
     --ring: #6F3E87;
     --chart-1: oklch(0.809 0.105 251.813);
     --chart-2: oklch(0.623 0.214 259.815);
@@ -36,12 +37,12 @@
     --chart-5: oklch(0.424 0.199 265.638);
     --radius: 0.625rem;
     --sidebar: #FFFFFF;
-    --sidebar-foreground: #19171C;
+    --sidebar-foreground: #1B1220;
     --sidebar-primary: oklch(0.205 0 0);
     --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: #EFEDEA;
-    --sidebar-accent-foreground: #19171C;
-    --sidebar-border: #E3E0DB;
+    --sidebar-accent: #F1ECF6;
+    --sidebar-accent-foreground: #1B1220;
+    --sidebar-border: #E7E0EC;
     --sidebar-ring: oklch(0.708 0 0);
     /* New brand-only tokens */
     --primary-hover: #8E24AA;
@@ -53,6 +54,8 @@
     --destructive-fill: #B3252B;
     --live: #C2362B;
     --success-ink: #15803D;
+    /* --rose: session fact icons (time, price, courts, place). 5.7:1 on white. */
+    --rose: #A84767;
     /* --gold is the medal, border and wash gold; --gold-ink is its text-safe
        pair. They differ in light because one #FFB200 cannot do both jobs on
        white: as a border it needs 3:1, as text it needs 4.5:1, and a gold dark
@@ -75,36 +78,36 @@
 }
 
 .dark {
-    --background: #0E0D11;
-    --foreground: #F4F2F6;
-    --card: #17161B;
-    --card-foreground: #F4F2F6;
-    --popover: #17161B;
-    --popover-foreground: #F4F2F6;
+    --background: #0F0A18;
+    --foreground: #FFFFFF;
+    --card: #1A1025;
+    --card-foreground: #FFFFFF;
+    --popover: #1A1025;
+    --popover-foreground: #FFFFFF;
     --primary: #6F3E87;
     --primary-foreground: #ffffff;
-    --secondary: #211F26;
-    --secondary-foreground: #F4F2F6;
-    --muted: #211F26;
-    --muted-foreground: #A29DAA;
-    --accent: #211F26;
-    --accent-foreground: #F4F2F6;
+    --secondary: #1E1230;
+    --secondary-foreground: #FFFFFF;
+    --muted: #1E1230;
+    --muted-foreground: #B39DBB;
+    --accent: #1E1230;
+    --accent-foreground: #FFFFFF;
     --destructive: #F07A7E;
-    --border: #2A2830;
-    --input: #2A2830;
+    --border: #2D1A40;
+    --input: #2D1A40;
     --ring: #6F3E87;
     --chart-1: oklch(0.809 0.105 251.813);
     --chart-2: oklch(0.623 0.214 259.815);
     --chart-3: oklch(0.546 0.245 262.881);
     --chart-4: oklch(0.488 0.243 264.376);
     --chart-5: oklch(0.424 0.199 265.638);
-    --sidebar: #17161B;
-    --sidebar-foreground: #F4F2F6;
+    --sidebar: #1A1025;
+    --sidebar-foreground: #FFFFFF;
     --sidebar-primary: #6F3E87;
     --sidebar-primary-foreground: #FFFFFF;
-    --sidebar-accent: #211F26;
-    --sidebar-accent-foreground: #F4F2F6;
-    --sidebar-border: #2A2830;
+    --sidebar-accent: #1E1230;
+    --sidebar-accent-foreground: #FFFFFF;
+    --sidebar-border: #2D1A40;
     --sidebar-ring: #6F3E87;
     --gold: #FFB200;
     --gold-ink: #FFB200;
@@ -118,6 +121,8 @@
     --destructive-fill: #B3252B;
     --live: #FF6B5E;
     --success-ink: #22C55E;
+    /* Lighter than the light-theme rose: #A84767 is only 3.4:1 on #0F0A18; this is 4.5:1. */
+    --rose: #C0577A;
 }
 
 .live-board-dark {
@@ -190,6 +195,7 @@
     --color-destructive-fill: var(--destructive-fill);
     --color-live: var(--live);
     --color-success-ink: var(--success-ink);
+    --color-rose: var(--rose);
     --radius-box: 14px;
     /* Type scale (own names: Tailwind already owns --text-sm etc.). */
     --text-cap: 0.75rem;

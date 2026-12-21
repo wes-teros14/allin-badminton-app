@@ -36,6 +36,15 @@ describe('buildPendingRows', () => {
     ])
   })
 
+  it('gives each player the photo from the avatar map, null when there is none', () => {
+    const avatars = new Map<string, string | null>([['a', 'https://img/a.webp'], ['b', null]])
+    const rows = buildPendingRows(matches, [], names, 'me', avatars)
+    const m3 = rows.find((r) => r.matchId === 'm3')!
+    expect(m3.players.map((p) => [p.playerId, p.avatarUrl ?? null])).toEqual([
+      ['a', 'https://img/a.webp'], ['b', null], ['c', null],
+    ])
+  })
+
   it('lists the other players to look up, once each', () => {
     expect(otherPlayerIds(matches, 'me').sort()).toEqual(['a', 'b', 'c'])
   })
