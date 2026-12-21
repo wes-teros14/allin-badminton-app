@@ -675,6 +675,16 @@
     </p>
   </div>
 
+  <div class="qa">
+    <p class="q">Why is there a green check on the date tile of a session card?</p>
+    <p class="a">
+      It means "you are registered". Claude added it in the 2026-12-21 card cleanup (option F) in place of the words
+      "Registered" at the top right of the card. The tick shows whenever <code>s.isRegistered</code> is true, in every status, in
+      <code>MySessionsView.tsx</code>. The words "Registration Open" were also removed, because the headcount already implies it.
+      A screen reader still hears "Registered". The owner had not chosen the tick as a final design; it came from the POC.
+    </p>
+  </div>
+
   <h2 class="topic" id="leaderboard">Leaderboard</h2>
   <div class="correction">
     <span class="label">Correction</span>

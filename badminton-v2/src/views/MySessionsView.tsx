@@ -1,12 +1,13 @@
 import { useId, useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
-import { ChevronDown, SlidersVertical, Wallet } from 'lucide-react'
+import { Link, useNavigate } from 'react-router'
+import { Check, ChevronDown } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { usePlayerSessions } from '@/hooks/usePlayerSessions'
 import type { SessionPickerItem, SessionRegistrant } from '@/hooks/usePlayerSessions'
 import { Avatar } from '@/components/Avatar'
 import { DateTile } from '@/components/DateTile'
-import { SessionMeta } from '@/components/SessionMeta'
+import { SessionMeta, VenueLine } from '@/components/SessionMeta'
+import { AdminMoreMenu } from '@/components/AdminMoreMenu'
 import { PaymentStatusLine } from '@/components/PaymentStatusLine'
 import { derivePaymentState } from '@/lib/paymentState'
 import { compareSessionsByScheduledDate } from '@/lib/nextSession'
@@ -16,8 +17,9 @@ import { waitlistedText } from '@/lib/waitlistRules'
 export { compareSessionsByScheduledDate }
 
 const ACTIVE_STATUSES = new Set(['in_progress', 'schedule_locked', 'registration_open', 'registration_closed'])
-const SHOW_REGISTERED_PILL_STATUSES = new Set(['in_progress', 'schedule_locked', 'registration_closed'])
 const REGISTERED_BADGE_CLASS = 'text-success-ink'
+/** Each session is its own framed row (owner, 2026-12-21), with a 10 px gap between them. */
+const SESSION_LIST_CLASS = 'flex flex-col gap-2.5 px-3'
 
 /**
  * "9 of 14 going", "All 14 slots taken", or "11 going" when there is no limit. With waitlisted players it adds
@@ -165,7 +167,8 @@ export function splitRuleLead(rule: string): { figure: string | null; rest: stri
   return m ? { figure: m[1], rest: m[2] } : { figure: null, rest: rule }
 }
 
-function statusBadge(s: SessionPickerItem) {
+/** Label null = nothing to say: "Registration Open" is the default, and "Registered" is the tick on the date tile. */
+function statusBadge(s: SessionPickerItem): { label: string | null; className: string; isActive: boolean } {
   if (s.status === 'in_progress') {
     return {
       label: 'Live',
@@ -176,7 +179,7 @@ function statusBadge(s: SessionPickerItem) {
 
   if (s.status === 'registration_open' && !s.isRegistered) {
     const opensLater = s.registration_opens_at && new Date(s.registration_opens_at) > new Date()
-    let label = 'Registration Open'
+    let label: string | null = null
 
     if (opensLater) {
       const d = new Date(s.registration_opens_at!)
@@ -196,7 +199,7 @@ function statusBadge(s: SessionPickerItem) {
 
   if (s.status === 'registration_open' && s.isRegistered) {
     return {
-      label: 'Registered',
+      label: null,
       className: REGISTERED_BADGE_CLASS,
       isActive: true,
     }
@@ -245,9 +248,9 @@ export function isUpcomingForPlayer(s: Pick<SessionPickerItem, 'status' | 'close
 /** One quiet line for the session rules. A pipe list keeps each rule's figure in semibold; prose stays as written. */
 function SessionRules({ notes }: { notes: string }) {
   const rules = splitSessionNotes(notes)
-  if (!rules) return <p className="mt-1 text-small leading-snug text-muted-foreground">{notes}</p>
+  if (!rules) return <p className="mt-1 line-clamp-2 text-small leading-snug text-muted-foreground">{notes}</p>
   return (
-    <p className="mt-1 text-small leading-snug text-muted-foreground tabular-nums">
+    <p className="mt-1 line-clamp-2 text-small leading-snug text-muted-foreground tabular-nums">
       {rules.map((rule, i) => {
         const { figure, rest } = splitRuleLead(rule)
         return (
@@ -275,41 +278,27 @@ function SessionRow({
   currentUserId: string | null
 }) {
   const badge = statusBadge(s)
+  const navigate = useNavigate()
   const live = s.status === 'in_progress'
-  const showRegisteredPill = s.isRegistered && SHOW_REGISTERED_PILL_STATUSES.has(s.status)
   // Same derivation as the session card and the admin payment panel — all three
   // surfaces read from one helper so they cannot drift (FR-020).
   const paymentState = derivePaymentState({ paid: s.paid, activeReceiptCount: s.activeReceiptCount, exempt: s.paymentExempt })
   const showRegistrants = (s.status === 'registration_open' || s.status === 'registration_closed') && s.registrants !== undefined
-  const shortcutClassName =
-    'grid h-11 w-11 place-items-center rounded-lg text-muted-foreground transition-[background-color,color,transform] duration-150 ease-out-quint hover:bg-muted hover:text-foreground active:scale-[0.97] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
   const showFinance = isAdmin && canSeeFinance
-  // Right padding that keeps row text clear of the shortcuts: one 44 px button
-  // or two with an 8 px gap, plus the 10 px inset. `reclaim` lets the name row
-  // take that space back, since the buttons only sit in the bottom corner.
-  const gutter = showFinance ? 'pr-28' : 'pr-16'
-  const reclaim = showFinance ? '-mr-24' : '-mr-12'
+  // Right padding that keeps row text clear of the one ⋯ button: 44 px plus the 10 px inset. `reclaim` lets
+  // the name row take that space back, since the button only sits in the bottom corner.
+  const gutter = 'pr-16'
+  const reclaim = '-mr-12'
   const shortcutInBody = isAdmin && !showRegistrants
   const adminShortcut = (position: string) => isAdmin && (
-    <div className={`absolute ${position} right-2.5 flex gap-2`}>
-      {showFinance && (
-        <Link
-          to={`/finance/${s.id}`}
-          aria-label={`Finance for ${s.name} (admin)`}
-          title="Session finance"
-          className={shortcutClassName}
-        >
-          <Wallet className="h-5 w-5" aria-hidden="true" />
-        </Link>
-      )}
-      <Link
-        to={`/session/${s.id}`}
-        aria-label={`Manage ${s.name} (admin)`}
-        title="Manage session"
-        className={shortcutClassName}
-      >
-        <SlidersVertical className="h-5 w-5" aria-hidden="true" />
-      </Link>
+    <div className={`absolute ${position} right-2.5`}>
+      <AdminMoreMenu
+        label={`Admin actions for ${s.name}`}
+        items={[
+          { label: 'Manage session', onSelect: () => navigate(`/session/${s.id}`) },
+          ...(showFinance ? [{ label: 'Finance', onSelect: () => navigate(`/finance/${s.id}`) }] : []),
+        ]}
+      />
     </div>
   )
 
@@ -317,7 +306,7 @@ function SessionRow({
     // The row body is a single <Link>, and an anchor cannot contain another
     // anchor or a button. So the admin shortcut and the "who's going" toggle
     // live outside it, as siblings in the same list item.
-    <li className="relative">
+    <li className="relative overflow-hidden rounded-2xl border border-border bg-card">
       <div className="relative">
         <Link
           to={`/sessions/${s.id}`}
@@ -328,32 +317,40 @@ function SessionRow({
             shortcutInBody ? `${gutter} pb-4` : 'pr-5'
           }`}
         >
-          <DateTile date={s.date} time={s.time} live={live} />
+          <span className="relative flex-none">
+            <DateTile date={s.date} time={s.time} live={live} />
+            {s.isRegistered && (
+              <span className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-success text-background ring-2 ring-background">
+                <Check className="size-3" strokeWidth={3.2} aria-hidden="true" />
+                <span className="sr-only">Registered</span>
+              </span>
+            )}
+          </span>
           <div className="min-w-0 flex-1">
             <div className={`flex items-start justify-between gap-3 ${shortcutInBody ? reclaim : ''}`}>
               <p className="text-lead font-semibold leading-tight tracking-[-0.01em] text-foreground">{s.name}</p>
               <div className="flex shrink-0 flex-nowrap justify-end gap-2 pt-0.5">
-                <span className={`whitespace-nowrap text-small font-semibold ${badge.className}`}>{badge.label}</span>
+                {badge.label && <span className={`whitespace-nowrap text-small font-semibold ${badge.className}`}>{badge.label}</span>}
                 {s.waitlistPlace != null && !s.isRegistered && (
                   <span className="whitespace-nowrap text-small font-semibold text-gold-ink">Waitlist #{s.waitlistPlace}</span>
-                )}
-                {showRegisteredPill && (
-                  <span className={`whitespace-nowrap text-small font-semibold ${REGISTERED_BADGE_CLASS}`}>Registered</span>
                 )}
               </div>
             </div>
 
+            {s.venue && <VenueLine venue={s.venue} className="mt-1" />}
             <SessionMeta
-              className="mt-1"
+              className="mt-0.5"
+              columns
               duration={s.duration}
               price={s.price}
               courtCount={s.court_count}
-              venue={s.venue}
+              hideCost={false}
             />
 
             {s.session_notes && <SessionRules notes={s.session_notes} />}
 
-            {s.isRegistered && s.paid !== null && (
+            {/* Money still owed stays on the card. Paid and no-fee say nothing the tick does not. */}
+            {s.isRegistered && s.paid !== null && (paymentState === 'unpaid' || paymentState === 'submitted') && (
               <p className="mt-1 text-small">
                 <PaymentStatusLine state={paymentState} />
               </p>
@@ -392,7 +389,7 @@ function SessionGroup({ title, children }: { title: string; children: ReactNode 
   return (
     <section aria-labelledby={headingId}>
       <h2 id={headingId} className="px-5 pb-2 pt-5 text-small font-semibold text-muted-foreground">{title}</h2>
-      <ul className="divide-y divide-border border-y border-border">{children}</ul>
+      <ul className={SESSION_LIST_CLASS}>{children}</ul>
     </section>
   )
 }
@@ -465,7 +462,7 @@ export function MySessionsView() {
                 </button>
               </div>
               <div id={pastListId}>
-                {showPast && <ul className="mt-3 divide-y divide-border border-y border-border">{pastSessions.map(row)}</ul>}
+                {showPast && <ul className={`mt-3 ${SESSION_LIST_CLASS}`}>{pastSessions.map(row)}</ul>}
               </div>
             </div>
           )}
