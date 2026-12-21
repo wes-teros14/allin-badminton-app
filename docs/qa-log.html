@@ -1422,6 +1422,17 @@
     </p>
   </div>
 
+  <div class="qa">
+    <p class="q">Why were the session meta icons (clock, price, courts, place) not pixel art?</p>
+    <p class="a">
+      The first pixel-art pass (commit <code>2c827d8</code>) covered only cheers, awards, the admin menu
+      and the tab bar. The meta line was not in that scope. It was a gap, not a decision. Now done: four
+      16&times;16 colour sprites in <code>src/assets/pixel-icons/meta-*.png</code>, drawn by
+      <code>scripts/pixel-icons/gen_meta.py</code> and <code>gen_peso.py</code>. Price is a coin stack
+      because a &#8369; sign inside a coin is unreadable at 16&nbsp;px.
+    </p>
+  </div>
+
   <h2 class="topic" id="match-schedule">Match schedule</h2>
 
   <div class="qa">

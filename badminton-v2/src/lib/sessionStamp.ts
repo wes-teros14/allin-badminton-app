@@ -59,6 +59,11 @@ export function dateTileParts(date: string | null | undefined): { weekday: strin
 }
 
 /** "6:00 PM" from a `sessions.time` value ("18:00:00"), or null. */
+export function formatSessionTimeShort(time: string | null | undefined): string | null {
+  const full = formatSessionTime(time)
+  return full ? full.replace(':00', '') : null
+}
+
 export function formatSessionTime(time: string | null | undefined): string | null {
   if (!time) return null
   const d = new Date(`1970-01-01T${time}`)

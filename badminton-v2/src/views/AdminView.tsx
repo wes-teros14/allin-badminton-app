@@ -153,14 +153,13 @@ function SessionRow({
         to={`/session/${session.id}`}
         className="flex min-w-0 flex-1 items-center gap-3.5 py-3.5 pl-5 outline-none transition-colors hover:bg-muted/40 focus-visible:bg-muted/40"
       >
-        <DateTile date={session.date} live={live} />
+        <DateTile date={session.date} time={session.time} live={live} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-body font-semibold leading-snug">{session.name}</span>
           <span className={`mt-0.5 block text-small font-semibold ${sessionStatusStyle(session.status).text}`}>
             {statusLabel(session)}
           </span>
           <SessionMeta
-            time={session.time}
             duration={session.duration}
             price={session.price}
             venue={session.venue}

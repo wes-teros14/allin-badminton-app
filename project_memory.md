@@ -621,6 +621,12 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   `RankDisc` — never change those.** The 17 were drawn against stale lucide/plain-disc references (this PC had not
   fetched), so they may not match the owner art yet. Show at a multiple of 32 px for hard edges (picker, cheers panel,
   admin menu); smaller sizes (profile 24, toast 20) scale smoothly. Rejected: v1 shaded "game item" look.
+- **Session facts (owner, 2026-12-21).** The start time shows on the `DateTile` (4th line, "6 PM"), not in `SessionMeta`,
+  which now shows only length, price, courts, place. `SessionMeta` icons are 16 x 16 colour pixel PNGs
+  (`src/assets/pixel-icons/meta-*.png`; gens `gen_meta.py`, `gen_peso.py`), shown at 16 px only. Price = coin stack.
+  Rejected: one-colour rose set (pin looked heavy), peso-sign coin (unreadable at 16 px), banknote, big gold peso sign.
+  Colour sprites have an ink outline that vanishes on the dark theme; bright fills carry the shape. `CourtIcon.tsx` is now unused.
+  The live-session header tile has no time (that screen has none).
 - Medals are `components/RankDisc.tsx` (numbered gold/silver/bronze disc, sizes sm/md/lg) on every board,
   Today, profile and the celebration card — never 🥇🥈🥉. `RankedBoard` is a ruled list (`divide-y`), podium
   rows taller (no tint band since 2026-12-21), tied rows each show the same disc (1, 1, 2), no "N tied" header.
