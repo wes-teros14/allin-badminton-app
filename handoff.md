@@ -11,7 +11,7 @@ Updated: 2026-12-21 (night). Overwrite this file on every update; it is never a 
   merged to dev and main (production deploy via Vercel).
 - Owner pixel art: 1st/2nd/3rd bunnies in `RankDisc`; 6 tab-bar icons (`src/assets/nav/`). Merged to dev and main.
 - Home tab art replaced (owner's second version, same file `assets/nav/home.png`).
-- Toughest opponents keeps numbered discs (owner: no bunnies there).
+- Removed "Best partners" and "Toughest opponents" (profile + season page) and the names query behind them (owner: redundant).
 - Pushed `feature/old-colours` (1d1f809) to GitHub to keep the palette snapshot.
 
 ## Current state
@@ -28,6 +28,7 @@ Updated: 2026-12-21 (night). Overwrite this file on every update; it is never a 
 4. Carried over: delete Neon branch `before-waitlist-108`; counter removal step C (migration 106) per `tasks/todo.md`.
 
 ## Open questions
+- `tallyHeadToHead` (`lib/seasonTally.ts`) has no caller now but has tests: delete both, or keep?
 - Admin session rows: add a per-session player/game count (new read)?
 - Move the e2e suite to seed Neon dev (mostly dead since the Neon move)?
 - Untracked folders in the repo root (`.agents/`, `.claude/skills/*`, `.codex/`, `agent/`, `temp/`, `new gc logo.png`): commit, ignore, or delete?
