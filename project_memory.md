@@ -683,6 +683,14 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   A new size token needs adding there too.
 - Settings = section select `?section=` (all sections stay mounted); `/payment-settings` → `?section=payments`.
   Players = list + `BottomSheet` editor (nickname saves on Enter, blur and close). Admin rows/courts use ⋯ menus.
+- **Session card cleanup on `/sessions` (owner, 2026-12-21; POC `temporary_files/session-card-final.html`).** Each session is a framed
+  row (`SESSION_LIST_CLASS`, rounded border, 10 px gap), not a divider list. Registered = green tick on the date tile (no "Registered"
+  or "Registration Open" text; other statuses keep their text). Venue on its own line (`VenueLine`); time, price, courts in one row
+  with an even 16 px gap (`SessionMeta columns`). Rules up to 2 lines. Payment line shows only for Unpaid or Awaiting confirmation
+  (paid and no-fee are hidden: the tick says enough). Admin = one `AdminMoreMenu` ⋯ (Manage, Finance) bottom right. Payment icon =
+  pixel credit card `meta-payment.png` (grid `scripts/pixel-icons/payment/card.txt`), owner pick D over receipt, banknote, wallet.
+  Rejected: venue in the list header (venue differs per session), fixed columns (gaps looked uneven), dots for slots (E, not built),
+  plain-text facts without icons (owner: keep icons).
 - Live board (kiosk) is NOT redesigned: owner 2026-12-21 "keep as current". Token changes must not alter it: pin today's dark values in `.live-board-dark`. On a light-theme tablet the kiosk is broken today (white card, white text; seen on DEV 2026-12-21), so the pins show the dark board there.
 - Review answers (owner 2026-12-21, "do what is recommended"): Finance keeps a real `<table>` (specs read cells); tested copy kept ("Payment: …", Home instruction line, leaderboard rule text on screen); type-scale/easing tokens must not reuse Tailwind names (`--text-sm`, `--ease-out`); new `--destructive-fill`, `--success-ink`. Owner OK "update tests if needed": structural test updates allowed, never weakening assertions; fix ~20 already-failing assertions in a separate commit first.
 - Owner calls: keep 6 staff tabs; Finance session keeps 3 saves; Home shows next session; Pay button on Before-games checklist;
