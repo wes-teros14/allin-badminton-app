@@ -380,7 +380,7 @@ export function CourtTabs({ courts, queued, finished, isLoading, sessionId, onDo
 
   const sectionHead = 'flex items-baseline justify-between pb-2 pt-[18px] text-small font-semibold text-muted-foreground'
   const iconButton =
-    'grid size-10 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30 ' + pressable
+    'grid size-10 touch:size-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30 ' + pressable
 
   if (isLoading) {
     return (
@@ -406,7 +406,7 @@ export function CourtTabs({ courts, queued, finished, isLoading, sessionId, onDo
   return (
     <div>
       <h2 className={sectionHead}>On court</h2>
-      <div className={`grid grid-cols-1 gap-2.5 ${courts.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+      <div className={`grid grid-cols-1 gap-2.5 ${courts.length > 1 ? 'md:grid-cols-2' : ''}`}>
         {courts.map((court, index) => {
           const previousCourt = index > 0 ? courts[index - 1] : null
           const nextCourt = index < courts.length - 1 ? courts[index + 1] : null
@@ -483,8 +483,8 @@ export function CourtTabs({ courts, queued, finished, isLoading, sessionId, onDo
                   <div className="flex items-center gap-1">
                     <span className="w-8 shrink-0 text-body font-medium tabular-nums text-muted-foreground">{m.gameNumber}</span>
                     <div className="min-w-0 flex-1 pr-1 text-body leading-snug">
-                      <p className="truncate font-medium">{m.t1p1} &amp; {m.t1p2}</p>
-                      <p className="truncate text-muted-foreground">vs {m.t2p1} &amp; {m.t2p2}</p>
+                      <p className="break-words font-medium">{m.t1p1} &amp; {m.t1p2}</p>
+                      <p className="break-words text-muted-foreground">vs {m.t2p1} &amp; {m.t2p2}</p>
                     </div>
                     <button
                       onClick={() => {
@@ -547,8 +547,8 @@ export function CourtTabs({ courts, queued, finished, isLoading, sessionId, onDo
                   <li key={m.id} className="flex items-center gap-1 py-1.5">
                     <span className="w-8 shrink-0 text-body font-medium tabular-nums text-muted-foreground">{m.gameNumber}</span>
                     <div className="min-w-0 flex-1 pr-1 text-body leading-snug text-muted-foreground">
-                      <p className="truncate">{m.t1p1} &amp; {m.t1p2}</p>
-                      <p className="truncate">vs {m.t2p1} &amp; {m.t2p2}</p>
+                      <p className="break-words">{m.t1p1} &amp; {m.t1p2}</p>
+                      <p className="break-words">vs {m.t2p1} &amp; {m.t2p2}</p>
                     </div>
                     <AdminMoreMenu
                       size={40}

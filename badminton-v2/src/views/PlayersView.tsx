@@ -58,8 +58,12 @@ function TwoPartSwitch<T extends string | boolean>({
 }) {
   return (
     <div className="flex min-h-14 items-center justify-between gap-3 px-3.5 py-1.5" title={title}>
-      <span className="text-body font-medium">{label}</span>
-      <div role="group" aria-label={label} className="inline-flex overflow-hidden rounded-md border border-input">
+      <span className="min-w-0 text-body font-medium">
+        {label}
+        {/* A finger cannot hover, so the tooltip text shows under the label. */}
+        {title && <span className="hidden text-cap font-normal text-muted-foreground touch:block">{title}</span>}
+      </span>
+      <div role="group" aria-label={label} className="inline-flex shrink-0 overflow-hidden rounded-md border border-input">
         {options.map(([option, text], i) => {
           const on = value === option
           return (
@@ -246,10 +250,10 @@ function PlayerRow({ player, clipState, onOpen }: {
       >
         <Avatar url={null} name={displayName(player)} size={36} className={player.isActive ? '' : 'opacity-60'} />
         <span className="min-w-0 flex-1">
-          <span className={`block truncate text-body font-semibold ${player.isActive ? '' : 'text-muted-foreground'}`}>
+          <span className={`block break-words text-body font-semibold ${player.isActive ? '' : 'text-muted-foreground'}`}>
             {displayName(player)}
           </span>
-          {second && <span className="block truncate text-small text-muted-foreground">{second}</span>}
+          {second && <span className="block break-words text-small text-muted-foreground">{second}</span>}
         </span>
         <span className="shrink-0 text-right">
           <span className={`block text-small ${status.className}`}>{status.text}</span>

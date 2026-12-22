@@ -54,7 +54,7 @@ export function PhotoViewer({ photos, index, sessionLabel, userId, canChange, ow
     <DialogPrimitive.Root open onOpenChange={(o) => { if (!o) onClose() }}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Popup
-          className="fixed inset-0 z-50 flex flex-col bg-[#07040C] text-white outline-none"
+          className="fixed inset-0 z-50 flex flex-col bg-[#07040C] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-white outline-none"
           onTouchStart={(e) => { touchX.current = e.touches[0].clientX }}
           onTouchEnd={(e) => {
             if (touchX.current === null) return
@@ -89,7 +89,7 @@ export function PhotoViewer({ photos, index, sessionLabel, userId, canChange, ow
               aria-label="Previous photo"
               disabled={index === 0}
               onClick={() => onIndex(index - 1)}
-              className="absolute left-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-black/45 disabled:opacity-0"
+              className="absolute left-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/45 disabled:opacity-0"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -98,7 +98,7 @@ export function PhotoViewer({ photos, index, sessionLabel, userId, canChange, ow
               aria-label="Next photo"
               disabled={index === photos.length - 1}
               onClick={() => onIndex(index + 1)}
-              className="absolute right-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-black/45 disabled:opacity-0"
+              className="absolute right-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/45 disabled:opacity-0"
             >
               <ChevronRight className="h-5 w-5" />
             </button>

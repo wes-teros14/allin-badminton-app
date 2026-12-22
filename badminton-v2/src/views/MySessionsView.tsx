@@ -317,10 +317,10 @@ function SessionRow({
             shortcutInBody ? `${gutter} pb-4` : 'pr-5'
           }`}
         >
-          <span className="relative flex-none">
+          <span className="relative flex flex-none self-start">
             <DateTile date={s.date} time={s.time} live={live} />
             {s.isRegistered && (
-              <span className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-success text-background ring-2 ring-background">
+              <span className="absolute -right-2.5 -top-2.5 grid size-5 place-items-center rounded-full bg-success text-background ring-2 ring-background">
                 <Check className="size-3" strokeWidth={3.2} aria-hidden="true" />
                 <span className="sr-only">Registered</span>
               </span>

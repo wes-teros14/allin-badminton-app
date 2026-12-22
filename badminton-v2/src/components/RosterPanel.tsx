@@ -67,7 +67,7 @@ function CashChip({ note, onSave, onEdit }: { note: string; onSave: (note: strin
         if (on) { if (note.trim().toLowerCase() === CASH.toLowerCase()) onSave(''); else onEdit() }
         else onSave(note.trim() === '' ? CASH : `${CASH}, ${note.trim()}`)
       }}
-      className={`inline-flex min-h-9 shrink-0 items-center rounded-md border px-2.5 text-small transition-colors ${
+      className={`inline-flex min-h-9 touch:min-h-11 shrink-0 items-center rounded-md border px-2.5 text-small transition-colors ${
         on ? 'border-gold-ink font-semibold text-gold-ink' : 'border-border text-muted-foreground hover:bg-muted'
       }`}
     >
@@ -103,7 +103,7 @@ function PaymentNoteLine({
     )
   }
   const cashOnly = note.trim().toLowerCase() === CASH.toLowerCase()
-  const linkClass = 'inline-flex min-h-9 items-center text-small text-muted-foreground underline underline-offset-4 hover:text-foreground'
+  const linkClass = 'inline-flex min-h-9 touch:min-h-11 touch:min-w-11 items-center text-small text-muted-foreground underline underline-offset-4 hover:text-foreground'
   if (note && !cashOnly) {
     return (
       <div className="mt-1 flex items-baseline gap-2 text-small text-primary-ink">
@@ -230,14 +230,14 @@ export function RosterPanel({ sessionId, editable = false, paymentOnly = false, 
                     <li key={player.registrationId} className="px-4 py-2.5">
                       <div className="flex items-center gap-2">
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-body font-medium">{formatDisplayName(player.nickname, player.nameSlug)}</span>
+                          <span className="block break-words text-body font-medium">{formatDisplayName(player.nickname, player.nameSlug)}</span>
                           {/* Paid and Unpaid already show on the switch; only the states it cannot show get a word. */}
                           {(state === 'submitted' || state === 'exempt') && (
                             <span className={`block text-small font-semibold ${STATE_TONE[state]}`}>{PAYMENT_STATE_LABEL[state]}</span>
                           )}
                         </span>
                         {state !== 'exempt' && (
-                          <div className="flex h-11 shrink-0 overflow-hidden rounded-md border border-border text-small font-semibold">
+                          <div className="flex h-11 touch:h-[46px] shrink-0 overflow-hidden rounded-md border border-border text-small font-semibold">
                             <button
                               onClick={() => updatePaid(player.registrationId, false)}
                               className={`px-3 transition-colors ${
@@ -272,7 +272,7 @@ export function RosterPanel({ sessionId, editable = false, paymentOnly = false, 
                             player.totalReceiptCount > 0 ? (
                               <button
                                 onClick={() => setViewingPlayerId(player.playerId)}
-                                className="inline-flex min-h-9 shrink-0 items-center text-small font-semibold text-primary-ink underline decoration-primary-ink/40 underline-offset-4"
+                                className="inline-flex min-h-9 touch:min-h-11 shrink-0 items-center text-small font-semibold text-primary-ink underline decoration-primary-ink/40 underline-offset-4"
                               >
                                 {player.totalReceiptCount} receipt{player.totalReceiptCount === 1 ? '' : 's'}
                               </button>
@@ -339,7 +339,7 @@ export function RosterPanel({ sessionId, editable = false, paymentOnly = false, 
           <ul className="divide-y divide-border">
             {players.map((player) => (
               <li key={player.registrationId} className="flex min-h-[52px] items-center gap-2 py-1 pl-4 pr-2 text-body">
-                <span className="min-w-0 flex-1 truncate font-medium">{formatDisplayName(player.nickname, player.nameSlug)}</span>
+                <span className="min-w-0 flex-1 break-words font-medium">{formatDisplayName(player.nickname, player.nameSlug)}</span>
 
                 {!editable && player.gender && (
                   <span className="shrink-0 text-small text-muted-foreground">{player.gender}</span>
@@ -350,13 +350,13 @@ export function RosterPanel({ sessionId, editable = false, paymentOnly = false, 
 
                 {editable && (
                   <>
-                    <div className="flex h-11 shrink-0 overflow-hidden rounded-md border border-border text-small font-semibold">
+                    <div className="flex h-11 touch:h-[46px] shrink-0 overflow-hidden rounded-md border border-border text-small font-semibold">
                       {(['M', 'F'] as const).map((g) => (
                         <button
                           key={g}
                           aria-pressed={player.gender === g}
                           onClick={() => updateSessionOverride(player.registrationId, g, player.level)}
-                          className={`w-9 transition-colors ${
+                          className={`w-9 touch:w-11 transition-colors ${
                             player.gender === g
                               ? 'bg-foreground text-background'
                               : 'bg-background text-muted-foreground hover:bg-muted'
@@ -417,7 +417,7 @@ export function RosterPanel({ sessionId, editable = false, paymentOnly = false, 
                   <li key={entry.id} className="flex min-h-[52px] items-center gap-2.5 py-1 pl-4 pr-2 text-body">
                     <span className="w-5 text-small tabular-nums text-muted-foreground">{index + 1}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{entry.name}</span>
+                      <span className="block break-words font-medium">{entry.name}</span>
                       <span className="block text-cap text-muted-foreground">{joinedLabel(entry.joinedAt)}</span>
                     </span>
                     {role === 'admin' && (
@@ -459,7 +459,7 @@ export function RosterPanel({ sessionId, editable = false, paymentOnly = false, 
                     return name.includes(addSearch.toLowerCase())
                   }).map((player) => (
                     <li key={player.id} className="flex items-center justify-between text-body">
-                      <span className="min-w-0 truncate">{formatDisplayName(player.nickname, player.nameSlug)}</span>
+                      <span className="min-w-0 break-words">{formatDisplayName(player.nickname, player.nameSlug)}</span>
                       <Button variant="ghost" className="h-11 px-3 text-body text-primary-ink" onClick={() => addPlayer(player.id)}>Add</Button>
                     </li>
                   ))}

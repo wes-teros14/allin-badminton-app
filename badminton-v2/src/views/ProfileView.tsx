@@ -41,7 +41,7 @@ function BuildStamp() {
       type="button"
       onClick={handleCopy}
       title="Copy this app version"
-      className="mx-auto mt-6 block select-all rounded-md px-2 py-1 text-cap text-muted-foreground tabular-nums transition-colors hover:bg-muted"
+      className="mx-auto mt-6 block select-all rounded-md px-2 py-1 touch:min-h-11 text-cap text-muted-foreground tabular-nums transition-colors hover:bg-muted"
     >
       {APP_BUILD_STAMP}
     </button>
@@ -79,7 +79,7 @@ function PastSeasonLink({ card }: { card: PastSeasonCard }) {
     <Link to={`/profile/season/${card.season.id}`} className={LINK_ROW}>
       <Trophy className="h-[18px] w-[18px] shrink-0 text-gold-ink" strokeWidth={2} aria-hidden="true" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-body font-medium text-foreground">Your {card.season.id} season</span>
+        <span className="block break-words text-body font-medium text-foreground">Your {card.season.id} season</span>
         <span className="block text-small text-muted-foreground tabular-nums">{seasonSummaryLine(card.sessions, card.games)}</span>
       </span>
       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -248,7 +248,7 @@ export function ProfileView() {
 
   if (!user) {
     return (
-      <div className="h-screen flex flex-col items-center justify-center gap-3">
+      <div className="h-dvh flex flex-col items-center justify-center gap-3">
         <p className="text-muted-foreground">Please sign in to view your profile.</p>
       </div>
     )
@@ -329,18 +329,18 @@ export function ProfileView() {
           <>
             <div className="min-w-0 flex-1">
               {profileLoaded ? (
-                <h1 className="truncate text-display font-[650] tracking-[-0.025em]">{heading}</h1>
+                <h1 className="break-words text-display font-[650] tracking-[-0.025em]">{heading}</h1>
               ) : (
                 <div className="my-1 h-7 w-32 rounded-md bg-muted animate-pulse" />
               )}
-              {showEmail && <p className="truncate text-small text-muted-foreground">{user.email}</p>}
+              {showEmail && <p className="break-words text-small text-muted-foreground">{user.email}</p>}
               {uploadingAvatar && <p className="mt-0.5 text-cap text-muted-foreground">Uploading…</p>}
             </div>
             <button
               onClick={() => setEditingNickname(true)}
               aria-label="Edit nickname"
               title="Edit nickname"
-              className="min-h-11 shrink-0 rounded-md px-2 text-sm font-semibold text-primary-ink transition-transform duration-150 ease-out-quint hover:bg-muted active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none"
+              className="min-h-11 touch:min-w-11 shrink-0 rounded-md px-2 text-sm font-semibold text-primary-ink transition-transform duration-150 ease-out-quint hover:bg-muted active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none"
             >
               Edit
             </button>

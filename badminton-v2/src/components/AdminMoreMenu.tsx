@@ -17,7 +17,7 @@ export interface AdminMenuItem {
 /**
  * The ⋯ button on admin rows and headers (redesign 2026-12-21). It holds the actions that are not the one
  * main action of the row, so "Delete" and "Edit" are not one tap away on every row. The trigger is a 44 px
- * target; `label` is its accessible name ("More actions for Dev Session 4").
+ * target (`size={40}` is 40 px with a mouse); `label` is its accessible name ("More actions for Dev Session 4").
  */
 export function AdminMoreMenu({
   label,
@@ -30,7 +30,7 @@ export function AdminMoreMenu({
   onOpenChange?: (open: boolean) => void
   size?: 40 | 44
 }) {
-  const box = size === 44 ? 'size-11' : 'size-10'
+  const box = size === 44 ? 'size-11' : 'size-10 touch:size-11'
   return (
     <Menu.Root onOpenChange={(open) => onOpenChange?.(open)}>
       <Menu.Trigger

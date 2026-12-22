@@ -41,7 +41,7 @@ export function CheersReminder({ label, open, onOpenChange, children }: CheersRe
           <DialogPrimitive.Title className="sr-only">Give your cheers</DialogPrimitive.Title>
           {children}
           <div className="px-4 pb-4">
-            <DialogPrimitive.Close className="min-h-10 w-full text-sm text-muted-foreground transition-colors hover:text-foreground">
+            <DialogPrimitive.Close className="min-h-11 w-full text-sm text-muted-foreground transition-colors hover:text-foreground">
               Later ↓
             </DialogPrimitive.Close>
           </div>

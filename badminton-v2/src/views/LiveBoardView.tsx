@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 import { useCourtState } from '@/hooks/useCourtState'
 import { useRealtime } from '@/hooks/useRealtime'
 import { CourtCard } from '@/components/CourtCard'
+import { Button } from '@/components/ui/button'
 import { AnnouncerButton } from '@/components/AnnouncerButton'
 import { useAnnouncer } from '@/hooks/useAnnouncer'
 
@@ -16,6 +17,8 @@ export function LiveBoardView() {
   const showReconnecting = !isClosed && (loadFailed || status === 'disconnected')
   const announcer = useAnnouncer({ sessionId, courts, isLoading })
   const [isPortrait, setIsPortrait] = useState(false)
+  // A phone with the rotation lock on cannot turn the board. This lets it show the courts one under the other.
+  const [portraitAllowed, setPortraitAllowed] = useState(false)
 
   useEffect(() => {
     const mql = window.matchMedia('(orientation: portrait)')
@@ -25,16 +28,17 @@ export function LiveBoardView() {
     return () => mql.removeEventListener('change', check)
   }, [])
 
-  const columnCount = Math.min(Math.max(courts.length, 1), 3)
+  const columnCount = isPortrait ? 1 : Math.min(Math.max(courts.length, 1), 3)
 
   return (
-    <div className="live-board-dark h-dvh w-screen overflow-hidden bg-background text-foreground relative">
-      {isPortrait && (
+    <div className="live-board-dark h-dvh w-full overflow-hidden pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] portrait:pt-[env(safe-area-inset-top)] bg-background text-foreground relative">
+      {isPortrait && !portraitAllowed && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-background">
           <div className="text-center space-y-4">
             <p className="text-5xl">^</p>
             <p className="text-xl font-semibold">Please rotate your device</p>
-            <p className="text-muted-foreground text-sm">LiveBoard requires landscape orientation</p>
+            <p className="text-muted-foreground text-sm">The LiveBoard is made for landscape</p>
+            <Button variant="outline" className="h-11 px-4" onClick={() => setPortraitAllowed(true)}>Use in portrait</Button>
           </div>
         </div>
       )}
@@ -66,21 +70,25 @@ export function LiveBoardView() {
       )}
 
       {(isLoading || hasSession) && (
-        <div
-          className="grid h-full gap-1 bg-border p-1"
-          style={{ gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))` }}
-        >
-          {courts.map((court) => (
-            <CourtCard
-              key={court.courtNumber}
-              label={court.label}
-              data={{ current: court.current, next: court.next }}
-              sessionId={sessionId}
-              isLoading={isLoading}
-              refresh={refresh}
-              splitScoring={splitMatchScoring}
-            />
-          ))}
+        /* Long names or a low screen can make the courts taller than the board. Then this area scrolls,
+           so Finish stays in reach. When everything fits, nothing scrolls. */
+        <div className="h-full overflow-y-auto overscroll-contain portrait:pb-16">
+          <div
+            className="grid min-h-full gap-1 bg-border p-1"
+            style={{ gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))` }}
+          >
+            {courts.map((court) => (
+              <CourtCard
+                key={court.courtNumber}
+                label={court.label}
+                data={{ current: court.current, next: court.next }}
+                sessionId={sessionId}
+                isLoading={isLoading}
+                refresh={refresh}
+                splitScoring={splitMatchScoring}
+              />
+            ))}
+          </div>
         </div>
       )}
 

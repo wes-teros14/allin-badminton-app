@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Popover } from '@base-ui/react/popover'
 import { toast } from 'sonner'
 import { ChevronDown, CircleCheck, Lock } from 'lucide-react'
 import { useRegisteredPlayers } from '@/hooks/useRegisteredPlayers'
@@ -514,7 +515,7 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
               <div className="flex items-center gap-2">
                 <select
                   aria-label="Settings preset"
-                  className="h-8 flex-1 rounded-md border bg-background px-2 text-xs"
+                  className="h-8 min-w-0 touch:h-11 flex-1 rounded-md border bg-background px-2 text-xs"
                   value={selectedPresetId}
                   onChange={(e) => {
                     const v = e.target.value
@@ -625,7 +626,7 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
 
             {/* Fixed Opening Games — rare, so closed unless something is pinned */}
             <details open={pinsOpen} onToggle={(e) => setPinsOpen(e.currentTarget.open)}>
-              <summary className="cursor-pointer text-small font-semibold text-muted-foreground select-none">
+              <summary className="cursor-pointer touch:py-3 text-small font-semibold text-muted-foreground select-none">
                 Fixed opening games
                 {pinnedCount > 0 && (
                   <span className="ml-2 text-cap font-semibold text-gold-ink">
@@ -707,7 +708,7 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
             {/* Scoring Weights — controls both generation and optimizer */}
             <hr />
             <details>
-              <summary className="cursor-pointer text-small font-semibold text-muted-foreground select-none">
+              <summary className="cursor-pointer touch:py-3 text-small font-semibold text-muted-foreground select-none">
                 Scoring weights
               </summary>
               <p className="mt-1 text-cap text-muted-foreground">
@@ -726,7 +727,7 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
                       const disabled = autoDisabled || manuallyDisabled
                       return (
                         <div key={key} className={`space-y-1 ${disabled ? 'opacity-40' : ''}`}>
-                          <label className="flex items-center gap-1.5 text-xs">
+                          <label className="flex items-center gap-1.5 touch:min-h-11 text-xs">
                             <input
                               type="checkbox"
                               checked={!manuallyDisabled}
@@ -739,7 +740,7 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
                                     : [...prev.disabledWeights, key],
                                 }))
                               }}
-                              className="h-4 w-4 rounded accent-primary"
+                              className="h-4 w-4 shrink-0 touch:size-6 rounded accent-primary"
                             />
                             {label}
                             <HelpPopover text={help} />
@@ -777,7 +778,7 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
                             value={Math.min(Math.max(settings[key], 0), max)}
                             disabled={disabled}
                             onChange={(e) => set(key, +e.target.value)}
-                            className="w-full accent-primary disabled:opacity-50"
+                            className="w-full touch:h-11 accent-primary disabled:opacity-50"
                           />
                         </div>
                       )
@@ -1088,44 +1089,24 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
  * help is unreachable on the touch device this panel is meant to run on.
  */
 function HelpPopover({ text }: { text: string }) {
-  const [open, setOpen] = useState(false)
-  const rootRef = useRef<HTMLSpanElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    function onOutside(e: MouseEvent) {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', onOutside)
-    return () => document.removeEventListener('mousedown', onOutside)
-  }, [open])
-
   return (
-    <span ref={rootRef} className="relative inline-flex">
-      <button
-        type="button"
+    <Popover.Root>
+      <Popover.Trigger
         aria-label="What does this do?"
-        aria-expanded={open}
-        onClick={(e) => {
-          e.preventDefault()
-          e.stopPropagation()
-          setOpen((v) => !v)
-        }}
-        className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border text-[9px] font-bold leading-none ${
-          open ? 'border-primary-ink text-primary-ink bg-primary-subtle' : 'border-muted-foreground text-muted-foreground'
-        }`}
+        // The button sits inside a <label>: without this, a tap also changes the checkbox.
+        onClick={(e) => e.preventDefault()}
+        className="relative grid h-4 w-4 shrink-0 touch:size-5 touch:text-cap place-items-center rounded-full border border-muted-foreground text-[9px] font-bold leading-none text-muted-foreground after:absolute after:-inset-3.5 after:content-[''] data-popup-open:border-primary-ink data-popup-open:bg-primary-subtle data-popup-open:text-primary-ink"
       >
         i
-      </button>
-      {open && (
-        <span
-          role="tooltip"
-          className="absolute left-0 top-5 z-10 w-56 rounded-lg border border-primary-ink bg-popover p-2.5 text-small font-normal leading-snug normal-case tracking-normal text-popover-foreground shadow-lg"
-        >
-          {text}
-        </span>
-      )}
-    </span>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner side="bottom" align="start" sideOffset={4} collisionPadding={12} className="z-50">
+          <Popover.Popup className="w-56 rounded-lg border border-primary-ink bg-popover p-2.5 text-small leading-snug text-popover-foreground shadow-lg outline-none">
+            {text}
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   )
 }
 
@@ -1163,7 +1144,7 @@ function SliderField({
             const n = +raw
             if (!Number.isNaN(n)) onChange(n)
           }}
-          className="h-6 w-16 shrink-0 rounded border bg-background px-1.5 text-right text-xs disabled:opacity-50"
+          className="h-6 touch:h-11 w-16 shrink-0 rounded border bg-background px-1.5 text-right text-xs disabled:opacity-50"
         />
       </div>
       <input
@@ -1173,7 +1154,7 @@ function SliderField({
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(+e.target.value)}
-        className="w-full accent-primary disabled:opacity-50"
+        className="w-full touch:h-11 accent-primary disabled:opacity-50"
       />
     </div>
   )
@@ -1189,13 +1170,13 @@ function CheckField({
   onChange: (v: boolean) => void
 }) {
   return (
-    <label className={`flex items-center gap-2 text-xs ${disabled ? 'opacity-50' : 'cursor-pointer'}`}>
+    <label className={`flex items-center gap-2 touch:min-h-11 text-xs ${disabled ? 'opacity-50' : 'cursor-pointer'}`}>
       <input
         type="checkbox"
         checked={checked}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
-        className="accent-primary"
+        className="accent-primary touch:size-6"
       />
       {label}
       {help && <HelpPopover text={help} />}
@@ -1245,7 +1226,7 @@ function FourSlotPicker({
       key={key}
       value={value[key]}
       onChange={(e) => handleChange(key, e.target.value)}
-      className={`player-select w-full h-8 rounded border bg-background text-foreground px-2 text-xs transition-colors ${
+      className={`player-select w-full h-8 touch:h-11 rounded border bg-background text-foreground px-2 text-xs transition-colors ${
         flashed.includes(key) ? 'border-court2 ring-1 ring-court2' : 'border-input'
       }`}
     >
@@ -1339,7 +1320,7 @@ function ParticipationChart({
     <div className="space-y-1">
       {entries.map(([id, count]) => (
         <div key={id} className="flex items-center gap-2">
-          <span className={`w-20 truncate text-right text-cap shrink-0 ${count === 0 ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>{nameMap.get(id) ?? id}</span>
+          <span className={`w-24 break-words text-right text-cap leading-tight shrink-0 ${count === 0 ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>{nameMap.get(id) ?? id}</span>
           <div className="flex-1 bg-muted rounded h-4 overflow-hidden">
             <div
               className={`h-4 rounded ${count === 0 ? 'bg-destructive' : 'bg-primary'}`}
@@ -1371,7 +1352,7 @@ function MatchTypeChart({ matches }: { matches: GeneratedMatch[] }) {
     <div className="space-y-1">
       {entries.map(([type, count]) => (
         <div key={type} className="flex items-center gap-2">
-          <span className="w-28 truncate text-right text-cap text-muted-foreground shrink-0">{type}</span>
+          <span className="w-28 text-right leading-tight text-cap text-muted-foreground shrink-0">{type}</span>
           <div className="flex-1 bg-muted rounded h-4 overflow-hidden">
             <div
               className={`h-4 rounded ${colorMap[type] ?? 'bg-muted-foreground/60'}`}
@@ -1408,7 +1389,7 @@ function PartnerPairChart({
         const isHigh = count > 1 && count >= max / 2
         return (
           <div key={key} className="flex items-center gap-2">
-            <span className={`w-40 truncate text-right text-cap shrink-0 ${isHigh ? 'text-gold-ink font-semibold' : 'text-muted-foreground'}`} title={label}>
+            <span className={`w-40 break-words text-right leading-tight text-cap shrink-0 ${isHigh ? 'text-gold-ink font-semibold' : 'text-muted-foreground'}`} title={label}>
               {label}
             </span>
             <div className="flex-1 bg-muted rounded h-4 overflow-hidden">
@@ -1501,9 +1482,9 @@ function RestSpacingChart({
       <div className="min-w-max">
         {/* Header row: game numbers */}
         <div className="flex items-center gap-0 mb-1">
-          <span className="w-20 shrink-0" />
+          <span className="w-24 shrink-0" />
           {Array.from({ length: numGames }, (_, i) => (
-            <span key={i} className="w-5 text-center text-[9px] text-muted-foreground">{i + 1}</span>
+            <span key={i} className="w-5 text-center text-cap text-muted-foreground">{i + 1}</span>
           ))}
         </div>
         {/* Player rows */}
@@ -1511,7 +1492,7 @@ function RestSpacingChart({
           const sortedGames = [...gameSet].sort((a, b) => a - b)
           return (
             <div key={id} className="flex items-center gap-0 mb-0.5">
-              <span className="w-20 truncate text-right text-cap text-muted-foreground shrink-0 pr-1">
+              <span className="w-24 break-words text-right text-cap leading-tight text-muted-foreground shrink-0 pr-1">
                 {nameMap.get(id) ?? id}
               </span>
               {Array.from({ length: numGames }, (_, i) => {
@@ -1544,7 +1525,7 @@ function RestSpacingChart({
           )
         })}
         {/* Legend */}
-        <div className="flex items-center gap-3 mt-2 pl-20 text-cap text-muted-foreground">
+        <div className="flex items-center gap-3 mt-2 pl-24 text-cap text-muted-foreground">
           <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-success inline-block" /> Ideal or more rest</span>
           <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-gold inline-block" /> 1 game short</span>
           <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-destructive inline-block" /> 2+ games short</span>

@@ -219,7 +219,7 @@ export function HomeView() {
 
   if (isLoading) {
     return (
-      <div className="h-screen flex items-center justify-center">
+      <div className="h-dvh flex items-center justify-center">
         <div className="h-8 w-8 rounded-full border-4 border-primary border-t-transparent animate-spin" />
       </div>
     )
@@ -227,7 +227,7 @@ export function HomeView() {
 
   if (!user) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center px-6 py-12">
+      <div className="min-h-dvh flex flex-col items-center justify-center px-6 py-12">
         <div className="w-full max-w-sm space-y-8 text-center">
           <div className="space-y-3">
             <img src="/logo-192.png" alt="Badminton Tayo" className="mx-auto w-20 h-20 rounded-full object-cover" />

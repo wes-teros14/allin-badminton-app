@@ -873,7 +873,7 @@ export function SessionPlayerDetailView() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-dvh bg-background text-foreground">
       {/* Tab bar */}
       <div className="flex justify-center items-center px-4 border-b border-border">
         <div className="flex gap-6" role="tablist" aria-label="Session sections">

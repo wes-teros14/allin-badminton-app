@@ -301,7 +301,7 @@ function PairRowBody({ entry, variant }: { entry: PairLeaderboardEntry; variant:
           />
         ))}
       </div>
-      <span className={`flex-1 min-w-0 line-clamp-2 ${podium ? 'text-lead font-semibold' : 'text-body font-medium'}`}>
+      <span className={`flex-1 min-w-0 break-words ${podium ? 'text-lead font-semibold' : 'text-body font-medium'}`}>
         {entry.players[0].displayName} &amp; {entry.players[1].displayName}
       </span>
       <RowStat winRate={entry.winRate} wins={entry.wins} losses={entry.losses} podium={podium} />
@@ -395,7 +395,7 @@ function CheerShareRowBody({
   const podium = variant === 'podium'
   return (
     <>
-      <span className={`flex-1 min-w-0 truncate ${podium ? 'text-lead font-semibold' : 'text-body font-medium'}`}>
+      <span className={`flex-1 min-w-0 break-words ${podium ? 'text-lead font-semibold' : 'text-body font-medium'}`}>
         {name}
       </span>
       <div className="text-right shrink-0">
@@ -590,7 +590,7 @@ function AwardRowBody({
   const podium = variant === 'podium'
   return (
     <>
-      <span className={`flex-1 min-w-0 truncate ${podium ? 'text-lead font-semibold' : 'text-body font-medium'}`}>
+      <span className={`flex-1 min-w-0 break-words ${podium ? 'text-lead font-semibold' : 'text-body font-medium'}`}>
         {row.name}
       </span>
       <div className="text-right shrink-0">

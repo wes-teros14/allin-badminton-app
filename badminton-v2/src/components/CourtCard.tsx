@@ -155,7 +155,7 @@ export function CourtCard({ label, data, sessionId, isLoading, refresh, splitSco
           <button
             onClick={() => setConfirmingFinish(false)}
             disabled={isSaving}
-            className="text-sm text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors"
+            className="text-sm text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors touch:min-h-11 touch:px-6"
           >
             Cancel
           </button>

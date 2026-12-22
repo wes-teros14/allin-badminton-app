@@ -56,7 +56,7 @@ function SessionPickerView() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background text-foreground">
+      <div className="min-h-dvh bg-background text-foreground">
         <div className="max-w-sm mx-auto px-4 py-8">
           <div className="flex flex-col gap-2">
             {Array.from({ length: 2 }).map((_, i) => (
@@ -70,14 +70,14 @@ function SessionPickerView() {
 
   if (sessions.length === 0) {
     return (
-      <div className="h-screen flex items-center justify-center">
+      <div className="h-dvh flex items-center justify-center">
         <p className="text-muted-foreground text-lg">No active session</p>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-dvh bg-background text-foreground">
       <div className="max-w-sm mx-auto px-4 py-8">
         <p className="text-sm text-muted-foreground mb-3">Select Session</p>
         <div className="flex flex-col gap-2">
@@ -149,7 +149,7 @@ function PlayerListViewInner({ sessionId }: { sessionId?: string } = {}) {
 
   if (!isLoading && !hasSession) {
     return (
-      <div className="h-screen flex items-center justify-center">
+      <div className="h-dvh flex items-center justify-center">
         <p className="text-muted-foreground text-lg">No active session</p>
       </div>
     )
@@ -160,7 +160,7 @@ function PlayerListViewInner({ sessionId }: { sessionId?: string } = {}) {
     : ''
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-dvh bg-background text-foreground">
       <div className="max-w-sm mx-auto px-4 py-8">
         {isLoading ? (
           <div className="mb-6 space-y-1">
@@ -367,7 +367,7 @@ export function AllMatchesView({ sessionId, embedded = false }: { sessionId: str
   }
 
   return (
-    <div className={embedded ? 'relative' : 'min-h-screen bg-background text-foreground relative'}>
+    <div className={embedded ? 'relative' : 'min-h-dvh bg-background text-foreground relative'}>
       {!embedded && <LiveIndicator status={status} onRefresh={refresh} />}
       <div className={`max-w-sm mx-auto px-4 ${embedded ? 'py-4' : 'py-8'}`}>
         <BoardHeader
@@ -410,7 +410,7 @@ export function AllMatchesView({ sessionId, embedded = false }: { sessionId: str
             value={selectedPlayer}
             onChange={(e) => setSelectedPlayer(e.target.value)}
             aria-label="Filter by player"
-            className="mt-3 w-full h-9 rounded-lg border border-input bg-background text-foreground px-3 text-sm"
+            className="mt-3 w-full h-9 touch:h-11 rounded-lg border border-input bg-background text-foreground px-3 text-sm"
           >
             <option value="">All players</option>
             {playerNames.map((n) => (
@@ -461,7 +461,7 @@ function ScheduleView({ nameSlug, sessionId: sessionIdParam }: { nameSlug: strin
 
   if (!isLoading && notFound) {
     return (
-      <div className="h-screen flex items-center justify-center">
+      <div className="h-dvh flex items-center justify-center">
         <p className="text-muted-foreground text-lg">Player not found</p>
       </div>
     )
@@ -473,7 +473,7 @@ function ScheduleView({ nameSlug, sessionId: sessionIdParam }: { nameSlug: strin
   const nextUpMatch = firstQueuedIndex >= 0 ? matches[firstQueuedIndex] : null
 
   return (
-    <div className="min-h-screen bg-background text-foreground relative">
+    <div className="min-h-dvh bg-background text-foreground relative">
       {isLoading ? (
         <PlayerScheduleHeaderSkeleton />
       ) : (
@@ -493,7 +493,7 @@ function ScheduleView({ nameSlug, sessionId: sessionIdParam }: { nameSlug: strin
         <div className="flex justify-end px-4 mt-2">
           <Link
             to={`/match-schedule/session/${sessionId}?show=all`}
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+            className="touch:inline-flex touch:min-h-11 touch:items-center text-xs text-muted-foreground hover:text-foreground transition-colors"
           >
             All Games
           </Link>

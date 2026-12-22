@@ -118,7 +118,7 @@ export function CelebrationCard({
         role="dialog"
         aria-modal="true"
         aria-label={several ? `${achievements.length} to celebrate` : cardHeadline(best)}
-        className={`fixed inset-x-0 bottom-0 z-[61] mx-auto w-full max-w-md rounded-t-box border-t border-border bg-card px-5 pt-2.5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] ${
+        className={`fixed inset-x-0 bottom-0 z-[61] mx-auto max-h-[88dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-box border-t border-border bg-card px-5 pt-2.5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] ${
           reduced ? '' : leaving ? 'animate-celebration-out' : 'animate-celebration-in'
         } motion-reduce:animate-none`}
       >
@@ -131,7 +131,7 @@ export function CelebrationCard({
               {achievements.map((a, i) => (
                 <li key={i} className="flex min-h-11 items-center gap-3 py-2">
                   <span className="flex w-7 shrink-0 justify-center"><Icon placing={a} big={false} /></span>
-                  <span className="min-w-0 flex-1 truncate text-body font-medium">{boardLabel(a).title}</span>
+                  <span className="min-w-0 flex-1 break-words text-body font-medium">{boardLabel(a).title}</span>
                   <span className="shrink-0 text-small font-semibold text-muted-foreground tabular-nums">{ordinal(a.rank)}</span>
                 </li>
               ))}

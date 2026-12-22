@@ -516,11 +516,11 @@ export function MatchBoard({
           <div className="border-t border-border">
             {upNext.map((m, i) => (
               <GameRow key={m.id} gameNumber={m.gameNumber}>
-                <div className="truncate">
+                <div className="break-words">
                   {pairNames(m.team1)} <span className="text-muted-foreground">vs</span> {pairNames(m.team2)}
                 </div>
                 {grouped && (
-                  <div className="truncate text-small text-muted-foreground">
+                  <div className="break-words text-small text-muted-foreground">
                     {sessionStarted
                       ? i === 0 ? 'First open court' : `${i + 1} games away`
                       : 'First on court'}
@@ -538,8 +538,8 @@ export function MatchBoard({
           <div className="border-t border-border">
             {later.map((m) => (
               <GameRow key={m.id} gameNumber={m.gameNumber}>
-                <div className="truncate">{pairNames(m.team1)}</div>
-                <div className="truncate text-muted-foreground">vs {pairNames(m.team2)}</div>
+                <div className="break-words">{pairNames(m.team1)}</div>
+                <div className="break-words text-muted-foreground">vs {pairNames(m.team2)}</div>
               </GameRow>
             ))}
           </div>
@@ -563,7 +563,7 @@ export function MatchBoard({
               const hasWinner = m.outcome != null && !isDraw
               return (
                 <GameRow key={m.id} gameNumber={m.gameNumber}>
-                  <div className="truncate">
+                  <div className="break-words">
                     <span className={hasWinner ? 'font-semibold text-foreground' : 'text-foreground'}>
                       {pairNames(leading)}
                     </span>{' '}
@@ -732,8 +732,8 @@ export function PersonalGameCard({
         ) : null
       }
     >
-      <div className={`truncate ${isNextUp ? 'font-semibold' : ''} text-foreground`}>{pairNames(mine)}</div>
-      <div className="truncate text-muted-foreground">vs {pairNames(theirs)}</div>
+      <div className={`break-words ${isNextUp ? 'font-semibold' : ''} text-foreground`}>{pairNames(mine)}</div>
+      <div className="break-words text-muted-foreground">vs {pairNames(theirs)}</div>
     </GameRow>
   )
 }
