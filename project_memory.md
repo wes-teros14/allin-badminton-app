@@ -551,12 +551,11 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   oscillating player (7th, 6th, 7th, 6th) turns out to make it feel cheap. "First appearance" is distinguished from a return to a board by `bestEver`, not by the
   previous snapshot.
 - **`sessions.session_notes` is a pipe-separated list, not prose.** Admins write it as
-  `6 games | 21 pts/game | 1 set/game | 1 new shuttle/game @ 1st 20 games`, so the session card on
-  `/sessions` parses it with `splitSessionNotes()` (`src/views/MySessionsView.tsx`) and renders one
-  chip per rule — a long note grows a row instead of being clamped and cut mid-word. The helper
-  returns `null` when fewer than two rules survive the split, and the card falls back to a plain
-  unclamped text line, so a note genuinely written as prose still reads correctly. Nothing enforces
-  the pipe format at the database or the admin form; it is a convention the renderer merely exploits.
+  `6 games | 21 pts/game | 1 set/game | 1 new shuttle/game @ 1st 20 games`. Every screen shows it through
+  `components/SessionRules.tsx` (one line, ` · ` between rules, leading figure semibold): `/sessions` cards (2-line clamp),
+  the register panel on `/sessions/:id`, and the admin session header (both in full). Never print the raw note. Helpers in
+  `lib/sessionNotes.ts`; `splitSessionNotes()` returns `null` for fewer than two rules, then the note shows as written.
+  Nothing enforces the pipe format at the database or the admin form.
 - **Nicknames are not unique.** `profiles.nickname` is free text; `disambiguateDisplayNames` qualifies collisions ("Alexis (Cruz)") so two people don't collapse into one on screen.
 - **A roster level is a per-session override that sticks.** `session_registrations.level` (and `gender`)
   win over `profiles` wherever both `useRoster` and `useRegisteredPlayers` read `r.level ?? profile.level`.

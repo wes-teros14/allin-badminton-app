@@ -2,7 +2,7 @@ import { supabase } from '@/lib/supabase'
 import { formatDisplayName } from '@/lib/formatDisplayName'
 import { firstOnCourtGames } from '@/lib/matchGenerator'
 import { normalizeCourtCount } from '@/lib/courts'
-import { splitSessionNotes } from '@/views/MySessionsView'
+import { splitSessionNotes } from '@/lib/sessionNotes'
 
 // ---------------------------------------------------------------------------
 // Session share image

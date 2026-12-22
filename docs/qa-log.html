@@ -647,7 +647,7 @@
       structured data wearing a sentence’s clothes.
     </p>
     <p class="a">
-      <code>splitSessionNotes()</code> in <code>src/views/MySessionsView.tsx</code> splits on
+      <code>splitSessionNotes()</code> in <code>src/lib/sessionNotes.ts</code> splits on
       <code>|</code>, trims and drops empties, and returns <code>null</code> when fewer than two rules
       survive. Two or more rules render as wrapping chips (<code>bg-muted</code>, <code>text-xs</code>)
       and nothing is ever truncated — the block just grows a row. One rule, or a note written as

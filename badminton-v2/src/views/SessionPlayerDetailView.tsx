@@ -18,6 +18,7 @@ import { usePaymentSettings } from '@/hooks/usePaymentSettings'
 import { useRealtime } from '@/hooks/useRealtime'
 import { useSessionReceipts, signReceiptUrls, type SessionReceipt } from '@/hooks/useSessionReceipts'
 import { PersonalGameCard, SessionProgress, NoResultsYet } from '@/components/MatchBoard'
+import { SessionRules } from '@/components/SessionRules'
 import { PlayerCourtTabs } from '@/components/PlayerCourtTabs'
 import { AllMatchesView } from '@/views/PlayerView'
 import { PlayerScheduleHeader, PlayerScheduleHeaderSkeleton } from '@/components/PlayerScheduleHeader'
@@ -534,7 +535,7 @@ function ScheduleTab({
         const primaryButton = 'min-h-11 w-full rounded-lg bg-primary text-body font-semibold text-primary-foreground transition-[opacity,transform] duration-150 ease-out-quint active:scale-[0.97] motion-reduce:transform-none disabled:opacity-50'
         return (
           <div className="mx-auto max-w-sm space-y-3 border-b border-border px-5 py-4 sm:max-w-md md:max-w-lg">
-            {sessionNotes && <p className="text-small text-muted-foreground">{sessionNotes}</p>}
+            {sessionNotes && <SessionRules notes={sessionNotes} />}
             {opensLater ? (
               <div className="flex min-h-11 w-full items-center justify-center rounded-lg bg-muted text-body font-semibold text-muted-foreground">
                 Opens at {opensLabel}

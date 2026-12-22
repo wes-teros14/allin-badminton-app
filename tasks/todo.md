@@ -1007,3 +1007,8 @@ Review: no page scrolls sideways. New rule for controls: put `touch:` sizes on t
 
 - [x] Light is the default; new storage key moves every device to light one time
 - [x] Checked: old key dark/light/empty, a tap on Dark or Light stays after a reload, live board stays dark
+
+# 2026-12-22 — Same session rules format on every screen
+
+- [x] Shared `SessionRules` component; used on the cards, the register panel and the admin session header
+- [x] Build, lint, unit tests, Chrome check of all three screens
