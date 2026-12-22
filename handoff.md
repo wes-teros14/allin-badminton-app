@@ -1,8 +1,9 @@
 # Handoff — current snapshot
 
-Updated: 2026-12-22, 7:10 PM (end of session, this PC). Overwrite this file on every update; it is never a running history.
+Updated: 2026-12-22, evening (end of session, this PC). Overwrite this file on every update; it is never a running history.
 
 ## Done this session
+- Dark theme switched off for everybody (one switch in `index.html`, see `project_memory.md`); Theme row hidden on My Profile.
 - Session rules (notes) now have the card format on the player's register panel and the admin session header (`SessionRules`).
 - Page background "Pixel mix", medium, on every page except the live board (details in `project_memory.md`).
 - Light is the default theme; every device goes to light once, then keeps its own choice (new storage key).
@@ -13,6 +14,7 @@ Updated: 2026-12-22, 7:10 PM (end of session, this PC). Overwrite this file on e
 - `npm run build` clean; 860/860 unit tests pass.
 - Background checked in Chrome on 25 page views, phone and desktop, dark and light.
 - Session rules checked in Chrome (phone size, light): cards, register panel, admin header; list and prose notes.
+- Dark switch checked in Chrome: off = light even with dark stored; on = dark works again.
 - NOT checked: real phones, Safari (parked), cheer screen with the pattern, e2e suite, the live site after the push.
 
 ## Next steps

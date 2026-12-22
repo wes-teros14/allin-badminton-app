@@ -15,6 +15,7 @@ import { resizeImageFile } from '@/lib/imageResize'
 import { toast } from 'sonner'
 import { Avatar } from '@/components/Avatar'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { useTheme } from '@/hooks/useTheme'
 import { Camera, ChevronRight, Flame, Snowflake, Trophy } from 'lucide-react'
 import { ROUTINES, exerciseCountText, fetchWarmupCount, type Routine } from '@/lib/warmups'
 import { APP_BUILD_STAMP } from '@/lib/appBuild'
@@ -128,6 +129,7 @@ function PastSeasons({ load }: { load: ReturnType<typeof usePastSeasonCards> }) 
 
 export function ProfileView() {
   const { user, isLoading: authLoading } = useAuth()
+  const { isDarkAvailable } = useTheme()
   // My Profile shows the current season only; past seasons open their own page.
   const [today] = useState(localToday)
   const scope = useMemo(() => boardScope(null, today), [today])
@@ -358,12 +360,14 @@ export function ProfileView() {
         <RoutineLink routine="cooldown" />
       </Group>
 
-      <Group title="App">
-        <div className={ROW}>
-          <span className="flex-1 text-body font-medium text-foreground">Theme</span>
-          <ThemeToggle />
-        </div>
-      </Group>
+      {isDarkAvailable && (
+        <Group title="App">
+          <div className={ROW}>
+            <span className="flex-1 text-body font-medium text-foreground">Theme</span>
+            <ThemeToggle />
+          </div>
+        </Group>
+      )}
 
       <div>
         <button

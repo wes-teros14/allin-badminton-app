@@ -1,5 +1,7 @@
 <!doctype html>
-<html lang="en">
+<!-- data-dark-theme: "off" shows light to everybody and hides the Theme row on My Profile. "on" brings dark back.
+     This is the only switch: the script below and ThemeContext.tsx read it. -->
+<html lang="en" data-dark-theme="off">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" sizes="32x32" href="/logo-32.png" />
@@ -15,7 +17,10 @@
       (function () {
         var theme = 'light'
         try {
-          if (localStorage.getItem('badminton-theme-v2') === 'dark') theme = 'dark'
+          if (
+            document.documentElement.dataset.darkTheme !== 'off' &&
+            localStorage.getItem('badminton-theme-v2') === 'dark'
+          ) theme = 'dark'
         } catch (e) {
           /* private mode — fall back to light */
         }
