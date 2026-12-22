@@ -56,7 +56,7 @@ function SessionPickerView() {
 
   if (isLoading) {
     return (
-      <div className="min-h-dvh bg-background text-foreground">
+      <div className="min-h-dvh text-foreground">
         <div className="max-w-sm mx-auto px-4 py-8">
           <div className="flex flex-col gap-2">
             {Array.from({ length: 2 }).map((_, i) => (
@@ -77,7 +77,7 @@ function SessionPickerView() {
   }
 
   return (
-    <div className="min-h-dvh bg-background text-foreground">
+    <div className="min-h-dvh text-foreground">
       <div className="max-w-sm mx-auto px-4 py-8">
         <p className="text-sm text-muted-foreground mb-3">Select Session</p>
         <div className="flex flex-col gap-2">
@@ -160,7 +160,7 @@ function PlayerListViewInner({ sessionId }: { sessionId?: string } = {}) {
     : ''
 
   return (
-    <div className="min-h-dvh bg-background text-foreground">
+    <div className="min-h-dvh text-foreground">
       <div className="max-w-sm mx-auto px-4 py-8">
         {isLoading ? (
           <div className="mb-6 space-y-1">
@@ -367,7 +367,7 @@ export function AllMatchesView({ sessionId, embedded = false }: { sessionId: str
   }
 
   return (
-    <div className={embedded ? 'relative' : 'min-h-dvh bg-background text-foreground relative'}>
+    <div className={embedded ? 'relative' : 'min-h-dvh text-foreground relative'}>
       {!embedded && <LiveIndicator status={status} onRefresh={refresh} />}
       <div className={`max-w-sm mx-auto px-4 ${embedded ? 'py-4' : 'py-8'}`}>
         <BoardHeader
@@ -473,7 +473,7 @@ function ScheduleView({ nameSlug, sessionId: sessionIdParam }: { nameSlug: strin
   const nextUpMatch = firstQueuedIndex >= 0 ? matches[firstQueuedIndex] : null
 
   return (
-    <div className="min-h-dvh bg-background text-foreground relative">
+    <div className="min-h-dvh text-foreground relative">
       {isLoading ? (
         <PlayerScheduleHeaderSkeleton />
       ) : (

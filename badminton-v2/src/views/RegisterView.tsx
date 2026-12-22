@@ -7,7 +7,7 @@ import { useRegistration } from '@/hooks/useRegistration'
 /** One message on the invite-link page: a title and what to do. Flat, no card: it is the only thing on the page. */
 function RegisterPanel({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="mx-auto max-w-sm px-5 pt-10">
+    <div className="app-pattern mx-auto max-w-sm px-5 pt-10">
       <h1 className="text-title font-[650] tracking-[-0.02em]">{title}</h1>
       {children && <div className="mt-3 space-y-3 text-body">{children}</div>}
     </div>

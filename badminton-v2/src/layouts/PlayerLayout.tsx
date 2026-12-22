@@ -57,7 +57,7 @@ export function PlayerLayout() {
   return (
     <NotificationProvider>
       {/* Room under every page for the bottom tab bar (and the "Cheer later" bar above it). */}
-      <div className={`min-h-dvh bg-background pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${showReminder ? 'pb-[calc(var(--tabbar-h)+5rem)]' : 'pb-[var(--tabbar-h)]'}`}>
+      <div className={`app-pattern min-h-dvh pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${showReminder ? 'pb-[calc(var(--tabbar-h)+5rem)]' : 'pb-[var(--tabbar-h)]'}`}>
         {showGate ? (
           <CheersPanel
             cheerTypes={cheerTypes}
