@@ -1,9 +1,10 @@
 # Handoff — current snapshot
 
-Updated: 2026-12-22, 2:50 PM (end of session, this PC). Overwrite this file on every update; it is never a running history.
+Updated: 2026-12-22, 3:05 PM (end of session, this PC). Overwrite this file on every update; it is never a running history.
 
 ## Done this session
 - Page background "Pixel mix", medium, on every page except the live board (details in `project_memory.md`).
+- Light is the default theme; every device goes to light once, then keeps its own choice (new storage key).
 - Light theme: green text and "Live" red slightly darker, so they stay readable on the pattern.
 - Earlier today: mobile audit fixes, purple Early Bird icon.
 
@@ -13,7 +14,7 @@ Updated: 2026-12-22, 2:50 PM (end of session, this PC). Overwrite this file on e
 - NOT checked: real phones, Safari (parked), cheer screen with the pattern, e2e suite, the live site after the push.
 
 ## Next steps
-1. Look at the live site after the deploy: background on Home, Leaderboard and the cheer screen; `/sessions`, Awards tab, live board.
+1. Look at the live site after the deploy: background on Home, Leaderboard and the cheer screen, opens in light; `/sessions`, Awards tab, live board.
 2. Delete `src/components/CourtIcon.tsx` if nothing else needs it.
 3. e2e: fix `.env` loading in `playwright.config.ts`; `tests/phase15-split-stats.spec.ts:353` (needs owner OK);
    `public-homepage.spec.ts:75` disagreement (e2e backend differs per run/PC).

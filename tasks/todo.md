@@ -1002,3 +1002,8 @@ Review: no page scrolls sideways. New rule for controls: put `touch:` sizes on t
 - [x] Pattern layer in `index.css`, used by `PlayerLayout` and `RegisterView`; page fills removed
 - [x] Checked 25 page views (phone and desktop, both themes), build, unit tests, text contrast
 - [ ] Owner looks at it on a real phone
+
+# 2026-12-22 — Light theme for everybody
+
+- [x] Light is the default; new storage key moves every device to light one time
+- [x] Checked: old key dark/light/empty, a tap on Dark or Light stays after a reload, live board stays dark
