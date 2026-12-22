@@ -6,24 +6,24 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/logo-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0E0D11" />
+    <meta name="theme-color" content="#FAF7FB" />
     <title>Badminton Tayo</title>
     <script>
-      // Applied before first paint so a light-mode player never sees a dark flash.
-      // Dark stays the default — this must match readStoredTheme() in
+      // Applied before first paint so the page never flashes the other theme.
+      // Light is the default — this must match readStoredTheme() in
       // src/contexts/ThemeContext.tsx. Change one, change the other.
       (function () {
-        var theme = 'dark'
+        var theme = 'light'
         try {
-          if (localStorage.getItem('badminton-theme') === 'light') theme = 'light'
+          if (localStorage.getItem('badminton-theme-v2') === 'dark') theme = 'dark'
         } catch (e) {
-          /* private mode — fall back to dark */
+          /* private mode — fall back to light */
         }
         if (theme === 'dark') document.documentElement.classList.add('dark')
         document.documentElement.style.colorScheme = theme
         // Must match THEME_COLOR in src/contexts/ThemeContext.tsx (the page background).
         var meta = document.querySelector('meta[name="theme-color"]')
-        if (meta) meta.setAttribute('content', theme === 'dark' ? '#0E0D11' : '#F6F5F3')
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#0F0A18' : '#FAF7FB')
       })()
     </script>
   </head>

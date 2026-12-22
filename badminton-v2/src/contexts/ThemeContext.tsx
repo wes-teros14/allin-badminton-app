@@ -10,45 +10,51 @@ interface ThemeState {
 }
 
 /**
- * The app shipped permanently dark, so dark stays the default — only an explicit
- * `light` in storage turns the lights on. An existing player who never touches
- * the toggle sees exactly what they saw before.
+ * Light is the default (owner, 2026-12-22). Only a stored `dark` gives the dark theme.
+ *
+ * The key has a version. The old key, `badminton-theme`, held `dark` on every device, because the app stored
+ * the theme on each load and not only on a choice. The new key moves everybody to light one time. Now only a
+ * choice is stored, so a later change of the default reaches the players who did not choose.
  *
  * The same rule runs as an inline script in `index.html` before first paint, so
- * a light-mode user never gets a dark flash on load. Change one, change the other.
+ * the page never flashes the other theme on load. Change one, change the other.
  */
-const STORAGE_KEY = 'badminton-theme'
+const STORAGE_KEY = 'badminton-theme-v2'
 
 /** The page background per theme, for the phone's status bar. Must match index.html. */
-const THEME_COLOR: Record<Theme, string> = { dark: '#0E0D11', light: '#F6F5F3' }
+const THEME_COLOR: Record<Theme, string> = { dark: '#0F0A18', light: '#FAF7FB' }
 
 function readStoredTheme(): Theme {
   try {
-    return localStorage.getItem(STORAGE_KEY) === 'light' ? 'light' : 'dark'
+    return localStorage.getItem(STORAGE_KEY) === 'dark' ? 'dark' : 'light'
   } catch {
     // Private mode, or storage disabled entirely.
-    return 'dark'
+    return 'light'
   }
 }
 
 const ThemeContext = createContext<ThemeState | undefined>(undefined)
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(readStoredTheme)
+  const [theme, applyTheme] = useState<Theme>(readStoredTheme)
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
     // Lets the browser paint scrollbars and native controls to match.
     document.documentElement.style.colorScheme = theme
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[theme])
+  }, [theme])
+
+  const setTheme = (next: Theme) => {
+    applyTheme(next)
     try {
-      localStorage.setItem(STORAGE_KEY, theme)
+      localStorage.setItem(STORAGE_KEY, next)
     } catch {
       // Nothing to do — the choice just won't survive a reload.
     }
-  }, [theme])
+  }
 
-  const toggleTheme = () => setTheme((current) => (current === 'dark' ? 'light' : 'dark'))
+  const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
