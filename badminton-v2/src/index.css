@@ -52,10 +52,10 @@
     --primary-subtle: #EDE0F5;
     --success: #22C55E;
     /* Redesign 2026-12-21. --destructive is text-safe red; --destructive-fill carries white text.
-       --live marks a session or game in play. --success-ink is green text (#15803D clears 4.5:1 on white). */
+       --live marks a session or game in play. --success-ink is green text (4.5:1 or more on the page pattern). */
     --destructive-fill: #B3252B;
-    --live: #C2362B;
-    --success-ink: #15803D;
+    --live: #B83126;
+    --success-ink: #12723A;
     /* --rose: session fact icons (time, price, courts, place). 5.7:1 on white. */
     --rose: #A84767;
     /* --gold is the medal, border and wash gold; --gold-ink is its text-safe
@@ -77,6 +77,8 @@
        --gold-ink: --primary is tuned as a background/border/accent, not body
        text. On white it already clears 4.5:1, so light mode just repeats it. */
     --primary-ink: #6F3E87;
+    /* Strength of the page background pattern (.app-pattern). Small muted text on it stays above 4.5:1. */
+    --pattern-opacity: 0.11;
 }
 
 .dark {
@@ -125,6 +127,7 @@
     --success-ink: #22C55E;
     /* Lighter than the light-theme rose: #A84767 is only 3.4:1 on #0F0A18; this is 4.5:1. */
     --rose: #C0577A;
+    --pattern-opacity: 0.1;
 }
 
 .live-board-dark {
@@ -264,6 +267,21 @@
   textarea {
     font-size: 1rem;
   }
+}
+
+/* Page background: small pixel shuttles, rackets and bunnies (owner, 2026-12-22: "Pixel mix", medium).
+   The layer stays still while the page scrolls. It sits behind the page and in front of the body colour, so an
+   element with this class, and the page inside it, must have no background colour of its own.
+   Tile: scripts/pixel-icons/build_background.mjs. */
+.app-pattern::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--primary-ink);
+  opacity: var(--pattern-opacity);
+  mask: url("./assets/background-pixel-mix.svg") 0 0 / 144px 144px;
 }
 
 @utility game-hero {

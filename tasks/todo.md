@@ -995,3 +995,10 @@ POC: `temporary_files/db-tables-poc.html` (approved), `temporary_files/game-repa
 - Parked by the owner (2026-12-22): Safari (WebKit) and real iPhone tests. Chrome is enough for this audit.
 
 Review: no page scrolls sideways. New rule for controls: put `touch:` sizes on them, so the desktop keeps its layout.
+
+# 2026-12-22 — Page background (Pixel mix, medium)
+
+- [x] POC with five designs; owner picked Pixel mix, medium
+- [x] Pattern layer in `index.css`, used by `PlayerLayout` and `RegisterView`; page fills removed
+- [x] Checked 25 page views (phone and desktop, both themes), build, unit tests, text contrast
+- [ ] Owner looks at it on a real phone

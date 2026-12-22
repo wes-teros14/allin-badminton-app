@@ -702,6 +702,11 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   shows "Please rotate your device", plus a "Use in portrait" button (one column) for phones with rotation lock.
 - **Early Bird award icon is purple** (owner, 2026-12-22): recoloured by hand with pixelcreator, codes in
   `scripts/pixel-icons/README.md`; the generator still draws it teal.
+- **Page background = "Pixel mix", medium (owner, 2026-12-22; POC `temporary_files/background-designs-poc.html`).** Small pixel shuttles,
+  rackets and bunnies on every page in `PlayerLayout` and on `/register`; never on the live board. `.app-pattern::before` in `index.css`
+  (fixed, z -1, CSS mask, `--primary-ink` at `--pattern-opacity` .11 light / .10 dark). Tile: `scripts/pixel-icons/build_background.mjs`.
+  A page wrapper must have no `bg-background`, or it hides the pattern. New text colours: check 4.5:1 on the pattern, not on the plain
+  background (light `--success-ink` and `--live` were darkened for this). Not picked: court lines, big shuttle, rally, net.
 - Live board (kiosk) is NOT redesigned: owner 2026-12-21 "keep as current". Token changes must not alter it: pin today's dark values in `.live-board-dark`. On a light-theme tablet the kiosk is broken today (white card, white text; seen on DEV 2026-12-21), so the pins show the dark board there.
 - Review answers (owner 2026-12-21, "do what is recommended"): Finance keeps a real `<table>` (specs read cells); tested copy kept ("Payment: …", Home instruction line, leaderboard rule text on screen); type-scale/easing tokens must not reuse Tailwind names (`--text-sm`, `--ease-out`); new `--destructive-fill`, `--success-ink`. Owner OK "update tests if needed": structural test updates allowed, never weakening assertions; fix ~20 already-failing assertions in a separate commit first.
 - Owner calls: keep 6 staff tabs; Finance session keeps 3 saves; Home shows next session; Pay button on Before-games checklist;
