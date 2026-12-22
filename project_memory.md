@@ -1,6 +1,6 @@
 # Project Memory — All-In Badminton
 
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 Durable knowledge only. Transient status lives in `handoff.md`.
 
@@ -684,13 +684,24 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 - Settings = section select `?section=` (all sections stay mounted); `/payment-settings` → `?section=payments`.
   Players = list + `BottomSheet` editor (nickname saves on Enter, blur and close). Admin rows/courts use ⋯ menus.
 - **Session card cleanup on `/sessions` (owner, 2026-12-21; POC `temporary_files/session-card-final.html`).** Each session is a framed
-  row (`SESSION_LIST_CLASS`, rounded border, 10 px gap), not a divider list. Registered = green tick on the date tile (no "Registered"
-  or "Registration Open" text; other statuses keep their text). Venue on its own line (`VenueLine`); time, price, courts in one row
+  row (`SESSION_LIST_CLASS`, rounded border, 10 px gap), not a divider list. Registered = green tick on the date tile (tile wrapper must be `flex`, or the tile loses its box; no "Registered"
+  or "Registration Open" text; other statuses keep their text). Venue on its own line (`VenueLine`, wraps in full); time, price, courts in one row
   with an even 16 px gap (`SessionMeta columns`). Rules up to 2 lines. Payment line shows only for Unpaid or Awaiting confirmation
   (paid and no-fee are hidden: the tick says enough). Admin = one `AdminMoreMenu` ⋯ (Manage, Finance) bottom right. Payment icon =
   pixel credit card `meta-payment.png` (grid `scripts/pixel-icons/payment/card.txt`), owner pick D over receipt, banknote, wallet.
   Rejected: venue in the list header (venue differs per session), fixed columns (gaps looked uneven), dots for slots (E, not built),
   plain-text facts without icons (owner: keep icons).
+- **Mobile rules (audit of all routes, 2026-12-22, 360x640 / 390x844 / 844x390):**
+  - `touch:` variant in `index.css` = `(pointer: coarse)`. Grow a control to 44 px with `touch:` classes only, so desktop stays the same.
+    `Button`, `Input` and `DialogContent` (90dvh, scrolls) already do it. Fields are 16 px on touch (iOS zoom) by one unlayered rule.
+  - Names and venues wrap (`break-words`), not `truncate`. No `title`-only help: show the text on touch. `dvh`, not `vh`.
+    Only the `/sessions` rules line is still clamped (2 lines, owner OK).
+  - Safe-area side padding sits in `PlayerLayout`, `LiveBoardView`, `PhotoViewer`.
+  - Tested in Chrome touch emulation only. Safari/WebKit and real phones parked by the owner ("just chrome is fine").
+- **Live board on phones (2026-12-22):** courts scroll when they do not fit (Finish was out of reach with long names). Portrait still
+  shows "Please rotate your device", plus a "Use in portrait" button (one column) for phones with rotation lock.
+- **Early Bird award icon is purple** (owner, 2026-12-22): recoloured by hand with pixelcreator, codes in
+  `scripts/pixel-icons/README.md`; the generator still draws it teal.
 - Live board (kiosk) is NOT redesigned: owner 2026-12-21 "keep as current". Token changes must not alter it: pin today's dark values in `.live-board-dark`. On a light-theme tablet the kiosk is broken today (white card, white text; seen on DEV 2026-12-21), so the pins show the dark board there.
 - Review answers (owner 2026-12-21, "do what is recommended"): Finance keeps a real `<table>` (specs read cells); tested copy kept ("Payment: …", Home instruction line, leaderboard rule text on screen); type-scale/easing tokens must not reuse Tailwind names (`--text-sm`, `--ease-out`); new `--destructive-fill`, `--success-ink`. Owner OK "update tests if needed": structural test updates allowed, never weakening assertions; fix ~20 already-failing assertions in a separate commit first.
 - Owner calls: keep 6 staff tabs; Finance session keeps 3 saves; Home shows next session; Pay button on Before-games checklist;
