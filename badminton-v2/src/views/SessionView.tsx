@@ -20,6 +20,7 @@ import { EditSessionDialog } from '@/components/EditSessionDialog'
 import { AdminMoreMenu, type AdminMenuItem } from '@/components/AdminMoreMenu'
 import { DateTile } from '@/components/DateTile'
 import { SessionMeta } from '@/components/SessionMeta'
+import { SessionRules } from '@/components/SessionRules'
 
 const STATUS_STEP: Record<string, number> = {
   setup: 0, registration_open: 1, registration_closed: 2,
@@ -97,9 +98,7 @@ function SessionFacts({ session }: { session: Session }) {
         venue={session.venue}
         className="mt-1"
       />
-      {session.session_notes && (
-        <p className="mt-1 break-words text-small text-muted-foreground">{session.session_notes}</p>
-      )}
+      {session.session_notes && <SessionRules notes={session.session_notes} className="mt-1" />}
     </>
   )
 }

@@ -7,14 +7,18 @@ import type { SessionPickerItem, SessionRegistrant } from '@/hooks/usePlayerSess
 import { Avatar } from '@/components/Avatar'
 import { DateTile } from '@/components/DateTile'
 import { SessionMeta, VenueLine } from '@/components/SessionMeta'
+import { SessionRules } from '@/components/SessionRules'
 import { AdminMoreMenu } from '@/components/AdminMoreMenu'
 import { PaymentStatusLine } from '@/components/PaymentStatusLine'
 import { derivePaymentState } from '@/lib/paymentState'
 import { compareSessionsByScheduledDate } from '@/lib/nextSession'
+import { splitRuleLead, splitSessionNotes } from '@/lib/sessionNotes'
 import { waitlistedText } from '@/lib/waitlistRules'
 
 // Moved to lib/nextSession (Home picks its next session with it too); re-exported for existing imports.
 export { compareSessionsByScheduledDate }
+// Moved to lib/sessionNotes; re-exported for existing imports.
+export { splitRuleLead, splitSessionNotes }
 
 const ACTIVE_STATUSES = new Set(['in_progress', 'schedule_locked', 'registration_open', 'registration_closed'])
 const REGISTERED_BADGE_CLASS = 'text-success-ink'
@@ -146,27 +150,6 @@ function RegistrantsRow({
   )
 }
 
-/**
- * Session notes are written as a pipe-separated list of rules
- * ("6 games | 21 pts/game | 1 new shuttle/game @ 1st 20 games"), so the card
- * can lay them out as separate chips instead of clamping one long sentence and
- * cutting it mid-word. Returns null when the note is not a list — a note
- * written as prose has nothing to split on and falls back to plain text.
- */
-export function splitSessionNotes(notes: string): string[] | null {
-  const parts = notes.split('|').map((p) => p.trim()).filter(Boolean)
-  return parts.length > 1 ? parts : null
-}
-
-/**
- * A rule's leading number, pulled out so the card can set it in bold ("**21** pts/game"). A rule that
- * does not start with a number ("Bring your own racket") has no figure and is shown whole.
- */
-export function splitRuleLead(rule: string): { figure: string | null; rest: string } {
-  const m = /^(\d+(?:\.\d+)?)\s+(.+)$/.exec(rule)
-  return m ? { figure: m[1], rest: m[2] } : { figure: null, rest: rule }
-}
-
 /** Label null = nothing to say: "Registration Open" is the default, and "Registered" is the tick on the date tile. */
 function statusBadge(s: SessionPickerItem): { label: string | null; className: string; isActive: boolean } {
   if (s.status === 'in_progress') {
@@ -244,26 +227,6 @@ export function isUpcomingForPlayer(s: Pick<SessionPickerItem, 'status' | 'close
   return s.status === 'complete' && s.closed_at == null
 }
 
-
-/** One quiet line for the session rules. A pipe list keeps each rule's figure in semibold; prose stays as written. */
-function SessionRules({ notes }: { notes: string }) {
-  const rules = splitSessionNotes(notes)
-  if (!rules) return <p className="mt-1 line-clamp-2 text-small leading-snug text-muted-foreground">{notes}</p>
-  return (
-    <p className="mt-1 line-clamp-2 text-small leading-snug text-muted-foreground tabular-nums">
-      {rules.map((rule, i) => {
-        const { figure, rest } = splitRuleLead(rule)
-        return (
-          <span key={i}>
-            {i > 0 && <span aria-hidden="true"> · </span>}
-            {figure && <b className="font-semibold">{figure} </b>}
-            {rest}
-          </span>
-        )
-      })}
-    </p>
-  )
-}
 
 function SessionRow({
   s,
@@ -347,7 +310,7 @@ function SessionRow({
               hideCost={false}
             />
 
-            {s.session_notes && <SessionRules notes={s.session_notes} />}
+            {s.session_notes && <SessionRules notes={s.session_notes} className="mt-1 line-clamp-2" />}
 
             {/* Money still owed stays on the card. Paid and no-fee say nothing the tick does not. */}
             {s.isRegistered && s.paid !== null && (paymentState === 'unpaid' || paymentState === 'submitted') && (
