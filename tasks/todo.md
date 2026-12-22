@@ -1012,3 +1012,9 @@ Review: no page scrolls sideways. New rule for controls: put `touch:` sizes on t
 
 - [x] Shared `SessionRules` component; used on the cards, the register panel and the admin session header
 - [x] Build, lint, unit tests, Chrome check of all three screens
+
+# 2026-12-22 — Dark theme off for now
+
+- [x] One switch in `index.html`; Theme row hidden; dark code and stored choices kept
+- [x] Checked in Chrome with the switch off and on; build, unit tests
+- [ ] Set the switch to "on" when the owner wants dark back

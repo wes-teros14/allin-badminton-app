@@ -5,6 +5,8 @@ export type Theme = 'light' | 'dark'
 
 interface ThemeState {
   theme: Theme
+  /** False while dark is off for everybody. Hide the theme choice then. */
+  isDarkAvailable: boolean
   setTheme: (theme: Theme) => void
   toggleTheme: () => void
 }
@@ -24,7 +26,16 @@ const STORAGE_KEY = 'badminton-theme-v2'
 /** The page background per theme, for the phone's status bar. Must match index.html. */
 const THEME_COLOR: Record<Theme, string> = { dark: '#0F0A18', light: '#FAF7FB' }
 
+/**
+ * The one switch for the dark theme is `data-dark-theme` on `<html>` in `index.html`. While it is "off", everybody
+ * gets light. A stored `dark` choice is not deleted, so it works again when dark comes back.
+ */
+function isDarkOn(): boolean {
+  return document.documentElement.dataset.darkTheme !== 'off'
+}
+
 function readStoredTheme(): Theme {
+  if (!isDarkOn()) return 'light'
   try {
     return localStorage.getItem(STORAGE_KEY) === 'dark' ? 'dark' : 'light'
   } catch {
@@ -57,7 +68,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, isDarkAvailable: isDarkOn(), setTheme, toggleTheme }}>
       {children}
     </ThemeContext.Provider>
   )
