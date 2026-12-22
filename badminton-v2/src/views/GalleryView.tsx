@@ -135,7 +135,7 @@ export function GalleryView() {
       <div className="mb-3 flex items-center gap-3">
         <DateTile date={a.date} live={a.live} size="sm" />
         <div className="min-w-0">
-          <Link to={`/gallery/${a.id}`} className="block truncate text-body font-semibold hover:underline">{albumTitle(a)}</Link>
+          <Link to={`/gallery/${a.id}`} className="block break-words text-body font-semibold hover:underline touch:flex touch:min-h-11 touch:items-center">{albumTitle(a)}</Link>
           <p className="text-small text-muted-foreground tabular-nums">
             {a.live ? <><LiveText /> · </> : null}{photoCount(a.photos.length)}
           </p>
@@ -158,7 +158,7 @@ export function GalleryView() {
       <div role="alert" className="rounded-box border border-destructive/40 bg-destructive/10 p-4 text-sm">
         <p className="font-semibold text-destructive">Couldn't load the Gallery</p>
         <p className="mt-1 text-muted-foreground">{g.error}</p>
-        <button type="button" onClick={() => void g.reload()} className="mt-3 min-h-10 rounded-lg border border-border px-4 text-sm font-semibold">Try again</button>
+        <button type="button" onClick={() => void g.reload()} className="mt-3 min-h-10 touch:min-h-11 rounded-lg border border-border px-4 text-sm font-semibold">Try again</button>
       </div>
     )
   } else if (sessionId) {

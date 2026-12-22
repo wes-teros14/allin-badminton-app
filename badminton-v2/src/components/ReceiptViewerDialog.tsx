@@ -51,7 +51,7 @@ export function ReceiptViewerDialog({ open, onOpenChange, playerName, receipts, 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md max-h-[85vh] flex flex-col overflow-hidden">
+      <DialogContent className="sm:max-w-md max-h-[85dvh] flex flex-col overflow-hidden">
         <DialogHeader className="shrink-0">
           <DialogTitle>{playerName}&apos;s receipts</DialogTitle>
           <DialogDescription>

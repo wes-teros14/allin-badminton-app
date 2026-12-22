@@ -16,7 +16,7 @@ export function SeasonSwitcher({
   onChange: (id: string) => void
 }) {
   return (
-    <div role="group" aria-label="Season" className="inline-flex shrink-0 overflow-hidden rounded-md border border-border">
+    <div role="group" aria-label="Season" className="inline-flex shrink-0 rounded-md border border-border">
       {options.map((season, i) => {
         const isOn = season.id === value
         return (
@@ -25,7 +25,7 @@ export function SeasonSwitcher({
             type="button"
             aria-pressed={isOn}
             onClick={() => onChange(season.id)}
-            className={`relative whitespace-nowrap px-[11px] py-[6px] text-small font-semibold tabular-nums transition-colors after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
+            className={`relative whitespace-nowrap px-[11px] py-[6px] text-small font-semibold tabular-nums transition-colors first:rounded-l-[calc(var(--radius-md)-1px)] last:rounded-r-[calc(var(--radius-md)-1px)] after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
               i > 0 ? 'border-l border-border' : ''
             } ${
               isOn

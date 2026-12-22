@@ -6,6 +6,8 @@
 @custom-variant dark (&:is(.dark *));
 /* A phone held sideways: little height. The live board shrinks to fit it (self-service on phones, 2026-11-29). */
 @custom-variant short (@media (max-height: 500px));
+/* A finger, not a mouse. Controls use it to grow to a 44 px target; with a mouse they keep their size. */
+@custom-variant touch (@media (pointer: coarse));
 
 :root {
     /* Height of the bottom tab bar (BottomTabBar.tsx: h-16 + the phone's safe area). Pages pad by
@@ -252,6 +254,16 @@
      would also repaint every scrollbar in the app. */
   select.player-select { color-scheme: light; }
   .dark select.player-select { color-scheme: dark; }
+}
+
+/* iOS zooms the page when a field with text below 16 px gets the focus. Not in a layer, so it wins over the
+   text-size classes. With a mouse the fields keep their own size. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  select,
+  textarea {
+    font-size: 1rem;
+  }
 }
 
 @utility game-hero {

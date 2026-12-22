@@ -98,7 +98,7 @@ function SessionFacts({ session }: { session: Session }) {
         className="mt-1"
       />
       {session.session_notes && (
-        <p className="mt-1 line-clamp-2 text-small text-muted-foreground">{session.session_notes}</p>
+        <p className="mt-1 break-words text-small text-muted-foreground">{session.session_notes}</p>
       )}
     </>
   )
@@ -337,9 +337,9 @@ function SetupCard({
               id="schedule-open"
               checked={scheduleOpen}
               onChange={(e) => { setScheduleOpen(e.target.checked); if (!e.target.checked) { setScheduledDate(''); setScheduledHour('') } }}
-              className="h-4 w-4 rounded border-input accent-primary"
+              className="h-4 w-4 touch:size-6 rounded border-input accent-primary"
             />
-            <Label htmlFor="schedule-open" className="cursor-pointer">Schedule registration open</Label>
+            <Label htmlFor="schedule-open" className="cursor-pointer touch:-ml-8 touch:min-h-11 touch:flex-1 touch:pl-8">Schedule registration open</Label>
           </div>
           {scheduleOpen && (
             <div className="flex gap-2">
@@ -352,7 +352,7 @@ function SetupCard({
               <select
                 value={scheduledHour}
                 onChange={(e) => setScheduledHour(e.target.value)}
-                className="flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex-1 touch:min-h-11 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="">Hour</option>
                 {HOURS.map(h => (
@@ -459,7 +459,7 @@ export function SessionView() {
 
   if (!session) {
     return (
-      <div className="h-screen flex flex-col items-center justify-center gap-3">
+      <div className="h-dvh flex flex-col items-center justify-center gap-3">
         <p className="text-muted-foreground text-lg">Session not found</p>
         <BackToAdmin />
       </div>
@@ -477,7 +477,7 @@ export function SessionView() {
       onSaved={() => { refresh(); setDetailsVersion((v) => v + 1) }}
     />
   ) : null
-  const page = 'mx-auto max-w-lg pb-8 lg:max-w-2xl'
+  const page = 'mx-auto max-w-lg pb-8 md:max-w-2xl'
 
   if (session.status === 'complete') {
     const isClosed = session.closed_at != null

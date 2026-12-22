@@ -46,7 +46,7 @@ for (const c of CHEER_CATEGORIES) {
 // Award boards (lib/awardBoards.ts). Colours sit in the same family as the cheer colours.
 BY_EMOJI.set('📅', { src: awardJoined, color: '#8A8FE0' })
 BY_EMOJI.set('🔥', { src: awardAttendanceStreak, color: '#E0574B' })
-BY_EMOJI.set('🐦', { src: awardEarlyBird, color: '#48B39B' })
+BY_EMOJI.set('🐦', { src: awardEarlyBird, color: '#A672C6' })
 BY_EMOJI.set('⚡', { src: awardWinStreak, color: '#E8B33C' })
 BY_EMOJI.set('🎲', { src: awardAgainstTheOdds, color: '#C77DD8' })
 

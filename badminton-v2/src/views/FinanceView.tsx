@@ -55,7 +55,7 @@ export default function FinanceView() {
         </p>
       ) : (
         <p
-          className={`truncate text-display font-[650] tracking-[-0.03em] tabular-nums ${
+          className={`break-words text-display font-[650] tracking-[-0.03em] tabular-nums ${
             value >= 0 ? 'text-foreground' : 'text-destructive'
           }`}
         >
@@ -121,7 +121,7 @@ export default function FinanceView() {
                       className="block min-h-11 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <span className="block text-body font-semibold text-foreground">{formatDate(s.date)}</span>
-                      <span className="block truncate text-small text-muted-foreground">{s.name}</span>
+                      <span className="block break-words whitespace-normal text-small text-muted-foreground">{s.name}</span>
                     </Link>
                   </TableCell>
                   <TableCell className="py-2.5 text-right text-small text-muted-foreground">

@@ -65,7 +65,7 @@ export function OfflineBackupButton({ sessionId, canIncludeLevels }: { sessionId
         <DialogPrimitive.Root open={open} onOpenChange={(o) => { if (!busy) setOpen(o) }}>
           <DialogPrimitive.Portal>
             <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/45 duration-150 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
-            <DialogPrimitive.Popup className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-md rounded-t-box border-t border-border bg-card px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2.5 outline-none duration-200 data-open:animate-in data-open:slide-in-from-bottom-6 data-closed:animate-out data-closed:slide-out-to-bottom-6 motion-reduce:animate-none">
+            <DialogPrimitive.Popup className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[88dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-box border-t border-border bg-card px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2.5 outline-none duration-200 data-open:animate-in data-open:slide-in-from-bottom-6 data-closed:animate-out data-closed:slide-out-to-bottom-6 motion-reduce:animate-none">
               <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-border" aria-hidden="true" />
               <DialogPrimitive.Title className="text-lead font-[650]">Download offline backup</DialogPrimitive.Title>
               <DialogPrimitive.Description className="mb-3 mt-1 text-small text-muted-foreground">

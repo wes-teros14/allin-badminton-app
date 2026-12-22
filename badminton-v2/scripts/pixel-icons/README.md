@@ -29,7 +29,7 @@ The bottom tab-bar icons and the rank discs (`RankDisc.tsx`) stay as they are. D
 | Solid Effort | Dumbbell |
 | Great Teammate | Heart |
 | Most Sessions Joined | Punch card |
-| Registration Early Bird | Bird |
+| Registration Early Bird | Bird, recoloured purple by hand on 2026-12-22: `variant` with 2=#6f3e87, 3=#a672c6, 4=#d8b4f0. The generator still draws it teal. |
 | Against the Odds | Dice |
 | Attendance Streak | Court with net (v3) |
 | Win Streak | Whiteboard (v3) |

@@ -985,3 +985,13 @@ POC: `temporary_files/db-tables-poc.html` (approved), `temporary_files/game-repa
 - Editing game numbers (unique per session; reorder stays on the session page).
 - Reversing `player_stats` counters on a winner change: boards read raw `match_results` since the
   season reset; the counters are legacy (only `sessions_attended`, untouched here, is still read).
+
+# 2026-12-22 — Mobile usability audit (all routes, 360x640 / 390x844 / 844x390)
+
+- [x] List the routes; test each one signed out, as player, moderator and admin
+- [x] Open menus, dialogs, sheets, forms; test long text, long lists and empty states
+- [x] Fix the shared parts first (`touch:` variant, 16 px fields, Button, Input, Dialog, tab bar), then the pages
+- [x] Re-test at all three sizes; compare 1280 px with pictures from before the edits
+- Parked by the owner (2026-12-22): Safari (WebKit) and real iPhone tests. Chrome is enough for this audit.
+
+Review: no page scrolls sideways. New rule for controls: put `touch:` sizes on them, so the desktop keeps its layout.

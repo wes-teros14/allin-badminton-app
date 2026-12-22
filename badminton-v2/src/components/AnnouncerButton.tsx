@@ -45,7 +45,7 @@ export function AnnouncerButton({
       aria-pressed={status === 'ready'}
       title={status === 'error' && error ? error : status === 'ready' ? 'Tap to turn the announcer off' : undefined}
       className={cn(
-        'absolute bottom-3 left-3 z-40 inline-flex min-h-10 items-center gap-2 rounded-lg border bg-card px-3 text-sm font-medium transition-colors short:bottom-1.5 short:left-1.5 short:min-h-7 short:gap-1 short:px-2 short:text-xs',
+        'absolute bottom-3 left-[calc(0.75rem+env(safe-area-inset-left))] z-40 inline-flex min-h-10 items-center gap-2 rounded-lg border bg-card px-3 py-1 text-sm font-medium transition-colors short:bottom-1.5 short:left-[calc(0.375rem+env(safe-area-inset-left))] short:min-h-7 short:gap-1 short:px-2 short:text-xs touch:after:absolute touch:after:-inset-x-1.5 touch:after:-top-3.5 touch:after:-bottom-1.5 touch:after:content-[""]',
         status === 'ready'
           ? 'border-primary/50 text-foreground'
           : status === 'locked' || status === 'error'
@@ -62,7 +62,11 @@ export function AnnouncerButton({
         )}
         aria-hidden="true"
       />
-      {label}
+      <span className="text-left">
+        {label}
+        {/* A finger cannot hover, so the reason shows under the label. */}
+        {status === 'error' && error && <span className="hidden max-w-[40vw] break-words text-cap font-normal text-muted-foreground touch:block">{error}</span>}
+      </span>
     </button>
   )
 }

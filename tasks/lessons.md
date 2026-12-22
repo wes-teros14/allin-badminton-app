@@ -961,3 +961,12 @@ guards, and `replace` navigations. "The URL lacks a param" is evidence, not a co
 - **Root cause:** it deletes then re-inserts `match_results`; stats change only on INSERT (`update_player_stats_on_result`), never on delete/update.
 - **CORRECTION (same day):** not a user-facing bug. No screen reads those counters (boards recount from `match_results` via `lib/seasonTally.ts`); migration 098 left them unreversed deliberately. 17 players already drift ±1–2 from older events. No fix made.
 - **What was done:** Dec 6 game 1 (Kennah & Sim vs Cla & Caitlin) corrected by hand on production: result → team 2, `player_stats` wins and `player_pair_stats` wins_together/losses_against adjusted in one transaction, games_played untouched.
+
+## 2026-12-22 — Live board: Finish out of reach with long names on a phone in landscape
+- **Symptom:** the courts were 530 px tall on a 390 px screen, and the board did not scroll.
+- **Root cause:** `LiveBoardView` is `h-dvh overflow-hidden` with no scroll area inside it.
+- **Fix:** the courts grid is in an `overflow-y-auto` area. It scrolls only when the courts do not fit. Tested with touch swipes at 844x390 and 844x300.
+
+## 2026-12-22 — `/sessions` tick covers the weekday on the date tile
+- **Root cause:** ed19e4a put `DateTile` in an inline `span`, so the tile lost its width and background.
+- **Fix:** the wrapper is `flex` on all screens, and the tick is moved clear of the weekday (owner OK for desktop, 2026-12-22).

@@ -5,10 +5,23 @@ import courtsIcon from '@/assets/pixel-icons/meta-courts.png'
 import placeIcon from '@/assets/pixel-icons/meta-place.png'
 
 /**
- * One fact with its pixel-art icon, kept on one line. The icons are 16 x 16 palette PNGs (source:
+ * One fact with its pixel-art icon, kept on one line unless `wrap` is set. The icons are 16 x 16 palette PNGs (source:
  * scripts/pixel-icons/gen_meta.py and gen_peso.py), so they show at 16 px: any other size blurs the pixels.
  */
-export function MetaItem({ icon, children }: { icon: string; children: ReactNode }) {
+export function MetaItem({ icon, wrap = false, children }: {
+  icon: string
+  /** Let long text use more lines, with the icon on the first one. Without it, long text gets an ellipsis. */
+  wrap?: boolean
+  children: ReactNode
+}) {
+  if (wrap) {
+    return (
+      <span className="inline-flex min-w-0 items-start gap-1.5">
+        <img src={icon} alt="" width={16} height={16} className="h-[1lh] w-4 shrink-0 object-contain [image-rendering:pixelated]" />
+        <span className="min-w-0 break-words">{children}</span>
+      </span>
+    )
+  }
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap">
       <img src={icon} alt="" width={16} height={16} className="h-4 w-4 shrink-0 [image-rendering:pixelated]" />
@@ -17,11 +30,11 @@ export function MetaItem({ icon, children }: { icon: string; children: ReactNode
   )
 }
 
-/** The venue on its own line, with its pixel icon. A long name cuts with an ellipsis. */
+/** The venue on its own line, with its pixel icon. A long name uses more lines. */
 export function VenueLine({ venue, className = '' }: { venue: string; className?: string }) {
   return (
     <p className={`flex min-w-0 text-[14px] leading-snug text-foreground ${className}`}>
-      <MetaItem icon={placeIcon}>{venue}</MetaItem>
+      <MetaItem icon={placeIcon} wrap>{venue}</MetaItem>
     </p>
   )
 }
@@ -66,7 +79,7 @@ export function SessionMeta({
           <span className="sr-only"> {courtCount === 1 ? 'court' : 'courts'}</span>
         </MetaItem>
       )}
-      {venue && !columns && <MetaItem icon={placeIcon}>{venue}</MetaItem>}
+      {venue && !columns && <MetaItem icon={placeIcon} wrap>{venue}</MetaItem>}
     </p>
   )
 }

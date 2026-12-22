@@ -406,10 +406,10 @@ export function DataView() {
                       >
                         <span className="w-7 shrink-0 text-right text-small font-semibold tabular-nums text-muted-foreground">{m.queue_position}</span>
                         <span className="min-w-0 flex-1 text-body leading-snug">
-                          <span className={`block truncate ${t1Won ? 'font-semibold text-foreground' : decided ? 'text-muted-foreground' : ''}`}>{pair(m.team1)}</span>
-                          <span className={`block truncate ${t2Won ? 'font-semibold text-foreground' : decided ? 'text-muted-foreground' : ''}`}>{pair(m.team2)}</span>
+                          <span className={`block break-words ${t1Won ? 'font-semibold text-foreground' : decided ? 'text-muted-foreground' : ''}`}>{pair(m.team1)}</span>
+                          <span className={`block break-words ${t2Won ? 'font-semibold text-foreground' : decided ? 'text-muted-foreground' : ''}`}>{pair(m.team2)}</span>
                           {pick === RECENT && (
-                            <span className="block truncate text-cap text-muted-foreground">{formatSessionDate(s?.date)} · {s?.name}</span>
+                            <span className="block break-words text-cap text-muted-foreground">{formatSessionDate(s?.date)} · {s?.name}</span>
                           )}
                           {hidden.has(m.id) && <span className="mt-1 inline-block rounded-md bg-destructive-fill px-2 py-0.5 text-cap font-semibold text-white">{hidden.get(m.id)}</span>}
                         </span>
@@ -453,8 +453,8 @@ export function DataView() {
                         className="flex min-h-16 w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                       >
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-body font-semibold">{s.name}</span>
-                          <span className="block truncate text-small tabular-nums text-muted-foreground">
+                          <span className="block break-words text-body font-semibold">{s.name}</span>
+                          <span className="block break-words text-small tabular-nums text-muted-foreground">
                             {formatSessionDate(s.date)} · {s.court_count ?? 2} courts
                           </span>
                         </span>

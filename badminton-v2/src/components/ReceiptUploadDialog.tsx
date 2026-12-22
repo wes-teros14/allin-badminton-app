@@ -164,7 +164,7 @@ export function ReceiptUploadDialog({ open, onOpenChange, onSubmit, isUploading,
                 onChange={(e) => setNote(e.target.value)}
                 disabled={isUploading}
                 placeholder="e.g. partial, or for 2 persons"
-                className="w-full text-base rounded-lg border border-input bg-background px-3 py-2 focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
+                className="w-full touch:min-h-11 text-base rounded-lg border border-input bg-background px-3 py-2 focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
               />
             </div>
 

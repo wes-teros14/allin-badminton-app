@@ -57,7 +57,7 @@ function YearPage({ season, today }: { season: Season; today: string }) {
           {finish.rows.map((row) => (
             <li key={row.board} className="flex min-h-12 items-center gap-3 py-2">
               <RankDisc rank={row.rank} />
-              <span className="min-w-0 flex-1 truncate text-body font-medium text-foreground">{row.board}</span>
+              <span className="min-w-0 flex-1 break-words text-body font-medium text-foreground">{row.board}</span>
               <span className="shrink-0 text-small text-muted-foreground tabular-nums">{row.detail}</span>
             </li>
           ))}

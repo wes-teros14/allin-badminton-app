@@ -114,7 +114,7 @@ export function PlayerRowBody({
   return (
     <>
       <Avatar url={entry.avatarUrl} name={entry.displayName} size={podium ? 36 : 28} />
-      <span className={`flex-1 min-w-0 truncate ${podium ? 'text-lead font-semibold' : 'text-body font-medium'}`}>
+      <span className={`flex-1 min-w-0 break-words ${podium ? 'text-lead font-semibold' : 'text-body font-medium'}`}>
         {entry.displayName}
       </span>
       <RowStat winRate={entry.winRate} wins={entry.wins} losses={entry.losses} podium={podium} />

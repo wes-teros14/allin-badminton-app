@@ -45,9 +45,10 @@ const ADMIN_PAGES = [
 /**
  * The active tab gets ink colour plus a filled pill behind its icon: a cue that is not colour alone
  * (owner, 2026-11-21: colour alone was too subtle; 2026-12-21: pill back, with the old colours). Admin keeps its gold.
+ * Below 390 px each tab is as wide as its label, so six staff tabs do not touch.
  */
 const tabClass = (active: boolean, accent = false) =>
-  `relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] leading-tight whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+  `relative flex min-w-0 flex-1 max-[389px]:flex-auto flex-col items-center justify-center gap-0.5 text-[11px] leading-tight whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
     active
       ? `font-semibold ${accent ? 'text-gold-ink' : 'text-primary-ink'}`
       : accent ? 'font-medium text-gold-ink' : 'font-medium text-muted-foreground hover:text-foreground'

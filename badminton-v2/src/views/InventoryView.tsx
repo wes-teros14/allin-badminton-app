@@ -168,10 +168,10 @@ export default function InventoryView() {
               return (
                 <li key={batch.id} className="flex min-h-16 items-center gap-3 px-3.5 py-2.5">
                   <span className="min-w-0 flex-1">
-                    <span className={`block truncate text-body font-semibold ${depleted ? 'text-muted-foreground' : ''}`}>
+                    <span className={`block break-words text-body font-semibold ${depleted ? 'text-muted-foreground' : ''}`}>
                       {batch.brand}
                     </span>
-                    <span className="block truncate text-small tabular-nums text-muted-foreground">
+                    <span className="block break-words text-small tabular-nums text-muted-foreground">
                       T-{batch.tubeStart} · {formatPeso(batch.costPerTube)}
                       {batch.notes ? ` · ${batch.notes}` : ''}
                     </span>

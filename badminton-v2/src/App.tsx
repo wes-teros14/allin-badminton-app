@@ -13,7 +13,7 @@ function AdminRoute() {
   if (isLoading) return <RouteLoading />
   if (!user) {
     return (
-      <div className="h-screen flex items-center justify-center">
+      <div className="h-dvh flex items-center justify-center">
         <button
           onClick={() => supabase.auth.signInWithOAuth({
             provider: 'google',

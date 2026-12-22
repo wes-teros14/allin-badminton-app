@@ -65,7 +65,7 @@ export function SubsPanel({
                   : 'border-border text-foreground hover:bg-muted/50'
               }`}
             >
-              <span className="block truncate">{p.name}</span>
+              <span className="block break-words hyphens-auto">{p.name}</span>
               {(showLevels || selected) && (
                 <span className={`block text-cap ${selected ? 'font-semibold text-destructive' : 'text-muted-foreground'}`}>
                   {selected ? 'Out' : `Lv ${level ?? '?'}`}
@@ -86,6 +86,10 @@ export function SubsPanel({
         <p className="mb-1 text-cap text-destructive">Levels didn’t load, so the list is not ranked by level.</p>
       )}
 
+      {canEditPicks && picksFull && (
+        <p className="mb-1 hidden text-cap text-muted-foreground touch:block">You have 2 picks, the maximum. Remove one star to pick another player.</p>
+      )}
+
       {rows.length === 0 ? (
         <p className="py-1 text-small text-muted-foreground">No eligible substitutes right now</p>
       ) : (
@@ -97,11 +101,11 @@ export function SubsPanel({
               <li key={r.id} className="grid grid-cols-[1rem_1fr_auto] items-center gap-x-2 py-2">
                 <span className={`text-small font-semibold tabular-nums ${top ? 'text-primary-ink' : 'text-muted-foreground'}`}>{i + 1}</span>
                 <div className="min-w-0">
-                  <p className={`flex items-center gap-1 truncate text-body font-semibold leading-tight ${top ? 'text-primary-ink' : 'text-foreground'}`}>
-                    <span className="truncate">{r.displayName}</span>
+                  <p className={`flex items-center gap-1 text-body font-semibold leading-tight ${top ? 'text-primary-ink' : 'text-foreground'}`}>
+                    <span className="min-w-0 break-words">{r.displayName}</span>
                     {r.isPick && <Star aria-label="Your pick" className="size-3 shrink-0 fill-current text-gold-ink" />}
                   </p>
-                  <p className="truncate text-cap leading-snug text-muted-foreground">
+                  <p className="text-cap leading-snug text-muted-foreground">
                     {showLevels && (
                       <>
                         <span className={r.levelGap === 0 ? 'font-semibold text-foreground' : ''}>{levelText(r, outLevel)}</span>

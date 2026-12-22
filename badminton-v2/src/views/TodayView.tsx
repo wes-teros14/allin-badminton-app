@@ -228,7 +228,7 @@ export function TodayView() {
             keyOf={(entry) => entry.playerId}
             renderRow={(entry, variant) => (
               <>
-                <span className={`flex-1 min-w-0 truncate ${variant === 'podium' ? 'text-lead font-semibold' : 'text-body font-medium'}`}>
+                <span className={`flex-1 min-w-0 break-words ${variant === 'podium' ? 'text-lead font-semibold' : 'text-body font-medium'}`}>
                   {entry.displayName}
                 </span>
                 <RowStat winRate={entry.winRate} wins={entry.wins} losses={entry.games - entry.wins} podium={variant === 'podium'} />
@@ -247,7 +247,7 @@ export function TodayView() {
                     key={entry.playerId}
                     className="flex min-h-14 items-center gap-3 border-b border-border px-1 py-2.5"
                   >
-                    <span className="flex-1 min-w-0 truncate text-body font-medium">{entry.displayName}</span>
+                    <span className="flex-1 min-w-0 break-words text-body font-medium">{entry.displayName}</span>
                     <div className="text-right shrink-0">
                       <p className="text-body font-semibold text-success-ink tabular-nums">+{entry.improvement}%</p>
                       <p className="text-cap text-muted-foreground tabular-nums">vs {entry.seasonWinRate}% season</p>

@@ -152,7 +152,7 @@ export function PlayerListCard({
               <ul className="divide-y divide-border border-b border-border" aria-label={title}>
                 {listed.map((p) => (
                   <li key={p.id} className="flex min-h-12 items-center gap-2 pl-3.5 pr-1 text-body font-medium">
-                    <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                    <span className="min-w-0 flex-1 break-words">{p.name}</span>
                     <button
                       type="button"
                       onClick={() => void remove(p.id)}
