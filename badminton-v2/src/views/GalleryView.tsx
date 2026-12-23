@@ -35,17 +35,17 @@ function photoCount(n: number) {
   return n === 0 ? 'No photos' : `${n} photo${n === 1 ? '' : 's'}`
 }
 
-/** Neutral dashed tile. The per-player limit shows here, beside the action it limits ("4 of 5 left"). */
-function AddTile({ admin, added, onClick }: { admin: boolean; added: number; onClick: () => void }) {
+/** Text button beside the album name (owner, 2026-12-23): a full tile took one photo place in each album. */
+function AddPhotoButton({ album, onClick }: { album: string; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex aspect-square flex-col items-center justify-center gap-0.5 rounded-md border-[1.5px] border-dashed border-border p-1.5 text-center text-cap text-muted-foreground transition-transform duration-150 ease-out-quint hover:bg-muted active:scale-[0.97] motion-reduce:transform-none"
+      aria-label={`Add photo to ${album}`}
+      className="-mr-1.5 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-small font-semibold text-primary-ink transition-[background-color,transform] duration-150 ease-out-quint hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] motion-reduce:transform-none"
     >
-      <ImagePlus className="mb-0.5 h-5 w-5" aria-hidden="true" />
-      <span className="text-small font-semibold text-primary-ink">Add photo</span>
-      <span className="tabular-nums">{admin ? 'Admin · no limit' : `${PHOTOS_PER_PLAYER - added} of ${PHOTOS_PER_PLAYER} left`}</span>
+      <ImagePlus className="size-[18px]" aria-hidden="true" />
+      Add photo
     </button>
   )
 }
@@ -112,10 +112,20 @@ export function GalleryView() {
     }
   }
 
+  function addButton(a: GalleryAlbum) {
+    if (!a.canUpload) return null
+    return <AddPhotoButton album={albumTitle(a)} onClick={() => setSheet({ kind: 'add', sessionId: a.id, sessionName: albumTitle(a) })} />
+  }
+
+  /** "2 photos · 4 of 5 left". Only a player who can add has a limit to show; the admin has none. */
+  function countLine(a: GalleryAlbum) {
+    const left = a.canUpload && !g.isAdmin ? ` · ${PHOTOS_PER_PLAYER - a.mineCount} of ${PHOTOS_PER_PLAYER} left` : ''
+    return photoCount(a.photos.length) + left
+  }
+
   function grid(a: GalleryAlbum, limit: number | null) {
     const cells: ReactNode[] = []
-    if (a.canUpload) cells.push(<AddTile key="add" admin={g.isAdmin} added={a.mineCount} onClick={() => setSheet({ kind: 'add', sessionId: a.id, sessionName: albumTitle(a) })} />)
-    const room = limit === null ? a.photos.length : Math.max(0, limit - cells.length)
+    const room = limit ?? a.photos.length
     a.photos.slice(0, room).forEach((p, i) => {
       const last = limit !== null && i === room - 1 && a.photos.length > room
       cells.push(
@@ -126,7 +136,8 @@ export function GalleryView() {
         ),
       )
     })
-    if (cells.length === 0) return <p className="border-y border-border py-3 text-sm text-muted-foreground">No photos yet.</p>
+    // In the list, the album header already says "No photos".
+    if (cells.length === 0) return limit !== null ? null : <p className="border-y border-border py-3 text-sm text-muted-foreground">No photos yet.</p>
     return <div className="grid grid-cols-3 gap-[3px]">{cells}</div>
   }
 
@@ -134,12 +145,13 @@ export function GalleryView() {
     return (
       <div className="mb-3 flex items-center gap-3">
         <DateTile date={a.date} live={a.live} size="sm" />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <Link to={`/gallery/${a.id}`} className="block break-words text-body font-semibold hover:underline touch:flex touch:min-h-11 touch:items-center">{albumTitle(a)}</Link>
           <p className="text-small text-muted-foreground tabular-nums">
-            {a.live ? <><LiveText /> · </> : null}{photoCount(a.photos.length)}
+            {a.live ? <><LiveText /> · </> : null}{countLine(a)}
           </p>
         </div>
+        {addButton(a)}
       </div>
     )
   }
@@ -174,7 +186,7 @@ export function GalleryView() {
             : g.isAdmin ? 'Session closed — locked for players; you can still change anything.' : 'Session closed — photos are locked.'}
         </p>
         <div className="mb-2 flex justify-between text-small text-muted-foreground tabular-nums">
-          <span>{photoCount(album.photos.length)}</span>
+          <span>{countLine(album)}</span>
           {album.live ? <LiveText /> : album.open ? <span>Open until closed</span> : <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" />Locked</span>}
         </div>
         {grid(album, null)}
@@ -215,9 +227,10 @@ export function GalleryView() {
           </Link>
           <div className="mt-1 flex items-center gap-3">
             {album && <DateTile date={album.date} live={album.live} size="sm" />}
-            <div className="min-w-0">
-              <h1 className="text-title font-[650] tracking-[-0.02em]">{album ? albumTitle(album) : 'Album'}</h1>
+            <div className="min-w-0 flex-1">
+              <h1 className="break-words text-title font-[650] tracking-[-0.02em]">{album ? albumTitle(album) : 'Album'}</h1>
             </div>
+            {album && addButton(album)}
           </div>
           <div className="mt-4">{body}</div>
         </>
