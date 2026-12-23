@@ -388,6 +388,8 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   in Setup and Edit (owner: rare, so no big switch), until the schedule locks. Start goes registration closed → Live. Player cards show
   **no** label (owner: "no need"); admin screens show grey "Open play". `fetchAttendance` includes it (`openPlay: true`),
   `fetchCompletedSessions` does not. **Migration 110 must be on a database before the client that selects `open_play`.**
+  Live on production 2026-12-23 (migration, client `b1fc514`, Function `awards` redeployed). The `awards` Function bundles
+  `seasonData.ts`: redeploy it after any change to how sessions count.
   **Counts as "joined only" (option A):** +1 session for players
   who came (session count, Most Sessions Joined, board minimums); never touches Attendance Streak, the "last N sessions" rule,
   Early Bird or the badge hold. Why: a sudden 5-player game must not end the streak of players who were absent. Rejected: B, count like
