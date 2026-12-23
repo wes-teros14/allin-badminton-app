@@ -970,3 +970,14 @@ guards, and `replace` navigations. "The URL lacks a param" is evidence, not a co
 ## 2026-12-22 — `/sessions` tick covers the weekday on the date tile
 - **Root cause:** ed19e4a put `DateTile` in an inline `span`, so the tile lost its width and background.
 - **Fix:** the wrapper is `flex` on all screens, and the tick is moved clear of the weekday (owner OK for desktop, 2026-12-22).
+
+---
+
+## 2026-12-23 — Tab bar shook in Firefox for Android
+
+- **Symptom:** the bottom tab bar moved and shook, with a ~42 px empty strip under the labels. Firefox only; Chrome was fine.
+- **Root cause:** Firefox 150+ on Android includes its dynamic address bar in `env(safe-area-inset-bottom)` (Mozilla bug 2057232, no
+  fixed version yet). The value changes while the address bar moves, and the bar used it as padding.
+- **Fix:** one token, `--safe-bottom` (`index.css`), 0 for Firefox in a browser tab. Use it everywhere, never `env(safe-area-inset-bottom)`.
+- **Ruled out:** tab widths changing with the bold active label (≤ 1 px at 360 px).
+- **Not covered:** Mozilla bug 1797964, small jitter of any fixed-bottom element while the address bar at the top moves.

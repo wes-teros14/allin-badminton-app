@@ -112,7 +112,7 @@ export function PhotoViewer({ photos, index, sessionLabel, userId, canChange, ow
             </span>
           </div>
 
-          <div className="px-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2.5">
+          <div className="px-3.5 pb-[max(1.25rem,var(--safe-bottom))] pt-2.5">
             {editable ? (
               <div className="flex gap-2">
                 <button type="button" onClick={() => onReplace(p)} className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/10 text-sm font-semibold">

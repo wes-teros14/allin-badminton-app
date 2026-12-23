@@ -118,7 +118,7 @@ export function CelebrationCard({
         role="dialog"
         aria-modal="true"
         aria-label={several ? `${achievements.length} to celebrate` : cardHeadline(best)}
-        className={`fixed inset-x-0 bottom-0 z-[61] mx-auto max-h-[88dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-box border-t border-border bg-card px-5 pt-2.5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] ${
+        className={`fixed inset-x-0 bottom-0 z-[61] mx-auto max-h-[88dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-box border-t border-border bg-card px-5 pt-2.5 pb-[calc(1.25rem+var(--safe-bottom))] ${
           reduced ? '' : leaving ? 'animate-celebration-out' : 'animate-celebration-in'
         } motion-reduce:animate-none`}
       >
