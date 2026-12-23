@@ -1,22 +1,23 @@
 # Handoff — current snapshot
 
-Updated: 2026-12-23, 18:37 Manila (end of session, this PC). Overwrite this file on every update; it is never a running history.
+Updated: 2026-12-23, 18:50 Manila (end of session, this PC). Overwrite this file on every update; it is never a running history.
 
 ## Done this session
 - Open play sessions (no match schedule), live on production; details in `project_memory.md` "Session lifecycle".
 - "Biglaang laro" (Dec 23, 5 players) set to open play on production.
-- Gallery: "Add photo" is a small button beside the album name (was a full tile); pushed to `main` (`ca6283c`).
+- Gallery: "Add photo" is a small button beside the album name (was a full tile).
+- Gallery: your own photos have a thin gold edge in the grid (was a "You" label).
 
 ## Current state
-- `dev` and `main` pushed. The live site serves open play; at 18:37 Vercel was still building the gallery button.
+- `dev` and `main` pushed. The live site serves open play and the "Add photo" button (seen 18:39); the gold edge was pushed last, check it.
 - Type check, lint, bundle clean; 868/868 unit tests; 10/10 SQL checks on Neon dev (`scripts/neon/tests/open-play.sql`).
 - Full run on dev in the browser: create, start, back, finish, Finance, album button, counts before and after.
 - "Biglaang laro" at 18:37: finished by the owner, 2 photos in the album, not closed yet (payments can still be confirmed).
-- Gallery button checked on dev as admin and player, on empty albums only (dev has no photos).
-- NOT checked: the gallery button on albums with photos, a moderator's view of open play, a real `awards` run after the redeploy, the e2e suite.
+- Gallery button and gold edge checked on dev with real test uploads (deleted after).
+- NOT checked: the gold edge beside another player's photo, a real phone, a moderator's view of open play, a real `awards` run after the redeploy, the e2e suite.
 
 ## Next steps
-1. Look at the live Gallery (button beside the name, albums with photos), and check that the 5 "Biglaang laro" players got +1 session.
+1. Look at the live Gallery (gold edge on your own photos only), and check that the 5 "Biglaang laro" players got +1 session.
    Close the session on the Admin page when all have paid.
 2. Check that the daily `awards` run (03:00 Manila) worked after the redeploy.
 3. Look at the live site: background on Home, Leaderboard and the cheer screen, opens in light; `/sessions`, Awards tab, live board.
