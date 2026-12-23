@@ -93,7 +93,7 @@ export function BottomTabBar() {
     <>
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[var(--safe-bottom)]"
       >
         <div className="mx-auto flex h-16 max-w-lg items-stretch px-1">
           {tab('Sessions', '/sessions', sessionsArt, isUnder(pathname, '/sessions') || isUnder(pathname, '/match-schedule') || isUnder(pathname, '/today'))}

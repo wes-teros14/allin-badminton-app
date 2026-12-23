@@ -460,6 +460,17 @@
     </p>
   </div>
 
+  <div class="qa">
+    <p class="q">Why does the bottom tab bar move and shake, but only in Firefox on my phone?</p>
+    <p class="a">
+      It is a Firefox fault. Firefox for Android (150 and later) adds the height of its address bar to the bottom
+      safe area (<a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2057232">Mozilla bug 2057232</a>). The value changes
+      when the address bar hides or shows. The tab bar used that value for its height, so it grew by about
+      43&nbsp;px and shrank again. Now <code>--safe-bottom</code> in <code>src/index.css</code> is 0 in a Firefox browser
+      tab. A second Firefox fault (bug 1797964) can still move a fixed bar a little while the address bar moves.
+    </p>
+  </div>
+
   <h2 class="topic" id="accounts">Accounts &amp; profiles</h2>
 
   <div class="qa">

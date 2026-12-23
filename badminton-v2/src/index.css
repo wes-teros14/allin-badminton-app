@@ -12,7 +12,9 @@
 :root {
     /* Height of the bottom tab bar (BottomTabBar.tsx: h-16 + the phone's safe area). Pages pad by
        it and the "Cheer later" bar sits on it, so nothing hides behind the bar. Theme-independent. */
-    --tabbar-h: calc(4rem + env(safe-area-inset-bottom));
+    --tabbar-h: calc(4rem + var(--safe-bottom));
+    /* Bottom safe area of the phone. Use this, not env(safe-area-inset-bottom): see the Firefox rule below. */
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
     /* Neutrals carry the brand purple again (owner, 2026-12-21: pre-redesign colours + accents, POC option C). */
     --background: #FAF7FB;
     --foreground: #1B1220;
@@ -219,6 +221,18 @@
     --text-score--line-height: 1;
     --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Firefox for Android (150 and later) adds the height of its address bar to the bottom safe area. The value changes
+   while the bar hides or shows, so the tab bar changed height and shook (Mozilla bug 2057232). In a browser tab,
+   Firefox already ends the page above the phone's own buttons, so 0 is correct. Only Firefox supports this property;
+   Chrome, Safari and an installed app keep the real value. Remove this rule when Mozilla fixes the bug. */
+@supports (-moz-appearance: none) {
+  @media (display-mode: browser) {
+    :root {
+      --safe-bottom: 0px;
+    }
+  }
 }
 
 @layer base {
