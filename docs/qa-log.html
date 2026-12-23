@@ -4081,6 +4081,19 @@
     </p>
   </div>
 
+  <div class="qa">
+    <p class="q">Can a session have no generated matches, but still work for finance and the album? (Dec 23)</p>
+    <div class="a">
+      <p>Yes. Select &ldquo;Open play (no match schedule)&rdquo;, the last field in the session details. The match generator
+      goes away, and Start Session shows after registration closes. Payments, Finance and the album work as usual.</p>
+      <p>It counts as one session joined for each player who came. It does not change the Attendance Streak, the
+      &ldquo;last 4 sessions&rdquo; rule, Early Bird or the badge hold, so a player who was absent loses nothing. Example:
+      &ldquo;Biglaang laro&rdquo; (Dec 23, 5 players). A finished session with no results that is not open play, such as the
+      Nov 22 Xmas Party, is still ignored. Code: <code>countedAttendance</code> in <code>src/lib/seasonData.ts</code>,
+      migration 110.</p>
+    </div>
+  </div>
+
   <h2 class="topic" id="tooling">Tooling &amp; the knowledge graph</h2>
 
   <div class="qa">

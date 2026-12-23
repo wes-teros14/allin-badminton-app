@@ -43,3 +43,11 @@ describe('beforeGamesSteps', () => {
     expect(beforeGamesSteps({ ...base, startsLabel: null })[4].detail).toBe('Date not set')
   })
 })
+
+describe('beforeGamesSteps for open play', () => {
+  it('has no "Games created" step', () => {
+    const steps = beforeGamesSteps({ ...base, paymentState: 'paid', registrationClosed: true, openPlay: true })
+    expect(steps.map((s) => s.key)).toEqual(['register', 'payment', 'close', 'start'])
+    expect(steps[currentStepIndex(steps)].title).toBe('Session starts')
+  })
+})

@@ -15,7 +15,7 @@ function unionWindow(a: DateWindow, b: DateWindow): DateWindow {
 /**
  * 🐦 Early Bird for one season. Points come from the season's self-registrations; a player qualifies on
  * the self-registered sessions inside the floor window, like every other floor. Admin-added registrations
- * are not counted at all. Only played sessions are read (see `fetchAttendance`).
+ * are not counted at all, and nor are open play sessions. Only played sessions count.
  */
 export async function fetchEarlyBirds(scope: BoardScope): Promise<EarlyBirdEntry[]> {
   const seasonW = seasonWindow(scope.season)
@@ -26,7 +26,7 @@ export async function fetchEarlyBirds(scope: BoardScope): Promise<EarlyBirdEntry
     fetchBoardProfiles(),
     fetchEligibility(scope),
   ])
-  const self = attendance.filter((r) => r.source === 'self')
+  const self = attendance.filter((r) => r.source === 'self' && !r.openPlay)
   const floorSessions = countSessions(self, floorW)
   const present = canAppearOnBoard(profiles, scope)
 

@@ -111,6 +111,7 @@ export function useAdminSession(sessionIdParam?: string): UseAdminSessionResult 
           .from('sessions')
           .select('id, name, status, date, court_count, court_1_label, court_2_label, sub_picks')
           .in('status', ['schedule_locked', 'in_progress'])
+          .eq('open_play', false)
           .order('created_at', { ascending: false })
           .limit(1)
           .maybeSingle()

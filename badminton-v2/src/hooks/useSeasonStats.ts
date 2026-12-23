@@ -79,7 +79,7 @@ const scopeKey = (scope: BoardScope) => `${scope.season.id}|${scope.asOf}`
 // --- Stats -----------------------------------------------------------------------
 
 /**
- * Sessions attended counts played sessions only (a completed session with no results is not one). Games
+ * Sessions attended counts played and open play sessions (any other completed session with no results is not one). Games
  * count every recorded game in the season, so a result entered tonight shows tonight.
  */
 async function fetchSeasonStats(

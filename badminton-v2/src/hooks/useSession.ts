@@ -33,6 +33,8 @@ export interface Session {
   completed_at: string | null
   /** Set by Close on /admin; moves the session to Past. Orthogonal to status. */
   closed_at: string | null
+  /** No match schedule (migration 110): Start goes from registration closed straight to Live. */
+  open_play: boolean
 }
 
 export interface Invitation {
@@ -310,8 +312,24 @@ export function useSession(sessionId?: string): SessionState {
     setSession(updated as Session)
   }
 
+  /** Open play has no games to put on court, so Start only moves the status. A second Start changes nothing. */
+  async function startOpenPlay(sessionId: string): Promise<void> {
+    const { data: started, error } = await supabase
+      .from('sessions')
+      .update({ status: 'in_progress' })
+      .eq('id', sessionId)
+      .eq('status', 'registration_closed')
+      .eq('open_play', true)
+      .select()
+    if (error) { toast.error(error.message); return }
+    if (started && started.length > 0) { setSession(started[0] as Session); return }
+    toast.info('This session was already started or changed on another device')
+    refresh()
+  }
+
   async function startSession(): Promise<void> {
     if (!session) return
+    if (session.open_play) return startOpenPlay(session.id)
 
     const courtCount = normalizeCourtCount(session.court_count)
 
@@ -375,7 +393,8 @@ export function useSession(sessionId?: string): SessionState {
       .in('status', ['playing', 'queued'])
     const { data: updated, error } = await supabase
       .from('sessions')
-      .update({ status: 'schedule_locked' })
+      // Open play has no schedule to go back to.
+      .update({ status: session.open_play ? 'registration_closed' : 'schedule_locked' })
       .eq('id', session.id)
       .select()
       .single()

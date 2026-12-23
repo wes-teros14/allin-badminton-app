@@ -1,6 +1,6 @@
 # Project Memory — All-In Badminton
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 Durable knowledge only. Transient status lives in `handoff.md`.
 
@@ -383,6 +383,16 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   Fix: unique index `matches_one_playing_per_court` (refuses with `23505`, read by `src/lib/courtGuard.ts`);
   `startSession` claims `schedule_locked → in_progress` first and only the winner promotes; every promote checks
   `status = 'queued'`; `swapCourts` rollback fixed. Never rely on the UI alone to keep courts unique.
+- **Open play sessions (owner, 2026-12-23; migration 110).** A session with no match schedule, kept in the app for finance,
+  payments and photos. `sessions.open_play`, default false; two triggers keep games out of it. Set by a discreet checkbox, last field
+  in Setup and Edit (owner: rare, so no big switch), until the schedule locks. Start goes registration closed → Live. Player cards show
+  **no** label (owner: "no need"); admin screens show grey "Open play". `fetchAttendance` includes it (`openPlay: true`),
+  `fetchCompletedSessions` does not. **Migration 110 must be on a database before the client that selects `open_play`.**
+  **Counts as "joined only" (option A):** +1 session for players
+  who came (session count, Most Sessions Joined, board minimums); never touches Attendance Streak, the "last N sessions" rule,
+  Early Bird or the badge hold. Why: a sudden 5-player game must not end the streak of players who were absent. Rejected: B, count like
+  any session. The Nov 22 Xmas Party ruling stays (no results and not open play = ignored). First case: "Biglaang laro", 2026-12-23.
+  Visual: `docs/visual/decisions/decision-open-play-session-count.html`.
 - **Admin Data page `/data` (`DataView.tsx`, helpers `lib/adminData.ts`), 2026-12-05.** Matches + Sessions only
   (owner's pick), names instead of ids, filter by session/search/status, "Not on any screen" filter, inline edits →
   review → save. Writes free courts before taking them. Winner edits go through RPC `admin_set_match_result`

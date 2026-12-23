@@ -56,6 +56,7 @@ export function usePlayerList(sessionIdParam?: string): UsePlayerListResult {
           .from('sessions')
           .select('id, name, date, venue, time, duration')
           .in('status', ['schedule_locked', 'in_progress'])
+          .eq('open_play', false)
           .order('created_at', { ascending: false })
           .limit(1)
           .maybeSingle()

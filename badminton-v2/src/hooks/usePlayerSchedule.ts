@@ -103,6 +103,7 @@ export function usePlayerSchedule(nameSlug: string, sessionIdOverride?: string |
             .from('sessions')
             .select(SESSION_COLUMNS)
             .in('status', ['schedule_locked', 'in_progress'])
+            .eq('open_play', false)
             .order('created_at', { ascending: false })
             .limit(1)
             .maybeSingle()

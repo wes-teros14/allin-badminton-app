@@ -6,6 +6,10 @@
  * recorded game result. A completed session with no results (the 2026-11-22 Xmas Party, deliberately
  * game-less) is ignored everywhere: it is not a session attended, and nothing in it counts.
  *
+ * "Open play session" (owner's ruling, 2026-12-23): `sessions.open_play`, no games in the app. It is a session
+ * attended, so `fetchAttendance` has its rows (marked `openPlay`). It is NOT a played session, so
+ * `fetchCompletedSessions` leaves it out, and it never touches the streak, the recent window or the badge hold.
+ *
  * Every read pages at 1,000 rows on a stable order and is cross-checked against an exact count, so a
  * short read throws rather than rendering a quietly under-counted board.
  */
@@ -35,6 +39,8 @@ export interface AttendanceRow {
   playerId: string
   source: string
   registeredAt: string
+  /** From an open play session: counts as a session attended, and for nothing else (not Early Bird). */
+  openPlay: boolean
 }
 
 export interface CheerRow {
@@ -163,7 +169,29 @@ async function readCompletedSessions(w: DateWindow): Promise<Array<{ id: string;
   return rows.map((r) => ({ id: r.id, date: r.date }))
 }
 
-/** Registrations in the played sessions of `w` (see `fetchCompletedSessions`). */
+interface RawAttendance {
+  session_id: string
+  player_id: string
+  source: string
+  registered_at: string
+  sessions: { date: string; open_play: boolean }
+}
+
+/** The registrations that count as attendance: those in a played session or in a finished open play session. */
+export function countedAttendance(rows: readonly RawAttendance[], playedIds: ReadonlySet<string>): AttendanceRow[] {
+  return rows
+    .filter((r) => playedIds.has(r.session_id) || r.sessions.open_play)
+    .map((r) => ({
+      sessionId: r.session_id,
+      sessionDate: r.sessions.date,
+      playerId: r.player_id,
+      source: r.source,
+      registeredAt: r.registered_at,
+      openPlay: r.sessions.open_play,
+    }))
+}
+
+/** Registrations in the played and open play sessions of `w` (see `countedAttendance`). */
 export function fetchAttendance(w: DateWindow): Promise<AttendanceRow[]> {
   return shareInFlight(`attendance|${windowKey(w)}`, () => readAttendance(w))
 }
@@ -171,19 +199,13 @@ export function fetchAttendance(w: DateWindow): Promise<AttendanceRow[]> {
 async function readAttendance(w: DateWindow): Promise<AttendanceRow[]> {
   const [played, rows] = await Promise.all([
     fetchCompletedSessions(w),
-    readAll<{
-      session_id: string
-      player_id: string
-      source: string
-      registered_at: string
-      sessions: { date: string }
-    }>(
+    readAll<RawAttendance>(
       'attendance',
       (from, to) =>
         applyWindow(
           supabase
             .from('session_registrations')
-            .select('session_id, player_id, source, registered_at, sessions!inner(date, status)')
+            .select('session_id, player_id, source, registered_at, sessions!inner(date, status, open_play)')
             .eq('sessions.status', 'complete'),
           'sessions.date',
           w,
@@ -202,16 +224,7 @@ async function readAttendance(w: DateWindow): Promise<AttendanceRow[]> {
     ),
   ])
 
-  const playedIds = new Set(played.map((s) => s.id))
-  return rows
-    .filter((r) => playedIds.has(r.session_id))
-    .map((r) => ({
-      sessionId: r.session_id,
-      sessionDate: r.sessions.date,
-      playerId: r.player_id,
-      source: r.source,
-      registeredAt: r.registered_at,
-    }))
+  return countedAttendance(rows, new Set(played.map((s) => s.id)))
 }
 
 // --- Cheers ------------------------------------------------------------------

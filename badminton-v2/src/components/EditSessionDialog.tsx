@@ -6,6 +6,8 @@ import type { Session } from '@/hooks/useSession'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { OpenPlayCheckbox } from '@/components/OpenPlayCheckbox'
+import { canChangeOpenPlay } from '@/lib/sessionSteps'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from '@/components/ui/dialog'
@@ -20,6 +22,7 @@ import {
  *   (get_session_finance), so it re-prices money already collected.
  * - Date warns on a finished session: it reorders history, and with it
  *   attendance streaks.
+ * - Open play locks with the schedule: a session with games cannot be open play.
  *
  * Pass `open` and `onOpenChange` to open it from somewhere else (the ⋯ menu on admin pages); the dialog then
  * shows no Edit button of its own.
@@ -46,11 +49,13 @@ export function EditSessionDialog({
   const [venue, setVenue] = useState('')
   const [courtCount, setCourtCount] = useState('')
   const [notes, setNotes] = useState('')
+  const [openPlay, setOpenPlay] = useState(false)
   const [paidCount, setPaidCount] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
   const ids = useId()
 
   const courtsLocked = session.status === 'in_progress' || session.status === 'complete'
+  const openPlayLocked = !canChangeOpenPlay(session.status)
   const originalPrice = session.price != null ? String(session.price) : ''
 
   function setOpen(next: boolean) {
@@ -72,6 +77,7 @@ export function EditSessionDialog({
       setVenue(session.venue ?? '')
       setCourtCount(String(session.court_count))
       setNotes(session.session_notes ?? '')
+      setOpenPlay(session.open_play)
       setPaidCount(null)
     }
   }
@@ -110,6 +116,7 @@ export function EditSessionDialog({
         price: price !== '' ? Number(price) : null,
         session_notes: notes.trim() || null,
         ...(courtsLocked ? {} : { court_count: parsedCourtCount }),
+        ...(openPlayLocked ? {} : { open_play: openPlay }),
       })
       .eq('id', session.id)
     setSaving(false)
@@ -204,6 +211,10 @@ export function EditSessionDialog({
             />
             <p className="text-cap text-muted-foreground">Separate rules with | to show them as chips to players.</p>
           </div>
+          {/* After the schedule is locked it cannot change, so a scheduled session does not show it. */}
+          {(!openPlayLocked || session.open_play) && (
+            <OpenPlayCheckbox id={`${ids}-open-play`} checked={openPlay} disabled={openPlayLocked} onChange={setOpenPlay} />
+          )}
         </div>
 
         <DialogFooter>
