@@ -1,15 +1,15 @@
 # Handoff — current snapshot
 
-Updated: 2026-12-23, 18:50 Manila (end of session, this PC). Overwrite this file on every update; it is never a running history.
+Updated: 2026-12-23, 18:54 Manila (end of session, this PC). Overwrite this file on every update; it is never a running history.
 
 ## Done this session
 - Open play sessions (no match schedule), live on production; details in `project_memory.md` "Session lifecycle".
 - "Biglaang laro" (Dec 23, 5 players) set to open play on production.
 - Gallery: "Add photo" is a small button beside the album name (was a full tile).
-- Gallery: your own photos have a thin gold edge in the grid (was a "You" label).
+- Gallery: your own photos have a thin dashed gold edge in the grid (was a "You" label).
 
 ## Current state
-- `dev` and `main` pushed. The live site serves open play and the "Add photo" button (seen 18:39); the gold edge was pushed last, check it.
+- `dev` and `main` pushed. The live site serves open play and the "Add photo" button (seen 18:39); the dashed gold edge was pushed last, check it.
 - Type check, lint, bundle clean; 868/868 unit tests; 10/10 SQL checks on Neon dev (`scripts/neon/tests/open-play.sql`).
 - Full run on dev in the browser: create, start, back, finish, Finance, album button, counts before and after.
 - "Biglaang laro" at 18:37: finished by the owner, 2 photos in the album, not closed yet (payments can still be confirmed).

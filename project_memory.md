@@ -1138,7 +1138,7 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 - **Add photo = small text button at the right of the album name (owner, 2026-12-23),** on the list and the album page. It replaced a
   dashed tile that took a full photo place in every album (all albums for an admin). Players see "4 of 5 left" beside the photo count.
   Rejected: icon only (no words), slim full-width row (longer page). POC: `temporary_files/gallery-add-photo-options.html`.
-- **Your own photos have a thin gold edge in the grid (owner, 2026-12-23),** not the "You" label (too big). The opened photo still says
+- **Your own photos have a 1.5 px dashed gold edge in the grid (owner, 2026-12-23; a solid 3 px edge was too loud),** not the "You" label (too big). The opened photo still says
   "You". Rejected: no mark, gold dot. The lock on own photos of a closed session stays. POC: `temporary_files/gallery-own-photo-options.html`.
 - **Not built:** automatic sweep of abandoned (never-ready) uploads — the Functions hold no DB credential.
 
