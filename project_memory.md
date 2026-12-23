@@ -711,6 +711,10 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   - Names and venues wrap (`break-words`), not `truncate`. No `title`-only help: show the text on touch. `dvh`, not `vh`.
     Only the `/sessions` rules line is still clamped (2 lines, owner OK).
   - Safe-area side padding sits in `PlayerLayout`, `LiveBoardView`, `PhotoViewer`.
+  - **Bottom safe area = `var(--safe-bottom)` (`index.css`), never raw `env(safe-area-inset-bottom)` (2026-12-23).** Firefox Android 150+ adds
+    its address bar to that inset (Mozilla bug 2057232, no fix yet), so the tab bar shook; the token is 0 in a Firefox browser tab. Remove the
+    `@supports (-moz-appearance: none)` rule when Mozilla fixes it. Bug 1797964 (small wobble, address bar at the top) is not covered.
+  - The owner uses Firefox on Android: check fixed-bottom UI against Firefox, not only Chrome.
   - Tested in Chrome touch emulation only. Safari/WebKit and real phones parked by the owner ("just chrome is fine").
 - **Live board on phones (2026-12-22):** courts scroll when they do not fit (Finish was out of reach with long names). Portrait still
   shows "Please rotate your device", plus a "Use in portrait" button (one column) for phones with rotation lock.
