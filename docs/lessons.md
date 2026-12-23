@@ -94,3 +94,4 @@
 - In Playwright, `screenshot({ fullPage: true })` (and CDP `captureBeyondViewport`) turns off touch emulation for the life of the page, so `(pointer: coarse)` rules stop working. In a mobile audit, grow the viewport for the picture and assert `matchMedia('(pointer: coarse)')` on every page.
 - Before calling a role's pages tested, look at one picture per role. The dev moderator owes cheers, so every page was the cheer screen and the scan "passed" 51 pages it never saw.
 - When you wrap a flex child in a new `span`, give the wrapper `flex` or `block`. The tick wrapper on `/sessions` made the date tile inline: it lost its background and 50 px width, and the tick covered the weekday.
+- When the owner asks for a rare thing to be "discreet", leave it off player screens unless they ask for it. I made the "Open play" label grey instead of removing it, and the owner said "no need for this".
