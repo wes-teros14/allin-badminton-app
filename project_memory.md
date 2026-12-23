@@ -1135,6 +1135,9 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   gallery --branch <b> --src functions/gallery/index.ts --env SUPABASE_URL=… --env DATA_API_URL=… --env
   GALLERY_BUCKET=gallery --env ALLOWED_ORIGINS=…` — a full `neon deploy` also redeploys seal/keepalive and
   needs their secrets. Client needs `VITE_NEON_GALLERY_URL`.
+- **Add photo = small text button at the right of the album name (owner, 2026-12-23),** on the list and the album page. It replaced a
+  dashed tile that took a full photo place in every album (all albums for an admin). Players see "4 of 5 left" beside the photo count.
+  Rejected: icon only (no words), slim full-width row (longer page). POC: `temporary_files/gallery-add-photo-options.html`.
 - **Not built:** automatic sweep of abandoned (never-ready) uploads — the Functions hold no DB credential.
 
 ## Courts on player screens
