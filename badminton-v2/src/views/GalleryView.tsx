@@ -60,7 +60,9 @@ function Tile({ p, userId, locked, more, href, onOpen }: { p: GalleryPhoto; user
       ) : (
         <span className="absolute inset-0 grid place-items-center px-1 text-cap text-muted-foreground">Upload didn't finish</span>
       )}
-      {mine && <span className="absolute bottom-1.5 left-1.5 rounded-full bg-gold px-1.5 py-0.5 text-cap font-semibold text-black">You</span>}
+      {/* Your own photo: a gold edge (owner, 2026-12-23; was a "You" label). The `dark` class picks the bright gold in
+          both themes, because the edge sits on a photo and not on the page. The button name says "Photo by you". */}
+      {mine && <span aria-hidden="true" className="dark pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_0_0_3px_var(--gold)]" />}
       {mine && locked && (
         <span className="absolute top-1.5 right-1.5 grid h-5.5 w-5.5 place-items-center rounded-full bg-black/60 text-white" aria-label="Locked">
           <Lock className="h-3 w-3" />
