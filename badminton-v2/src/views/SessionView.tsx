@@ -21,31 +21,24 @@ import { AdminMoreMenu, type AdminMenuItem } from '@/components/AdminMoreMenu'
 import { DateTile } from '@/components/DateTile'
 import { SessionMeta } from '@/components/SessionMeta'
 import { SessionRules } from '@/components/SessionRules'
+import { OpenPlayCheckbox } from '@/components/OpenPlayCheckbox'
+import { sessionSteps } from '@/lib/sessionSteps'
 
-const STATUS_STEP: Record<string, number> = {
-  setup: 0, registration_open: 1, registration_closed: 2,
-  schedule_locked: 3, in_progress: 4, complete: 5,
-}
-
-const STEP_LABELS = [
-  'Setup', 'Registration open', 'Registration closed', 'Schedule locked', 'Live', 'Finished', 'Closed',
-]
-
-// A 7-part bar plus "Step N of 7 · Label". It replaces the dot stepper that needed ~470 px and scrolled
+// A segmented bar plus "Step N of 7 · Label" (6 steps for open play). It replaces the dot stepper that needed ~470 px and scrolled
 // sideways at 375 px. "Closed" is a display step, not a status: it lights when closed_at is set.
-function SessionSteps({ status, closedAt = null }: { status: string; closedAt?: string | null }) {
-  const current = status === 'complete' && closedAt ? 6 : (STATUS_STEP[status] ?? 0)
+function SessionSteps({ session }: { session: Session }) {
+  const { labels, current } = sessionSteps({ status: session.status, closedAt: session.closed_at, openPlay: session.open_play })
   return (
     <div className="px-5 pt-3.5">
-      <div className="grid grid-cols-7 gap-[3px]" aria-hidden="true">
-        {STEP_LABELS.map((label, i) => (
+      <div className="grid auto-cols-fr grid-flow-col gap-[3px]" aria-hidden="true">
+        {labels.map((label, i) => (
           <span key={label} className={`h-1 rounded-full ${i <= current ? 'bg-primary-ink' : 'bg-muted'}`} />
         ))}
       </div>
       <p className="mt-2 text-small text-muted-foreground tabular-nums">
-        <span className="font-semibold text-foreground">Step {current + 1} of {STEP_LABELS.length}</span>
+        <span className="font-semibold text-foreground">Step {current + 1} of {labels.length}</span>
         {' · '}
-        {STEP_LABELS[current]}
+        {labels[current]}
       </p>
     </div>
   )
@@ -99,6 +92,7 @@ function SessionFacts({ session }: { session: Session }) {
         className="mt-1"
       />
       {session.session_notes && <SessionRules notes={session.session_notes} className="mt-1" />}
+      {session.open_play && <p className="mt-1 text-small text-muted-foreground">Open play</p>}
     </>
   )
 }
@@ -201,7 +195,7 @@ function LiveSessionView({
 
 function SetupCard({
   sessionId, initialName, initialDate, initialVenue, initialTime, initialDuration,
-  initialPrice, initialSessionNotes, initialRegistrationOpensAt, initialCourtCount, onConfirm,
+  initialPrice, initialSessionNotes, initialRegistrationOpensAt, initialCourtCount, initialOpenPlay, onConfirm,
 }: {
   sessionId: string
   initialName: string
@@ -213,6 +207,7 @@ function SetupCard({
   initialSessionNotes: string | null
   initialRegistrationOpensAt: string | null
   initialCourtCount: number
+  initialOpenPlay: boolean
   onConfirm: () => void
 }) {
   const [name, setName] = useState(initialName)
@@ -223,6 +218,7 @@ function SetupCard({
   const [price, setPrice] = useState(initialPrice != null ? String(initialPrice) : '')
   const [courtCount, setCourtCount] = useState(String(initialCourtCount))
   const [sessionNotes, setSessionNotes] = useState(initialSessionNotes ?? '')
+  const [openPlay, setOpenPlay] = useState(initialOpenPlay)
   const [scheduleOpen, setScheduleOpen] = useState(initialRegistrationOpensAt != null)
   const [scheduledDate, setScheduledDate] = useState<string>(
     initialRegistrationOpensAt ? new Date(initialRegistrationOpensAt).toLocaleDateString('en-CA') : ''
@@ -240,6 +236,7 @@ function SetupCard({
   useEffect(() => { setPrice(initialPrice != null ? String(initialPrice) : '') }, [initialPrice])
   useEffect(() => { setCourtCount(String(initialCourtCount)) }, [initialCourtCount])
   useEffect(() => { setSessionNotes(initialSessionNotes ?? '') }, [initialSessionNotes])
+  useEffect(() => { setOpenPlay(initialOpenPlay) }, [initialOpenPlay])
   useEffect(() => {
     setScheduleOpen(initialRegistrationOpensAt != null)
     setScheduledDate(initialRegistrationOpensAt ? new Date(initialRegistrationOpensAt).toLocaleDateString('en-CA') : '')
@@ -273,6 +270,7 @@ function SetupCard({
         price: price !== '' ? Number(price) : null,
         court_count: parsedCourtCount,
         session_notes: sessionNotes || null,
+        open_play: openPlay,
         registration_opens_at: registrationOpensAt,
       })
       .eq('id', sessionId)
@@ -366,6 +364,7 @@ function SetupCard({
             </p>
           )}
         </div>
+        <OpenPlayCheckbox id="setup-open-play" checked={openPlay} onChange={setOpenPlay} />
         <Button onClick={handleConfirm} disabled={saving} className={bigButton}>
           {saving ? 'Saving…' : 'Confirm'}
         </Button>
@@ -490,7 +489,7 @@ export function SessionView() {
         >
           <SessionFacts session={session} />
         </SessionHeader>
-        <SessionSteps status={session.status} closedAt={session.closed_at} />
+        <SessionSteps session={session} />
         <div className="space-y-4 px-5 pt-5">
           {isClosed ? (
             <p className="text-body text-muted-foreground">This session has been closed.</p>
@@ -500,7 +499,7 @@ export function SessionView() {
                 <span className="font-semibold text-success-ink">Finished</span> — stats committed · still in your active list.
               </p>
               <p className="text-small text-muted-foreground">
-                Leaderboards, celebrations and attendance already count this night. Confirm payments below, then use
+                {session.open_play ? 'Attendance already counts' : 'Leaderboards, celebrations and attendance already count'} this night. Confirm payments below, then use
                 <span className="font-medium text-foreground"> Close</span> on the Admin page to move it to Past Sessions.
               </p>
             </div>
@@ -513,7 +512,7 @@ export function SessionView() {
   }
 
   if (session.status === 'in_progress') {
-    const liveItems: AdminMenuItem[] = [
+    const liveItems: AdminMenuItem[] = session.open_play ? [...editItem, backItem] : [
       { label: 'Match Schedule', onSelect: () => window.open(`/match-schedule/session/${session.id}`, '_blank') },
       { label: 'Open LiveBoard', onSelect: () => window.open(`/live-board/${session.id}`, '_blank') },
       ...editItem,
@@ -521,12 +520,29 @@ export function SessionView() {
     ]
     return (
       <div className={page}>
-        <LiveSessionView
-          sessionId={session.id}
-          splitScoring={session.split_match_scoring ?? false}
-          menuItems={liveItems}
-          detailsVersion={detailsVersion}
-        />
+        {session.open_play ? (
+          <>
+            <SessionHeader
+              name={session.name}
+              date={session.date}
+              live
+              menu={<AdminMoreMenu label="More session actions" items={liveItems} />}
+            >
+              <p className="mt-0.5 text-small text-muted-foreground">
+                <span className="font-semibold text-live">Live</span> · Open play
+              </p>
+            </SessionHeader>
+            <SessionSteps session={session} />
+            <div className="px-5 pt-5"><RosterPanel sessionId={session.id} paymentOnly /></div>
+          </>
+        ) : (
+          <LiveSessionView
+            sessionId={session.id}
+            splitScoring={session.split_match_scoring ?? false}
+            menuItems={liveItems}
+            detailsVersion={detailsVersion}
+          />
+        )}
         <div className="space-y-2 px-5 pt-8">
           {!isModerator && (
             <>
@@ -538,18 +554,20 @@ export function SessionView() {
                 {confirmingFinish ? 'Confirm Finish? (tap again)' : 'Finish Session'}
               </Button>
               <p className="pb-2 text-center text-cap text-muted-foreground">
-                Commits the night — leaderboards, celebrations, attendance. Cannot be undone. The session stays in your
+                {session.open_play ? 'Counts attendance.' : 'Commits the night — leaderboards, celebrations, attendance.'} Cannot be undone. The session stays in your
                 active list until you close it from the Admin page.
               </p>
               <Button variant="secondary" onClick={unstartSession} className={bigButton}>
-                Back to Schedule
+                {session.open_play ? 'Back to Registration Closed' : 'Back to Schedule'}
               </Button>
             </>
           )}
           {/* Last on the page by design: a safety net, not a step. */}
-          <div className="pt-4">
-            <OfflineBackupButton sessionId={session.id} canIncludeLevels={!isModerator} />
-          </div>
+          {!session.open_play && (
+            <div className="pt-4">
+              <OfflineBackupButton sessionId={session.id} canIncludeLevels={!isModerator} />
+            </div>
+          )}
         </div>
         {editDialog}
       </div>
@@ -567,7 +585,7 @@ export function SessionView() {
         >
           <SessionFacts session={session} />
         </SessionHeader>
-        <SessionSteps status={session.status} />
+        <SessionSteps session={session} />
         <div className="space-y-4 px-5 pt-5">
           <p className="text-body text-muted-foreground">Actions are available once the session is Live.</p>
           {/* The backup is most useful just before play, so moderators get it from the moment the schedule is locked. */}
@@ -590,7 +608,7 @@ export function SessionView() {
         {session.status !== 'setup' && <SessionFacts session={session} />}
       </SessionHeader>
 
-      <SessionSteps status={session.status} />
+      <SessionSteps session={session} />
 
       <div className="px-5">
         {session.status === 'setup' && (
@@ -606,6 +624,7 @@ export function SessionView() {
               initialSessionNotes={session.session_notes ?? null}
               initialRegistrationOpensAt={session.registration_opens_at ?? null}
               initialCourtCount={session.court_count ?? 2}
+              initialOpenPlay={session.open_play}
               onConfirm={openRegistration}
             />
           </div>
@@ -638,12 +657,17 @@ export function SessionView() {
           <>
             <SectionHead>Players</SectionHead>
             <RosterPanel sessionId={session.id} editable onRosterChange={() => setRosterVersion((v) => v + 1)} />
-            <SectionHead>Schedule</SectionHead>
-            <div className="space-y-3">
-              <SplitScoringSwitch checked={splitScoring} disabled={splitSaving} onChange={handleSplitScoringChange} />
-              <MatchGeneratorPanel sessionId={session.id} sessionStatus={session.status} onLock={lockSchedule} rosterVersion={rosterVersion} courtCount={session.court_count ?? 2} />
-            </div>
-            <div className="pt-6">
+            {!session.open_play && (
+              <>
+                <SectionHead>Schedule</SectionHead>
+                <div className="space-y-3">
+                  <SplitScoringSwitch checked={splitScoring} disabled={splitSaving} onChange={handleSplitScoringChange} />
+                  <MatchGeneratorPanel sessionId={session.id} sessionStatus={session.status} onLock={lockSchedule} rosterVersion={rosterVersion} courtCount={session.court_count ?? 2} />
+                </div>
+              </>
+            )}
+            <div className="space-y-2 pt-6">
+              {session.open_play && <Button onClick={startSession} className={bigButton}>Start Session</Button>}
               <Button variant="secondary" onClick={reopenRegistration} className={bigButton}>Reopen Registration</Button>
             </div>
           </>

@@ -24,12 +24,15 @@ export function beforeGamesSteps({
   paymentState,
   registrationClosed,
   startsLabel,
+  openPlay = false,
 }: {
   registered: boolean
   paymentState: PaymentState
   registrationClosed: boolean
   /** "Sun, Nov 29 · 6:00 PM", or null when the session has no date. */
   startsLabel: string | null
+  /** Open play has no match schedule, so there is no "Games created" step. */
+  openPlay?: boolean
 }): BeforeGamesStep[] {
   const payment: BeforeGamesStep = !registered
     ? { key: 'payment', title: 'Payment', detail: 'After you register', done: false, tone: 'muted' }
@@ -47,7 +50,7 @@ export function beforeGamesSteps({
       : { key: 'register', title: 'Register for this session', detail: 'Not yet', done: false, tone: 'muted' },
     payment,
     { key: 'close', title: 'Registration closes', detail: registrationClosed ? 'Done' : 'Not yet', done: registrationClosed, tone: registrationClosed ? 'done' : 'muted' },
-    { key: 'games', title: 'Games created', detail: 'After the admin makes the schedule', done: false, tone: 'muted' },
+    ...(openPlay ? [] : [{ key: 'games', title: 'Games created', detail: 'After the admin makes the schedule', done: false, tone: 'muted' } as const]),
     { key: 'start', title: 'Session starts', detail: startsLabel ?? 'Date not set', done: false, tone: 'muted' },
   ]
 }
@@ -81,7 +84,7 @@ export function BeforeGamesChecklist({
     <section aria-labelledby="before-games-heading" className="mt-2">
       <h2 id="before-games-heading" className="px-5 pb-2 pt-3 text-small font-semibold text-muted-foreground">Before games</h2>
       <div className="px-5">
-        <div className="grid grid-cols-5 gap-[3px]" aria-hidden="true">
+        <div className="grid auto-cols-fr grid-flow-col gap-[3px]" aria-hidden="true">
           {steps.map((s, i) => (
             <i key={s.key} className={`h-1 rounded-sm ${s.done ? 'bg-primary-ink' : i === current ? 'bg-primary-ink/40' : 'bg-muted'}`} />
           ))}

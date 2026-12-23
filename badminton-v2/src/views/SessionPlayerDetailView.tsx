@@ -315,6 +315,7 @@ function ScheduleTab({
   sessionPrice,
   sessionCourtCount,
   sessionNotes,
+  openPlay,
   registrationOpensAt,
   onRegister,
   waitlist,
@@ -333,6 +334,8 @@ function ScheduleTab({
   sessionPrice: number | null
   sessionCourtCount: number | null
   sessionNotes: string | null
+  /** No match schedule: no courts, progress or games to show (migration 110). */
+  openPlay: boolean
   registrationOpensAt: string | null
   onRegister: () => void
   /** Roster size, limit and waitlist of the session (migration 108). */
@@ -596,7 +599,7 @@ function ScheduleTab({
         not exist yet — the Before-games list replaces both that and the
         "no games" text below with one explanation.
       */}
-      {!isLoading && resolvedId && SCHEDULED_STATUSES.has(sessionStatus ?? '') && (
+      {!isLoading && !openPlay && resolvedId && SCHEDULED_STATUSES.has(sessionStatus ?? '') && (
         <div className="mx-auto max-w-sm px-4 pt-4 sm:max-w-md md:max-w-lg">
           <PlayerCourtTabs courts={courts} isLoading={courtsLoading} />
         </div>
@@ -610,13 +613,14 @@ function ScheduleTab({
               paymentState,
               registrationClosed: sessionStatus != null && sessionStatus !== 'setup' && sessionStatus !== 'registration_open',
               startsLabel,
+              openPlay,
             })}
             paymentAction={paymentAction}
           />
         </div>
       ) : (
         <div className="mx-auto max-w-sm px-4 py-4 sm:max-w-md md:max-w-lg">
-          {SCHEDULED_STATUSES.has(sessionStatus ?? '') && (
+          {!openPlay && SCHEDULED_STATUSES.has(sessionStatus ?? '') && (
             <SessionProgress
               sessionPlayed={sessionMatchPlayed}
               sessionTotal={sessionMatchTotal}
@@ -636,7 +640,9 @@ function ScheduleTab({
               Couldn&apos;t load your games. Retrying…
             </p>
           ) : matches.length === 0 ? (
-            <p className="py-6 text-center text-body text-muted-foreground">You have no games in this session.</p>
+            <p className="py-6 text-center text-body text-muted-foreground">
+              {openPlay ? 'This session has no match schedule.' : 'You have no games in this session.'}
+            </p>
           ) : (
             <>
               {matches.some((m) => m.status !== 'playing') && (
@@ -762,6 +768,7 @@ export function SessionPlayerDetailView() {
   const [sessionPrice, setSessionPrice] = useState<number | null>(null)
   const [sessionCourtCount, setSessionCourtCount] = useState<number | null>(null)
   const [sessionNotes, setSessionNotes] = useState<string | null>(null)
+  const [openPlay, setOpenPlay] = useState(false)
   const [sessionInfo, setSessionInfo] = useState<{ name: string; date: string } | null>(null)
   const [registrationOpensAt, setRegistrationOpensAt] = useState<string | null>(null)
   const [isJoiningWaitlist, setIsJoiningWaitlist] = useState(false)
@@ -785,16 +792,17 @@ export function SessionPlayerDetailView() {
     if (!sessionId || !user) return
     // A session whose scheduled opening time has passed opens before we read its status (D1).
     openDueRegistrations().then(() => Promise.all([
-      supabase.from('sessions').select('status, price, court_count, session_notes, registration_opens_at, name, date').eq('id', sessionId).maybeSingle(),
+      supabase.from('sessions').select('status, price, court_count, session_notes, open_play, registration_opens_at, name, date').eq('id', sessionId).maybeSingle(),
       // Own paid/exempt status via my_registrations (not readable as columns since migration 101).
       supabase.rpc('my_registrations', { p_session_id: sessionId }),
     ])).then(([sessionRes, regRes]) => {
-      const s = sessionRes.data as { status: string; price: number | null; court_count: number | null; session_notes: string | null; registration_opens_at: string | null; name: string; date: string } | null
+      const s = sessionRes.data as { status: string; price: number | null; court_count: number | null; session_notes: string | null; open_play: boolean; registration_opens_at: string | null; name: string; date: string } | null
       const r = regRes.data?.[0] ?? null
       setSessionStatus(s?.status ?? null)
       setSessionPrice(s?.price ?? null)
       setSessionCourtCount(s?.court_count ?? null)
       setSessionNotes(s?.session_notes ?? null)
+      setOpenPlay(s?.open_play ?? false)
       setSessionInfo(s ? { name: s.name, date: s.date } : null)
       setRegistrationOpensAt(s?.registration_opens_at ?? null)
       setIsRegistered(r != null)
@@ -875,8 +883,8 @@ export function SessionPlayerDetailView() {
 
   return (
     <div className="min-h-dvh text-foreground">
-      {/* Tab bar */}
-      <div className="flex justify-center items-center px-4 border-b border-border">
+      {/* Tab bar. Open play has no games and no leaderboard, so it has no tabs. */}
+      {!openPlay && <div className="flex justify-center items-center px-4 border-b border-border">
         <div className="flex gap-6" role="tablist" aria-label="Session sections">
           {(['schedule', 'allmatches', 'leaderboard'] as Tab[]).map((t) => (
             <button
@@ -896,11 +904,11 @@ export function SessionPlayerDetailView() {
             </button>
           ))}
         </div>
-      </div>
+      </div>}
 
       {/* Tab content */}
-      {tab === 'schedule' && (
-        <div role="tabpanel" id="tabpanel-schedule" aria-labelledby="tab-schedule">
+      {(openPlay || tab === 'schedule') && (
+        <div {...(openPlay ? {} : { role: 'tabpanel', id: 'tabpanel-schedule', 'aria-labelledby': 'tab-schedule' })}>
           {slugLoading ? (
             <div className="max-w-sm sm:max-w-md md:max-w-lg mx-auto px-4 pt-6 space-y-3">
               {Array.from({ length: 4 }).map((_, i) => (
@@ -920,6 +928,7 @@ export function SessionPlayerDetailView() {
               sessionPrice={sessionPrice}
               sessionCourtCount={sessionCourtCount}
               sessionNotes={sessionNotes}
+              openPlay={openPlay}
               registrationOpensAt={registrationOpensAt}
               onRegister={handleRegister}
               waitlist={waitlist}
@@ -940,13 +949,13 @@ export function SessionPlayerDetailView() {
         </div>
       )}
 
-      {tab === 'allmatches' && sessionId && (
+      {!openPlay && tab === 'allmatches' && sessionId && (
         <div role="tabpanel" id="tabpanel-allmatches" aria-labelledby="tab-allmatches">
           <AllMatchesView sessionId={sessionId} embedded />
         </div>
       )}
 
-      {tab === 'leaderboard' && sessionId && (
+      {!openPlay && tab === 'leaderboard' && sessionId && (
         <div role="tabpanel" id="tabpanel-leaderboard" aria-labelledby="tab-leaderboard">
           <LeaderboardTab sessionId={sessionId} session={sessionInfo} />
         </div>

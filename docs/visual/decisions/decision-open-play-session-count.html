@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decision: how an open play session counts</title>
+<style>
+  :root { color-scheme: light; --ink:#241a2e; --muted:#6B5F73; --line:#E7E0EC; --bg:#FAF7FB; --card:#fff; --purple:#6F3E87; --soft:#F1ECF6; --red:#B3252B; --green:#1d6b43; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 12px; }
+  h2 { font-size: 20px; margin: 40px 0 8px; }
+  p { margin: 0 0 12px; max-width: 68ch; }
+  .wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+  table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  tr:last-child > * { border-bottom: 0; }
+  thead th { background: var(--soft); }
+  .rec { background: #f8f3fb; }
+  .no { color: var(--red); } .yes { color: var(--green); }
+  svg { display: block; width: 100%; height: auto; min-width: 620px; }
+  svg text { font: 14px system-ui, sans-serif; fill: var(--ink); }
+  svg .m { fill: var(--muted); font-size: 13px; }
+  .status { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <p class="status">Status: decided on 23 December 2026. The owner chose option A, "Joined only".</p>
+  <h1>When a session has no schedule, what does it count for?</h1>
+  <p>An open play session has players, payments and photos, but no games in the app. The app now ignores each finished session that has no results. We must decide this first, because it sets what the database column means.</p>
+  <p>Example: "Biglaang laro", 23 December 2026, has 5 players. "Smash Therapy", 20 December, had 12 players.</p>
+
+  <h2>What occurs to a player who was not there</h2>
+  <div class="wrap">
+  <svg viewBox="0 0 820 250" role="img" aria-label="With option A, a player who missed open play keeps the attendance run. With option B, the run goes back to zero.">
+    <text x="20" y="34" font-weight="700">Sessions</text>
+    <text x="210" y="34">6 Dec</text><text x="350" y="34">13 Dec</text><text x="490" y="34">20 Dec</text><text x="620" y="34">23 Dec, open play</text>
+    <line x1="20" y1="50" x2="800" y2="50" stroke="#E7E0EC"/>
+    <text x="20" y="98" font-weight="700">A. Joined only</text>
+    <rect x="200" y="76" width="350" height="34" rx="6" fill="#6F3E87"/><text x="300" y="98" style="fill:#fff">3 sessions in a row</text>
+    <rect x="620" y="76" width="150" height="34" rx="6" fill="none" stroke="#6B5F73" stroke-dasharray="5 4"/><text x="646" y="98" class="m">not in the run</text>
+    <text x="200" y="132" class="m">The run continues at the next scheduled session.</text>
+    <line x1="20" y1="150" x2="800" y2="150" stroke="#E7E0EC"/>
+    <text x="20" y="192" font-weight="700">B. Same as all</text>
+    <rect x="200" y="170" width="350" height="34" rx="6" fill="#6F3E87"/><text x="300" y="192" style="fill:#fff">3 sessions in a row</text>
+    <rect x="620" y="170" width="150" height="34" rx="6" fill="#B3252B"/><text x="650" y="192" style="fill:#fff">absent: run ends</text>
+    <text x="200" y="228" class="m">The next scheduled session starts a new run at 1.</text>
+  </svg>
+  </div>
+
+  <h2>The options</h2>
+  <div class="wrap">
+  <table>
+    <thead><tr><th scope="col"></th><th scope="col">A. Joined only (recommended)</th><th scope="col">B. Same as all sessions</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Finance, payments, photos</th><td class="rec yes">Work</td><td class="yes">Work</td></tr>
+      <tr><th scope="row">Session count of the players who came</th><td class="rec yes">+1</td><td class="yes">+1</td></tr>
+      <tr><th scope="row">Most Sessions Joined, and the session minimum of each board</th><td class="rec yes">+1</td><td class="yes">+1</td></tr>
+      <tr><th scope="row">Attendance Streak</th><td class="rec">No change for anybody</td><td class="no">Ends the current run of each player who was absent. At least 7 of the 12 players from 20 December.</td></tr>
+      <tr><th scope="row">"Active in the last 4 sessions" rule</th><td class="rec">No change</td><td class="no">Uses 1 of the 4 places. The 29 November session drops out, so a player last seen then leaves the boards.</td></tr>
+      <tr><th scope="row">Early Bird points</th><td class="rec">No change</td><td>Counts the registration order</td></tr>
+      <tr><th scope="row">Win rate, partners, cheers</th><td class="rec">No change: no games</td><td>No change: no games</td></tr>
+      <tr><th scope="row">Advantage</th><td class="rec">A sudden small game does not hurt a player who was absent</td><td>One rule for all sessions, and less code</td></tr>
+      <tr><th scope="row">Disadvantage</th><td class="rec">Two groups of sessions in the code: "joined" and "scheduled"</td><td>A sudden game changes the boards</td></tr>
+      <tr><th scope="row">Change it later</th><td class="rec">Easy. The app calculates the counts when it reads them.</td><td>Easy, but players will see their streaks change.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Effect on the project (both options)</h2>
+  <p>Database: one new yes/no column on <code>sessions</code>. The default is "no", so old sessions do not change. The Xmas Party stays ignored.</p>
+  <p>App: a switch on the session page after registration closes. When it is on, the match generator goes away and "Start Session" shows. The player pages show no schedule, court or leaderboard.</p>
+  <p>Counts: <code>src/lib/seasonData.ts</code>. Option A also changes its callers for the streak, the "last 4" rule, Early Bird and the badge hold.</p>
+
+  <h2>Recommendation: A (85% confidence)</h2>
+  <p>Verified in the code: the streak goes to zero at each counted session that a player did not join (<code>awardsLeaderboard.ts</code>). The "last 4" rule takes the newest 4 counted sessions (<code>boardEligibility.ts</code>).</p>
+  <p>Inference: players do not expect a sudden game with 5 people to end their streak.</p>
+</main>
+</body>
+</html>

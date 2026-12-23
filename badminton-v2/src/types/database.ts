@@ -705,6 +705,7 @@ export type Database = {
           generator_settings: Json | null
           id: string
           name: string
+          open_play: boolean
           personal_share_override: number | null
           price: number | null
           registration_opens_at: string | null
@@ -730,6 +731,7 @@ export type Database = {
           generator_settings?: Json | null
           id?: string
           name: string
+          open_play?: boolean
           personal_share_override?: number | null
           price?: number | null
           registration_opens_at?: string | null
@@ -755,6 +757,7 @@ export type Database = {
           generator_settings?: Json | null
           id?: string
           name?: string
+          open_play?: boolean
           personal_share_override?: number | null
           price?: number | null
           registration_opens_at?: string | null

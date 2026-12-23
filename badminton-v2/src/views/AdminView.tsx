@@ -158,6 +158,7 @@ function SessionRow({
           <span className="block break-words text-body font-semibold leading-snug">{session.name}</span>
           <span className={`mt-0.5 block text-small font-semibold ${sessionStatusStyle(session.status).text}`}>
             {statusLabel(session)}
+            {session.open_play && <span className="font-normal text-muted-foreground"> · Open play</span>}
           </span>
           <SessionMeta
             duration={session.duration}
