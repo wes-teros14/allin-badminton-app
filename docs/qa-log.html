@@ -1495,6 +1495,16 @@
   </div>
 
   <div class="qa">
+    <p class="q">When does each animation on Home show? (Dec 24)</p>
+    <p class="a">
+      The app looks at the player&rsquo;s own sessions, in this order. (1) A session is live: two rabbits play. (2) A session finished
+      today: the podium, until midnight. (3) The next game is today or in the next 7 days: the gray rabbit practices, and signs show
+      the venue, date and time. (4) All other cases: the rabbit sleeps. Example: on Dec 24, a game on Dec 31 shows the practice and
+      a game on Jan 1 shows the sleeping rabbit. The rules are in <code>src/lib/homeStrip/scene.ts</code>.
+    </p>
+  </div>
+
+  <div class="qa">
     <p class="q">Do the new icons use only the permitted colors? (Dec 24)</p>
     <p class="a">
       Yes. A script compared each pixel of each icon in <code>src/assets/</code> with the 37 art colors in

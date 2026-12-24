@@ -605,7 +605,13 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   iPhone icon. Its face = Profile tab, browser tab, emails (`public/logo-192.png`, also in mails already sent). Same face in gold/silver/bronze, **no headband**, above the
   1st/2nd/3rd ribbon = places. `nav/home.png` is 64 px (owner edited the collar by hand); `src/assets/logo/logo-{64,32}.png` are the square sources of the `public/` icons.
   Home art goes past its circle (owner pick A; rejected: smaller racket and ears inside it), so ring + fill sit on a wrapper in `BottomTabBar`, never `rounded-full` on the image.
-  If the browser icon changes again, raise `?v=2` in `index.html`.
+  If an icon in `public/` changes again, raise its `?v=` in `index.html` (iPhone icon is at 3, the others at 2).
+- **Animated strip on Home (owner, 2026-12-24), under the welcome text.** The rabbits act out the player's own sessions; rules in `lib/homeStrip/scene.ts`: live = rally with crowd;
+  a session finished today (this device's date) = podium; next game in 0-7 days (owner's number) = the gray rabbit practices alone (3 drills) with signs for venue, date, time;
+  else = asleep. A tap plays. Code: `components/HomeStrip.tsx` (canvas, clock, pause off screen, still picture for reduced motion), `lib/homeStrip/{scene,pen,signs,strip}.ts`.
+  Own pixel signs for venues with "Central Park" or "Upper Deck" in the name, others get a purple sign. Data = `loadNextSession` + one extra read (`finishedToday`); if that fails, no podium only.
+  Frames `assets/home-strip/` come from the Home icon: **after an edit of `nav/home.png`, run `scripts/pixel-icons/home-strip/build_rabbits.py`** and copy the edit to `logo/logo-64.png` + iPhone icon.
+  Rejected: Profile face as the player, ceiling lights, a board with the session name (already below the strip). Gray plays on the right, orange on the left.
 - Two blocks in `src/index.css`: `:root` (light) and `.dark`. Tailwind's `dark` variant is
   `&:is(.dark *)`, so the class lives on `<html>`.
 - **`--muted` is a *surface*, not a text colour.** 106 uses of `bg-muted`, zero bare `text-muted` —

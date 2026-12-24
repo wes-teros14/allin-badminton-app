@@ -102,3 +102,4 @@
 - Before saying a pushed file is missing on the live site, compare the live copy with the pushed version (`git show origin/main:…`), not with the working copy: the owner may be editing it. I reported the place pin as not live when only my local file had changed.
 - When stepped pixel art sits in a smooth CSS circle with a ring, fill the circle behind it with the ring colour and zoom in on the edge before showing it. The page background showed through as white dots on the Home button.
 - When the owner says icons lack a common look, restyle the same objects first (outline, shading, size) before proposing new objects. I replaced every subject; the owner said "maybe dont go too far, just change styling".
+- To fake API data in the running app, patch `Response.prototype.text` (check `this.url`), not `window.fetch`: the Supabase client keeps its own copy of `fetch`, so my first swap silently did nothing. Use valid UUIDs in the fake rows.

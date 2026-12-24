@@ -4,6 +4,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { supabase } from '@/lib/supabase'
 import { toast } from 'sonner'
 import { DateTile } from '@/components/DateTile'
+import { HomeStrip } from '@/components/HomeStrip'
 import { SessionMeta } from '@/components/SessionMeta'
 import { PaymentStatusLine } from '@/components/PaymentStatusLine'
 import { loadNextSession, type NextSessionResult } from '@/lib/nextSession'
@@ -137,14 +138,13 @@ const NEXT_STATUS: Record<string, { label: string; className: string }> = {
   registration_closed: { label: 'Closed', className: 'text-muted-foreground' },
 }
 
-/**
- * "Your next session": read once when Home mounts (lib/nextSession). A failed read says so; it never falls
- * back to the empty text, because "no session" on an error tells the player the opposite of the truth.
- */
-function NextSessionSection({ playerId }: { playerId: string }) {
+/** The next session, read once when Home mounts (lib/nextSession). Null while it loads. */
+function useNextSession(playerId: string | undefined): NextSessionResult | null {
   const [result, setResult] = useState<NextSessionResult | null>(null)
 
   useEffect(() => {
+    setResult(null)
+    if (!playerId) return
     let cancelled = false
     loadNextSession(playerId)
       .then((r) => { if (!cancelled) setResult(r) })
@@ -152,6 +152,14 @@ function NextSessionSection({ playerId }: { playerId: string }) {
     return () => { cancelled = true }
   }, [playerId])
 
+  return result
+}
+
+/**
+ * "Your next session". A failed read says so; it never falls
+ * back to the empty text, because "no session" on an error tells the player the opposite of the truth.
+ */
+function NextSessionSection({ result }: { result: NextSessionResult | null }) {
   let body: ReactNode
   if (result === null) {
     body = (
@@ -211,6 +219,7 @@ function NextSessionSection({ playerId }: { playerId: string }) {
 
 export function HomeView() {
   const { user, role, isLoading } = useAuth()
+  const nextSession = useNextSession(user?.id)
 
   function registerWithGoogle() {
     supabase.auth.signInWithOAuth({
@@ -272,7 +281,13 @@ export function HomeView() {
         </div>
         <img src={logoArt} alt="Badminton Tayo" className="h-16 w-16 shrink-0 [image-rendering:pixelated]" />
       </div>
-      <NextSessionSection playerId={user.id} />
+      {/* The box keeps its height while the session loads, so the page does not move. */}
+      {nextSession?.kind !== 'error' && (
+        <div className="min-h-24 px-5 pt-3.5 box-content">
+          {nextSession && <HomeStrip next={nextSession.session} finishedToday={nextSession.finishedToday} />}
+        </div>
+      )}
+      <NextSessionSection result={nextSession} />
       <BulletinBoard isAdmin={role === 'admin'} />
     </div>
   )
