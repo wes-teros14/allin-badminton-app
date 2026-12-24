@@ -41,7 +41,7 @@ describe('runEmails', () => {
     const { db, deps } = setup([])
     await runEmails(deps, 'events')
     expect(db.queueReminders).not.toHaveBeenCalled()
-    expect(db.claim).toHaveBeenCalledWith(['moved_in', 'cancelled', 'changed', 'receipt', 'finished'])
+    expect(db.claim).toHaveBeenCalledWith(['moved_in', 'cancelled', 'changed', 'receipt', 'finished', 'new_sessions'])
   })
   it.each([
     ['opted_out', { enabled: false }], ['no_address', { email: null }], ['no_address', { isGuest: true }], ['no_address', { isActive: false }],

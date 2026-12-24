@@ -185,6 +185,24 @@ try {
   check('26 if the daily run comes first, the payment email replaces it',
     (await q(`SELECT skip_reason FROM email_queue WHERE dedupe_key = $1`, [`finished:${late}`])).rows[0]?.skip_reason === 'replaced')
 
+  // ----- the Admin button (migration 112) -----
+  await q('DELETE FROM email_queue')
+  await add('T button 1', addDays(real, 9), 'registration_open', [])
+  await add('T button 2', addDays(real, 16), 'registration_open', [])
+  await add('T button draft', addDays(real, 23), 'setup', [])
+  check('28 a player cannot list or send new sessions', (await as(JANE, 'SELECT * FROM unannounced_sessions()')).error === 'staff only'
+    && (await as(JANE, 'SELECT email_new_sessions()')).error === 'staff only' && (await as(ADMIN, 'SELECT queue_new_sessions(current_date)')).error !== null)
+  const waiting = await as(ADMIN, 'SELECT name FROM unannounced_sessions()')
+  check('29 the bar lists open sessions only, not the draft', waiting.rows.map((x) => x.name).join() === 'T button 1,T button 2', waiting)
+  const tapped = await as(ADMIN, 'SELECT email_new_sessions() AS n')
+  r = await run('events', real)
+  check('30 one tap: one email about both sessions for each active player', tapped.rows[0]?.n === people && r.subjects.length === people
+    && r.subjects.every((s) => s === '2 new sessions are open'), { tapped, r })
+  check('31 a second tap sends nothing', (await as(ADMIN, 'SELECT email_new_sessions() AS n')).rows[0]?.n === 0
+    && (await as(ADMIN, 'SELECT * FROM unannounced_sessions()')).count === 0)
+  r = await run('daily', real)
+  check('32 the daily run does not announce them again', !r.subjects.some((s) => s.includes('new session') || s.startsWith('New session')), r)
+
   // ----- a broken queue cannot stop the admin -----
   const w2 = await add('T safe', addDays(day, 6), 'registration_closed', [])
   const wl2 = (await q(`INSERT INTO session_waitlist (session_id, player_id) VALUES ($1, $2) RETURNING id::text`, [w2, JANE])).rows[0].id

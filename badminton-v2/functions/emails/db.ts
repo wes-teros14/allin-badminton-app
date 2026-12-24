@@ -4,10 +4,10 @@ import type { EmailKind, Payload, Recipient, SessionFacts } from './content'
 export type Query = (sql: string, params: unknown[]) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number | null }>
 export type QueueRow = { id: string; userId: string; kind: EmailKind; payload: Payload }
 
+/** Send order. If the daily limit is reached, the least urgent emails wait for a later run. */
+export const ALL_KINDS: EmailKind[] = ['moved_in', 'cancelled', 'changed', 'receipt', 'finished', 'reminder', 'payment_due', 'new_sessions']
 /** The kinds that an admin's action makes. A staff ping sends only these; the daily run sends all. */
-export const EVENT_KINDS: EmailKind[] = ['moved_in', 'cancelled', 'changed', 'receipt', 'finished']
-/** Send order. If the daily limit is reached, the least urgent emails wait for the next day. */
-export const ALL_KINDS: EmailKind[] = [...EVENT_KINDS, 'reminder', 'payment_due', 'new_sessions']
+export const EVENT_KINDS: EmailKind[] = ALL_KINDS.filter((kind) => kind !== 'reminder' && kind !== 'payment_due')
 
 export const MAX_ATTEMPTS = 5
 
@@ -61,21 +61,9 @@ export function createEmailDb(query: Query) {
          ON CONFLICT (user_id, dedupe_key) DO NOTHING`, [today, startDate])
     },
 
-    /** One email for each active player, for all sessions that opened since the last run. One statement: both or neither. */
-    queueNewSessions: (today: string) => count(
-      `WITH fresh AS (
-         INSERT INTO public.session_open_emails (session_id)
-         SELECT s.id FROM public.sessions s WHERE s.status = 'registration_open' AND s.date >= $1::date
-         ON CONFLICT (session_id) DO NOTHING
-         RETURNING session_id
-       ), bundle AS (
-         SELECT jsonb_agg(f.session_id) AS ids, min(f.session_id::text) AS first_id FROM fresh f HAVING count(*) > 0
-       )
-       INSERT INTO public.email_queue (user_id, kind, dedupe_key, payload)
-       SELECT p.id, 'new_sessions', 'new_sessions:' || b.first_id, jsonb_build_object('session_ids', b.ids)
-         FROM bundle b CROSS JOIN public.profiles p
-        WHERE p.is_active AND NOT p.is_guest AND p.email IS NOT NULL
-       ON CONFLICT (user_id, dedupe_key) DO NOTHING`, [today]),
+    /** Open sessions that nobody announced with the Admin button (migration 112): one email for each active player. */
+    queueNewSessions: async (today: string) =>
+      Number((await query('SELECT public.queue_new_sessions($1::date) AS n', [today])).rows[0].n),
 
     /**
      * Takes the next email. SKIP LOCKED and claimed_at keep two runs from taking the same row. A row whose run died

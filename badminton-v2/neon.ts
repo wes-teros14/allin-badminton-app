@@ -93,8 +93,8 @@ export default defineConfig({
     "supabase-keepalive": { type: "schedule", function: "keepalive", cron: "0 19 * * *" },
     // Safety net for the Finish Session ping: announces any badge it missed. Same quiet hour.
     "awards-daily": { type: "schedule", function: "awards", cron: "0 19 * * *" },
-    // 02:00 UTC = 10:00 Manila: reminders, payment emails and new sessions.
-    "emails-daily": { type: "schedule", function: "emails", cron: "0 2 * * *" },
+    // 04:00 UTC = 12:00 Manila (owner, 2026-12-24): reminders, payment emails, and new sessions nobody announced.
+    "emails-daily": { type: "schedule", function: "emails", cron: "0 4 * * *" },
   },
   // Branch policy: per-branch tuning
   branch: (branch) => {

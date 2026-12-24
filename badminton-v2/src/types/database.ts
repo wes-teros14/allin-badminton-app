@@ -988,6 +988,9 @@ export type Database = {
         Args: { p_session_id: string; p_before: { date: string; time: string | null; venue: string | null } }
         Returns: number
       }
+      // Migration 112 (staff): open sessions that players got no email about / queue one email for all of them.
+      unannounced_sessions: { Args: Record<string, never>; Returns: { id: string; name: string; date: string }[] }
+      email_new_sessions: { Args: Record<string, never>; Returns: number }
       delete_session_and_email: { Args: { p_session_id: string }; Returns: number }
       // Migration 107: set every warmup's position at once, in the order given (admin only).
       reorder_warmup_exercises: { Args: { p_ids: string[] }; Returns: undefined }

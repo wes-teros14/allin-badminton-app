@@ -556,8 +556,9 @@
   <div class="qa">
     <p class="q">When are the emails sent, and what is the Resend limit?</p>
     <p class="a">
-      Each day at 10:00 Manila: &ldquo;Session tomorrow&rdquo;, &ldquo;Payment due&rdquo; (from the session day, each day until the player pays) and
-      &ldquo;New sessions&rdquo;. At once after an admin action: moved in from the waitlist, receipt dismissed, session changed or deleted
+      Each day at 12:00 Manila: &ldquo;Session tomorrow&rdquo; and &ldquo;Payment due&rdquo; (from the session day, each day until the player pays).
+      &ldquo;New sessions&rdquo;: when the admin selects &ldquo;Email players&rdquo; on the Admin page. One email lists all new sessions. If nobody
+      selects it, the 12:00 run sends it. At once after an admin action: moved in from the waitlist, receipt dismissed, session changed or deleted
       (the admin selects the email), and Finish Session for unpaid players. The Resend free plan permits 100 emails each day and
       3,000 each month. The day starts again at 08:00 Manila. If the limit is reached, urgent emails go first and the others wait
       (<code>functions/emails/db.ts</code>).
