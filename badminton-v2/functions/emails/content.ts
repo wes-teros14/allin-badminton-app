@@ -267,7 +267,7 @@ ${p(esc(intro))}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border-top:1px solid ${LINE}">${m.rows.map(rowHtml).join('')}</table>
 ${m.after ? p(esc(m.after)) : ''}
 <a href="${esc(m.button[1])}" style="display:inline-block;padding:11px 20px;border-radius:8px;background:${PRIMARY};color:#FFFFFF;font-size:15px;line-height:22px;font-weight:600;text-decoration:none">${esc(m.button[0])}</a>
-</td></tr><tr><td style="padding:16px 2px 0;font-size:13px;line-height:20px;color:${MUTED}">${NO_REPLY}<br>You get this email because you have an Badminton Tayo account. <a href="${esc(stopUrl)}" style="color:${PRIMARY}">Stop these emails</a></td></tr></table>
+</td></tr><tr><td style="padding:16px 2px 0;font-size:13px;line-height:20px;color:${MUTED}">${NO_REPLY}<br>You get this email because you have a Badminton Tayo account. <a href="${esc(stopUrl)}" style="color:${PRIMARY}">Stop these emails</a></td></tr></table>
 </td></tr></table></body></html>`
   const text = [
     m.title, '', intro, '',
