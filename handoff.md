@@ -1,6 +1,6 @@
 # Handoff — current snapshot
 
-Updated: 2026-12-24, evening (end of session, after the icon family). Overwrite this file on every update; it is never a running history.
+Updated: 2026-12-24, evening (end of session, after the Home strip). Overwrite this file on every update; it is never a running history.
 
 ## Done this session
 - Email notifications live on production: migrations 111 + 112, Function `emails`, trigger `emails-daily` at 12:00 Manila (details: `project_memory.md`).
@@ -11,15 +11,17 @@ Updated: 2026-12-24, evening (end of session, after the icon family). Overwrite 
   (bird, target, pig, place pin). Then new medals with a 1st / 2nd / 3rd ribbon, a new winged shoe and a racket on fire. All pushed.
 - New pixel bunny logo: Home button, Home page, Profile tab, browser tab, iPhone icon, emails, and gold / silver / bronze places. Pushed to `main`.
 - 24 icons replaced so that all look like one family (owner's picks); style rules in `DESIGN.md`. Pushed to `main`.
+- Animated rabbit strip on Home, and the owner's new Home icon (smaller eyes) in the logo and the iPhone icon. Pushed to `main`.
 - Automatic calendar invites (club Google account): parked by the owner (`tasks/calendar-plan.md`).
 
 ## Current state
-- `dev` and `main` pushed; live site serves the button. 914/914 unit tests; all database email checks pass on Neon dev.
+- `dev` and `main` pushed; live site serves the button. 926/926 unit tests; all database email checks pass on Neon dev.
 - First automatic run (Dec 24, 12:00) worked: 0 queued, 0 failed, as expected.
-- NOT checked: the new logo in a real browser tab, on a phone home screen and in a real email; the new Time and Payment icons in the app; the new icons in dark mode and on a phone; the new medals on the celebration card, the new icons on the Awards and Cheers screens and on a real phone, a real send to players from production, "Email players" on the live site, a Finish Session email from the app, saving the event in Google
+- NOT checked: the Home strip on a real phone (speed, battery) and with a real live or finished session; the new logo in a real browser tab, on a phone home screen and in a real email; the new Time and Payment icons in the app; the new icons in dark mode and on a phone; the new medals on the celebration card, the new icons on the Awards and Cheers screens and on a real phone, a real send to players from production, "Email players" on the live site, a Finish Session email from the app, saving the event in Google
   Calendar, a real phone, Outlook, Gmail's own Unsubscribe button, the e2e suite.
 
 ## Next steps
+0. Dec 27 (Last Palo of 2026!): look at the Home strip on a phone before, during and after the session.
 1. Dec 26, 12:00: "Session tomorrow" for "Last Palo of 2026!" (8 players) is the first real send. Check the log and Resend. Daily payment emails from Dec 27.
 2. The next time new sessions open: tap "Email players" on Admin and check the number sent (up to 61).
 3. On the phone: edit a match on a locked schedule, then check that Start Session asks for a second tap; Firefox white strip gone; Gallery gold edge.
@@ -29,6 +31,7 @@ Updated: 2026-12-24, evening (end of session, after the icon family). Overwrite 
 7. Carried over: delete Neon branch `before-waitlist-108`; counter removal step C (migration 106).
 
 ## Open questions
+- The Home icon has a small fur lump at the lower corner of the shirt (the strip frames do not): fix it? (asked, no answer)
 - `public/logo-512.png` is still the old bunny; nothing uses it: delete it or replace it?
 - New sessions that nobody announced are emailed by the 12:00 run: keep this backup, or button only? (told the owner; no change asked)
 - Players who register on the session page (not the invite link) do not see the calendar button: add it there? (owner chose the invite page only)

@@ -45,6 +45,11 @@ py scripts/pixel-icons/build.py v2
 
 The script draws the sprites again and writes the POC page to `temporary_files/`.
 
+## Rabbits in the strip on Home
+
+`home-strip/build_rabbits.py` makes the frames in `src/assets/home-strip/` from the parts of the Home icon, and copies the hand edits from
+`src/assets/nav/home.png`. If you edit the Home icon, run the script again. `home-strip/build_crowd.py` makes the crowd.
+
 ## Change an icon
 
 1. Open the generator and find the icon in `ICONS`. Each idea is a list of shapes (`R` rect, `E` ellipse, `C` circle, `P` polygon, `S` stroke, `RING`) with a colour name from `COL`.

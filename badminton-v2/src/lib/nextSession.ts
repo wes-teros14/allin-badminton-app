@@ -30,7 +30,8 @@ export interface NextSession extends NextSessionRow {
 
 /** A failed read is its own result: Home must show an error line, never "no session". */
 export type NextSessionResult =
-  | { kind: 'ok'; session: NextSession | null }
+  /** `finishedToday`: a session of this player finished today, on this device's date. For the strip on Home. */
+  | { kind: 'ok'; session: NextSession | null; finishedToday: boolean }
   | { kind: 'error'; message: string }
 
 /** Soonest first: date, then time; a session without a time goes after one with a time on the same date. */
@@ -61,17 +62,26 @@ export async function loadNextSession(playerId: string): Promise<NextSessionResu
   const { data: regs, error: regError } = await supabase.rpc('my_registrations', {})
   if (regError) return { kind: 'error', message: regError.message }
   const registrations = (regs ?? []) as Array<{ session_id: string; paid: boolean | null; payment_exempt?: boolean | null }>
-  if (registrations.length === 0) return { kind: 'ok', session: null }
+  if (registrations.length === 0) return { kind: 'ok', session: null, finishedToday: false }
 
-  const { data: rows, error: sessionError } = await supabase
-    .from('sessions')
-    .select('id, name, date, time, duration, venue, status, price, court_count')
-    .in('id', registrations.map((r) => r.session_id))
-    .in('status', [...NEXT_SESSION_STATUSES])
+  const ids = registrations.map((r) => r.session_id)
+  const midnight = new Date()
+  midnight.setHours(0, 0, 0, 0)
+  const [{ data: rows, error: sessionError }, finished] = await Promise.all([
+    supabase
+      .from('sessions')
+      .select('id, name, date, time, duration, venue, status, price, court_count')
+      .in('id', ids)
+      .in('status', [...NEXT_SESSION_STATUSES]),
+    supabase.from('sessions').select('id').in('id', ids).eq('status', 'complete').gte('completed_at', midnight.toISOString()).limit(1),
+  ])
   if (sessionError) return { kind: 'error', message: sessionError.message }
 
+  // This read only selects the picture in the strip. If it fails, the next session still shows.
+  const finishedToday = !finished.error && (finished.data ?? []).length > 0
+
   const next = pickNextSession((rows ?? []) as unknown as NextSessionRow[])
-  if (!next) return { kind: 'ok', session: null }
+  if (!next) return { kind: 'ok', session: null, finishedToday }
 
   const reg = registrations.find((r) => r.session_id === next.id)
   const paid = reg?.paid ?? null
@@ -88,5 +98,5 @@ export async function loadNextSession(playerId: string): Promise<NextSessionResu
     activeReceiptCount = ((receipts ?? []) as Array<{ dismissed_at: string | null }>).filter((r) => r.dismissed_at === null).length
   }
 
-  return { kind: 'ok', session: { ...next, paymentState: derivePaymentState({ paid, activeReceiptCount, exempt }) } }
+  return { kind: 'ok', session: { ...next, paymentState: derivePaymentState({ paid, activeReceiptCount, exempt }) }, finishedToday }
 }
