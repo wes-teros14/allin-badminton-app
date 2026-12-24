@@ -22,6 +22,7 @@ import { DateTile } from '@/components/DateTile'
 import { SessionMeta } from '@/components/SessionMeta'
 import { SessionRules } from '@/components/SessionRules'
 import { OpenPlayCheckbox } from '@/components/OpenPlayCheckbox'
+import { VenueField, useVenueField } from '@/components/VenueField'
 import { StartSessionButton } from '@/components/StartSessionButton'
 import { sessionSteps } from '@/lib/sessionSteps'
 
@@ -213,7 +214,8 @@ function SetupCard({
 }) {
   const [name, setName] = useState(initialName)
   const [date, setDate] = useState(initialDate)
-  const [venue, setVenue] = useState(initialVenue ?? '')
+  const venueField = useVenueField(initialVenue)
+  const { reset: resetVenue } = venueField
   const [time, setTime] = useState(initialTime ?? '')
   const [duration, setDuration] = useState(initialDuration ?? '')
   const [price, setPrice] = useState(initialPrice != null ? String(initialPrice) : '')
@@ -231,7 +233,7 @@ function SetupCard({
 
   useEffect(() => { setName(initialName) }, [initialName])
   useEffect(() => { setDate(initialDate) }, [initialDate])
-  useEffect(() => { setVenue(initialVenue ?? '') }, [initialVenue])
+  useEffect(() => { resetVenue(initialVenue) }, [initialVenue, resetVenue])
   useEffect(() => { setTime(initialTime ?? '') }, [initialTime])
   useEffect(() => { setDuration(initialDuration ?? '') }, [initialDuration])
   useEffect(() => { setPrice(initialPrice != null ? String(initialPrice) : '') }, [initialPrice])
@@ -255,6 +257,13 @@ function SetupCard({
     }
 
     setSaving(true)
+    let venue: string | null | undefined
+    try {
+      venue = await venueField.save()
+    } catch (e) {
+      toast.error(`Could not keep the venue: ${e instanceof Error ? e.message : String(e)}`)
+    }
+    if (venue === undefined) { setSaving(false); return }
 
     const registrationOpensAt = scheduleOpen && scheduledDate && scheduledHour !== ''
       ? new Date(`${scheduledDate}T${scheduledHour.padStart(2, '0')}:00:00`).toISOString()
@@ -265,7 +274,7 @@ function SetupCard({
       .update({
         name: name.trim(),
         date,
-        venue: venue || null,
+        venue,
         time: time || null,
         duration: duration || null,
         price: price !== '' ? Number(price) : null,
@@ -295,10 +304,7 @@ function SetupCard({
           <Label htmlFor="setup-date">Date</Label>
           <Input id="setup-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
-        <div className="space-y-1">
-          <Label htmlFor="setup-venue">Venue</Label>
-          <Input id="setup-venue" placeholder="e.g. Sports Hall A" value={venue} onChange={(e) => setVenue(e.target.value)} />
-        </div>
+        <VenueField id="setup-venue" field={venueField} />
         <div className="flex gap-2">
           <div className="flex-1 space-y-1">
             <Label htmlFor="setup-time">Time</Label>

@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import type { VenueSign } from '@/lib/homeStrip/signs'
 import { derivePaymentState, type PaymentState } from '@/lib/paymentState'
 
 /**
@@ -22,6 +23,8 @@ export interface NextSessionRow {
   status: string
   price: number | null
   court_count: number | null
+  /** The venue from the list (`sessions.venue_id`). Null for a typed venue. */
+  venues: { sign: VenueSign } | null
 }
 
 export interface NextSession extends NextSessionRow {
@@ -70,7 +73,7 @@ export async function loadNextSession(playerId: string): Promise<NextSessionResu
   const [{ data: rows, error: sessionError }, finished] = await Promise.all([
     supabase
       .from('sessions')
-      .select('id, name, date, time, duration, venue, status, price, court_count')
+      .select('id, name, date, time, duration, venue, status, price, court_count, venues(sign)')
       .in('id', ids)
       .in('status', [...NEXT_SESSION_STATUSES]),
     supabase.from('sessions').select('id').in('id', ids).eq('status', 'complete').gte('completed_at', midnight.toISOString()).limit(1),

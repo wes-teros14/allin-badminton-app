@@ -609,10 +609,15 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 - **Animated strip on Home (owner, 2026-12-24), under the welcome text.** The rabbits act out the player's own sessions; rules in `lib/homeStrip/scene.ts`: live = rally with crowd;
   a session finished today (this device's date) = podium; next game in 0-7 days (owner's number) = the gray rabbit practices alone (3 drills) with signs for venue, date, time;
   else = asleep. A tap plays. Code: `components/HomeStrip.tsx` (canvas, clock, pause off screen, still picture for reduced motion), `lib/homeStrip/{scene,pen,signs,strip}.ts`.
-  Own pixel signs for venues with "Central Park" or "Upper Deck" in the name, others get a purple sign. Data = `loadNextSession` + one extra read (`finishedToday`); if that fails, no podium only.
+  The sign comes from the venue list (next entry). The date sign has the hall's own purple, not a venue's colors (owner). Data = `loadNextSession` + one extra read (`finishedToday`); if that fails, no podium only.
   Frames `assets/home-strip/` come from the Home icon: **after an edit of `nav/home.png`, run `scripts/pixel-icons/home-strip/build_rabbits.py`** and copy the edit to `logo/logo-64.png` + iPhone icon.
   Rejected: Profile face as the player, ceiling lights, a board with the session name (already below the strip). Gray plays on the right, orange on the left.
   The Home icon has a little fur beside the lower corners of the shirt; the strip rabbits do not. Owner: leave the icon as it is for now.
+- **Venue list (owner, 2026-12-24; migration 113, dev + production).** Table `venues` (name, `sign` = central-park | upper-deck | generic). Session forms: select a venue, or "Other venue…" + typed
+  text (generic sign), with "Keep this venue in the list". New sessions start with the venue of the session made last. `sessions.venue` (text) stays the source: emails, finance, backup, calendar
+  and old builds use it; a trigger sets `sessions.venue_id` from the text, so clients never write `venue_id`. Code: `lib/venues.ts`, `components/VenueField.tsx`.
+  No screen to rename or delete a venue (owner did not ask); a venue with its own sign needs a drawing in `lib/homeStrip/signs.ts` + a new value in the CHECK. Older finished sessions keep
+  other names ("Upper Deck", "Goodminton", ...) without a link.
 - Two blocks in `src/index.css`: `:root` (light) and `.dark`. Tailwind's `dark` variant is
   `&:is(.dark *)`, so the class lives on `<html>`.
 - **`--muted` is a *surface*, not a text colour.** 106 uses of `bg-muted`, zero bare `text-muted` —

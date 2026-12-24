@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { OpenPlayCheckbox } from '@/components/OpenPlayCheckbox'
 import { CheckboxField } from '@/components/CheckboxField'
+import { VenueField, useVenueField } from '@/components/VenueField'
 import { canChangeOpenPlay } from '@/lib/sessionSteps'
 import { emailsAvailable, pingEmails } from '@/lib/emails'
 import { localToday } from '@/lib/season'
@@ -49,7 +50,6 @@ export function EditSessionDialog({
   const [time, setTime] = useState('')
   const [duration, setDuration] = useState('')
   const [price, setPrice] = useState('')
-  const [venue, setVenue] = useState('')
   const [courtCount, setCourtCount] = useState('')
   const [notes, setNotes] = useState('')
   const [openPlay, setOpenPlay] = useState(false)
@@ -57,6 +57,8 @@ export function EditSessionDialog({
   const [paidCount, setPaidCount] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
   const ids = useId()
+  const venueField = useVenueField(session.venue, open)
+  const venue = venueField.name
 
   const courtsLocked = session.status === 'in_progress' || session.status === 'complete'
   const openPlayLocked = !canChangeOpenPlay(session.status)
@@ -78,7 +80,7 @@ export function EditSessionDialog({
       setTime(session.time ?? '')
       setDuration(session.duration ?? '')
       setPrice(originalPrice)
-      setVenue(session.venue ?? '')
+      venueField.reset(session.venue)
       setCourtCount(String(session.court_count))
       setNotes(session.session_notes ?? '')
       setOpenPlay(session.open_play)
@@ -110,12 +112,19 @@ export function EditSessionDialog({
     }
 
     setSaving(true)
+    let savedVenue: string | null | undefined
+    try {
+      savedVenue = await venueField.save()
+    } catch (e) {
+      toast.error(`Could not keep the venue: ${e instanceof Error ? e.message : String(e)}`)
+    }
+    if (savedVenue === undefined) { setSaving(false); return }
     const { error } = await supabase
       .from('sessions')
       .update({
         name: name.trim(),
         date,
-        venue: venue || null,
+        venue: savedVenue,
         time: time || null,
         duration: duration || null,
         price: price !== '' ? Number(price) : null,
@@ -148,7 +157,7 @@ export function EditSessionDialog({
   // The email is about where and when to play, so it is offered only for those changes and only before the session.
   const canEmail =
     emailsAvailable && session.status !== 'setup' && session.status !== 'complete' && date >= localToday() &&
-    (dateChanged || time !== (session.time ?? '') || venue !== (session.venue ?? ''))
+    (dateChanged || time !== (session.time ?? '') || venue !== session.venue)
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -200,10 +209,7 @@ export function EditSessionDialog({
               Finance will count each of them at ₱{price || '0'} instead.
             </p>
           )}
-          <div className="space-y-1">
-            <Label htmlFor={`${ids}-venue`}>Venue</Label>
-            <Input id={`${ids}-venue`} placeholder="e.g. Sports Hall A" value={venue} onChange={(e) => setVenue(e.target.value)} />
-          </div>
+          <VenueField id={`${ids}-venue`} field={venueField} />
           <div className="space-y-1">
             <Label htmlFor={`${ids}-courts`}>Court count</Label>
             <Input
