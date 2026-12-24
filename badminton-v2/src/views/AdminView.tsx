@@ -14,6 +14,7 @@ import { DateTile } from '@/components/DateTile'
 import { SessionMeta } from '@/components/SessionMeta'
 import { AdminMoreMenu, type AdminMenuItem } from '@/components/AdminMoreMenu'
 import { EditSessionDialog } from '@/components/EditSessionDialog'
+import { NewSessionsEmailBar } from '@/components/NewSessionsEmailBar'
 import { useAuth } from '@/hooks/useAuth'
 import { emailsAvailable, pingEmails } from '@/lib/emails'
 import { localToday } from '@/lib/season'
@@ -254,6 +255,8 @@ export function AdminView() {
           {creating ? 'Creating…' : 'New session'}
         </Button>
       </div>
+
+      <NewSessionsEmailBar refreshKey={sessions} />
 
       <h2 className="px-5 pb-2 pt-[18px] text-small font-semibold text-muted-foreground">Active</h2>
       {isLoading ? (

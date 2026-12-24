@@ -17,7 +17,7 @@ export const emailsAvailable = !!FN_URL
 
 /**
  * Asks the Function to send the emails that an admin action just queued. Best effort, never awaited: the queue
- * keeps them, and the daily 10:00 Manila run sends whatever a ping missed.
+ * keeps them, and the daily 12:00 Manila run sends whatever a ping missed.
  */
 export async function pingEmails(): Promise<void> {
   if (!FN_URL) return
