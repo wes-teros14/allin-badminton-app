@@ -2,12 +2,13 @@
  * Session waitlist (migration 108, owner decision 2026-12-18).
  *
  * A player joins when the session is full OR someone already waits. The list keeps the join order and shows it,
- * but the admin picks who moves in. There is no notification. The database enforces every rule here
+ * but the admin picks who moves in. The player who moves in gets an email (migration 111). The database enforces every rule here
  * (join_waitlist, the limit trigger, move_in_from_waitlist); the pure helpers only repeat them so a screen
  * can choose what to show before the server answers.
  */
 import { supabase } from '@/lib/supabase'
 import { formatDisplayName } from '@/lib/formatDisplayName'
+import { pingEmails } from '@/lib/emails'
 import { sortWaitlistRows, waitlistErrorKind, type WaitlistEntry, type WaitlistErrorKind, type WaitlistRow } from '@/lib/waitlistRules'
 
 export type JoinResult = { place: number; error: null } | { place: null; error: string; kind: WaitlistErrorKind }
@@ -28,7 +29,9 @@ export async function leaveWaitlist(sessionId: string, playerId: string): Promis
 /** Admin: add the waitlisted player to the roster (source 'admin'). Resolves to an error message, or null. */
 export async function moveIn(waitlistId: string): Promise<string | null> {
   const { error } = await supabase.rpc('move_in_from_waitlist', { p_waitlist_id: waitlistId })
-  return error ? error.message : null
+  if (error) return error.message
+  void pingEmails()
+  return null
 }
 
 export type WaitlistLoad = { entries: WaitlistEntry[]; error: null } | { entries: null; error: string }

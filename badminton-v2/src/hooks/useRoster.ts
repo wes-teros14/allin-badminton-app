@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
+import { pingEmails } from '@/lib/emails'
 import { sessionTopic } from '@/lib/liveChannel'
 import { listenLive } from '@/hooks/useLiveChannel'
 import { coalesceDelay, createCoalescedRunner } from '@/lib/realtimePolicy'
@@ -215,6 +216,8 @@ export function useRoster(sessionId: string | undefined, onChange?: () => void):
     if (!sessionId) return
     const { error } = await supabase.from('session_registrations').insert({ session_id: sessionId, player_id: playerId, source: 'admin' })
     if (error) { toast.error(error.message); return }
+    // A waitlisted player who is added gets the "You are in" email.
+    void pingEmails()
     await fetchRoster()
     onChange?.()
   }
@@ -322,6 +325,7 @@ export function useRoster(sessionId: string | undefined, onChange?: () => void):
       .update({ dismissed_at: new Date().toISOString(), dismissed_by: userData.user?.id ?? null } as never)
       .eq('id', receiptId)
     if (error) { toast.error(error.message); return }
+    void pingEmails()
     await fetchRoster()
     toast.success('Receipt dismissed')
   }

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decision: email notifications</title>
+<style>
+  :root { color-scheme: light; --ink:#1c2330; --soft:#556070; --line:#d5dbe3; --bg:#f6f8fa; --box:#fff; --pick:#0b6e4f; --pickbg:#e7f4ee; --warn:#8a4b00; --warnbg:#fdf1de; }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui,"Segoe UI",sans-serif }
+  main { max-width:860px; margin:0 auto; padding:28px 18px 60px }
+  h1 { font-size:26px; line-height:1.25; margin:0 0 8px }
+  h2 { font-size:20px; margin:36px 0 10px; padding-top:18px; border-top:1px solid var(--line) }
+  h3 { font-size:17px; margin:22px 0 4px }
+  p { margin:8px 0 } .soft { color:var(--soft) }
+  .status { background:var(--warnbg); color:var(--warn); padding:10px 14px; border-radius:8px; font-weight:600 }
+  .pick { background:var(--pickbg); border-left:4px solid var(--pick); padding:10px 14px; margin:12px 0 }
+  .scroll { overflow-x:auto }
+  table { border-collapse:collapse; width:100%; background:var(--box); font-size:15px }
+  th,td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top }
+  th { background:#edf1f5 } td.rec, th.rec { background:var(--pickbg) }
+  svg { width:100%; height:auto; background:var(--box); border:1px solid var(--line); border-radius:8px }
+  .mail { background:var(--box); border:1px solid var(--line); border-radius:8px; padding:14px 16px; max-width:440px }
+  .mail p { margin:6px 0 } .mail .foot { font-size:14px; color:var(--soft); border-top:1px solid var(--line); padding-top:8px; margin-top:12px }
+  code { font-size:.92em; background:#edf1f5; padding:1px 4px; border-radius:4px }
+</style>
+</head>
+<body><main>
+
+<p class="status">Decided on 2026-12-24: service A (Resend) and opt-out B (one switch). The owner approved the emails and the mockup on the same day.</p>
+<h1>Which emails do we send, and which service sends them?</h1>
+<p class="soft">2026-12-24. We must decide now, because the service sets the daily limit. The daily limit sets which emails are possible.</p>
+
+<h2>Decision 1: the service that sends the email</h2>
+<div class="scroll"><table>
+<tr><th></th><th class="rec">A. Resend (selected)</th><th>B. Brevo</th><th>C. A Gmail account</th></tr>
+<tr><th>Sender address</th><td class="rec">For example <code>hello@badmintontayo.mrkws.com</code></td><td>The same as A</td><td>A personal Gmail address</td></tr>
+<tr><th>Free limit</th><td class="rec">100 emails each day, 3,000 each month</td><td>300 emails each day</td><td>Not checked</td></tr>
+<tr><th>Good</th><td class="rec">Simple API. The April 2026 version used it. No service logo found in the sources.</td><td>The highest free limit.</td><td>No DNS records.</td></tr>
+<tr><th>Bad</th><td class="rec">An email to all players can use most of the daily limit.</td><td>The free plan adds the Brevo logo to emails.</td><td>We must keep a password for a personal account. All replies and bounces go to that inbox.</td></tr>
+<tr><th>Setup</th><td class="rec">DNS records at Spaceship, one API key</td><td>DNS records at Spaceship, one API key</td><td>One app password</td></tr>
+<tr><th>Change later</th><td class="rec">Easy: one file and new DNS records</td><td>Easy: the same</td><td>Easy, but the sender address changes</td></tr>
+</table></div>
+<div class="pick"><b>Recommend: A, Resend (80% confidence).</b> A session has 8 to 20 players on production, so reminders use a small part of 100. One daily email to all players is the only large send. If a day goes above the limit, the urgent emails go first and the other emails go the next day.</div>
+
+<h2>Decision 2: the emails</h2>
+<div class="scroll"><table>
+<tr><th>Email</th><th>When</th><th>Who</th><th>Group</th></tr>
+<tr><td><b>Session tomorrow</b><br>Date, time, venue, fee status</td><td>10:00, the day before</td><td>Registered players</td><td>Sessions</td></tr>
+<tr><td><b>You are in</b><br>An admin moved you from the waitlist</td><td>Immediately</td><td>That player</td><td>Sessions</td></tr>
+<tr><td><b>Session changed or cancelled</b></td><td>When the admin selects "Email the players"</td><td>Registered players and the waitlist</td><td>Sessions</td></tr>
+<tr><td><b>Payment due</b><br>One email lists all unpaid sessions</td><td>The fee is due 24 hours before the session. "Session tomorrow" asks for it first. Then this email goes at 10:00 each day, from the session day until the player pays.</td><td>Players with no payment and no receipt</td><td>Payments</td></tr>
+<tr><td><b>Session finished, not paid</b> (added by the owner)</td><td>Immediately after Finish Session</td><td>Players with no payment and no receipt</td><td>Payments</td></tr>
+<tr><td><b>Receipt not accepted</b></td><td>Immediately</td><td>That player</td><td>Payments</td></tr>
+<tr><td><b>New sessions are open</b><br>One email lists all new sessions</td><td>10:00, only on days with a new session</td><td>All active players who are not registered</td><td>New sessions</td></tr>
+</table></div>
+<p><b>Why "You are in" is important:</b> today the app does not tell the player. The player then owes the fee but may not know.</p>
+<p><b>Not recommended:</b> payment confirmed, schedule ready, awards and cheers. The app shows them already, and too many emails make players opt out.</p>
+
+<h3>Example</h3>
+<div class="mail">
+  <p><b>Tomorrow: Last Palo of 2026!</b></p>
+  <p>Hi Alex,</p>
+  <p>You play tomorrow, Sunday 27 December.</p>
+  <p>Time: 6:00 PM<br>Venue: Example Sports Center<br>Fee: ₱250, not paid</p>
+  <p><u>Open the session</u></p>
+  <p class="foot">You get this email because you are registered in Badminton Tayo. <u>Stop these emails</u></p>
+</div>
+<p class="soft">The time, venue and fee are sample values.</p>
+
+<h2>Decision 3: how a player opts out</h2>
+<div class="scroll"><table>
+<tr><th></th><th>A. Three switches (recommended)</th><th class="rec">B. One switch (selected)</th></tr>
+<tr><th>Profile page</th><td>Sessions, Payments, New sessions</td><td class="rec">Emails: on or off</td></tr>
+<tr><th>Good</th><td>A player can stop "New sessions" and keep the reminders.</td><td class="rec">The simplest choice.</td></tr>
+<tr><th>Bad</th><td>Three controls, not one.</td><td class="rec">A player who dislikes one email loses all of them.</td></tr>
+<tr><th>Change later</th><td>Easy</td><td class="rec">Easy</td></tr>
+</table></div>
+<div class="pick"><b>Selected by the owner: B.</b> The recommendation was A (75% confidence). In both options, each email has a "Stop these emails" link. The link works without sign-in and has one button that stops all emails. A switch that is off has no exceptions.</div>
+
+<h2>How it works</h2>
+<svg viewBox="0 0 780 330" role="img" aria-label="The daily trigger and the app both start the emails function. The function reads the queue and the player choices, then sends through the service to the player.">
+  <defs><marker id="a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0L9 4.5L0 9z" fill="#556070"/></marker></defs>
+  <g fill="#edf1f5" stroke="#9aa6b5"><rect x="15" y="25" width="190" height="66" rx="8"/><rect x="15" y="130" width="190" height="66" rx="8"/><rect x="300" y="75" width="185" height="70" rx="8" fill="#e7f4ee" stroke="#0b6e4f"/><rect x="580" y="75" width="185" height="70" rx="8"/><rect x="300" y="230" width="185" height="80" rx="8"/><rect x="580" y="230" width="185" height="80" rx="8"/></g>
+  <g font-size="16" fill="#1c2330" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif">
+    <text x="110" y="54" font-weight="600">Daily trigger</text><text x="110" y="76">10:00 Manila</text>
+    <text x="110" y="159" font-weight="600">Admin action</text><text x="110" y="181">for example Move in</text>
+    <text x="392" y="105" font-weight="600">emails Function</text><text x="392" y="127">on Neon</text>
+    <text x="672" y="105" font-weight="600">Resend</text><text x="672" y="127">sends the email</text>
+    <text x="392" y="260" font-weight="600">Database</text><text x="392" y="281">email queue</text><text x="392" y="301">player choices</text>
+    <text x="672" y="260" font-weight="600">Player</text><text x="672" y="281">reads, or selects</text><text x="672" y="301">Stop these emails</text>
+  </g>
+  <g stroke="#556070" stroke-width="2" fill="none" marker-end="url(#a)"><path d="M205 58L296 95"/><path d="M205 163L296 126"/><path d="M392 145V226"/><path d="M485 110H576"/><path d="M672 145V226"/><path d="M580 272H489"/></g>
+</svg>
+<ul>
+  <li>The queue stores each email one time for each player and event, so a second run does not send it again.</li>
+  <li>If a send fails, the email stays in the queue and the next run tries again.</li>
+  <li>One daily run keeps database use low. The owner rejected an hourly job on 2026-11-16 for this reason.</li>
+  <li>The dev branch sends only to a list of test addresses. It can hold real player emails.</li>
+</ul>
+
+<h2>Effect on the project</h2>
+<div class="scroll"><table>
+<tr><th>Area</th><th>Change</th></tr>
+<tr><td>Database</td><td>Migration 111: the <code>email_queue</code> and <code>email_preferences</code> tables. No change to current tables.</td></tr>
+<tr><td>Functions</td><td>New <code>functions/emails</code> and a daily trigger in <code>neon.ts</code>.</td></tr>
+<tr><td>App</td><td>An "Emails" group on Profile, a public stop page, and an "Email the players" choice on edit and delete.</td></tr>
+<tr><td>Privacy</td><td>The function reads player addresses on the server. The app still does not show them to other players. The service gets the address and the email text.</td></tr>
+<tr><td>To remove it</td><td>Turn off the trigger. The rest of the app does not depend on it.</td></tr>
+</table></div>
+
+<h2>Sources</h2>
+<p><a href="https://resend.com/pricing.md">Resend pricing</a>, <a href="https://resend.com/docs/knowledge-base/403-error-resend-dev-domain">Resend test domain limit</a>, <a href="https://help.brevo.com/hc/en-us/articles/208580669">Brevo free plan</a>, <a href="https://support.google.com/mail/answer/14229414">Google sender FAQ</a>. Player counts: production session list, 2026-12-24.</p>
+</main></body></html>

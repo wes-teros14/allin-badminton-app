@@ -61,6 +61,25 @@ export default defineConfig({
         ALLOWED_ORIGINS: "https://badmintontayo.mrkws.com,http://localhost:5173",
       },
     },
+    // Session and payment emails through Resend (functions/emails, migration 111). Test mode unless EMAIL_MODE=live.
+    emails: {
+      name: "email notifications",
+      source: "functions/emails/index.ts",
+      env: {
+        SUPABASE_URL: { value: process.env.EMAILS_SUPABASE_URL ?? process.env.GALLERY_SUPABASE_URL, required: true },
+        // Secrets: keep them in the deploy env file, never in the repo.
+        RESEND_API_KEY: { value: process.env.RESEND_API_KEY, required: true },
+        STOP_LINK_SECRET: { value: process.env.STOP_LINK_SECRET, required: true },
+        // "test" or "live". In test mode only EMAIL_TEST_TO gets email; the dev branch can hold real addresses.
+        EMAIL_MODE: { value: process.env.EMAIL_MODE, required: true },
+        EMAIL_TEST_TO: process.env.EMAIL_TEST_TO ?? "",
+        EMAIL_FROM: { value: process.env.EMAIL_FROM, required: true },
+        EMAIL_START_DATE: { value: process.env.EMAIL_START_DATE, required: true },
+        APP_URL: { value: process.env.EMAILS_APP_URL, required: true },
+        FUNCTION_URL: { value: process.env.EMAILS_FUNCTION_URL, required: true },
+        ALLOWED_ORIGINS: "https://badmintontayo.mrkws.com,http://localhost:5173",
+      },
+    },
   },
   // The Data API's key list lives here (owner decision 2026-11-16). Declaring a bucket also gives
   // the Functions their AWS_* storage credentials.
@@ -74,6 +93,8 @@ export default defineConfig({
     "supabase-keepalive": { type: "schedule", function: "keepalive", cron: "0 19 * * *" },
     // Safety net for the Finish Session ping: announces any badge it missed. Same quiet hour.
     "awards-daily": { type: "schedule", function: "awards", cron: "0 19 * * *" },
+    // 02:00 UTC = 10:00 Manila: reminders, payment emails and new sessions.
+    "emails-daily": { type: "schedule", function: "emails", cron: "0 2 * * *" },
   },
   // Branch policy: per-branch tuning
   branch: (branch) => {

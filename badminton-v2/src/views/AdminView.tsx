@@ -15,6 +15,8 @@ import { SessionMeta } from '@/components/SessionMeta'
 import { AdminMoreMenu, type AdminMenuItem } from '@/components/AdminMoreMenu'
 import { EditSessionDialog } from '@/components/EditSessionDialog'
 import { useAuth } from '@/hooks/useAuth'
+import { emailsAvailable, pingEmails } from '@/lib/emails'
+import { localToday } from '@/lib/season'
 
 // Sentence case, as on the player Sessions list. "Live" matches the live date tile and the player screens.
 const STATUS_LABELS: Record<string, string> = {
@@ -42,7 +44,8 @@ function SessionRow({
 }) {
   const [closing, setClosing] = useState(false)
   const [confirmClose, setConfirmClose] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
+  // Which delete item waits for its second tap.
+  const [confirmDelete, setConfirmDelete] = useState<'plain' | 'email' | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const deleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -78,14 +81,14 @@ function SessionRow({
     }
   }
 
-  function handleDeleteClick() {
-    if (!confirmDelete) {
-      setConfirmDelete(true)
-      deleteTimerRef.current = setTimeout(() => setConfirmDelete(false), 3000)
+  function handleDeleteClick(kind: 'plain' | 'email') {
+    if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current)
+    if (confirmDelete !== kind) {
+      setConfirmDelete(kind)
+      deleteTimerRef.current = setTimeout(() => setConfirmDelete(null), 3000)
     } else {
-      clearTimeout(deleteTimerRef.current!)
-      setConfirmDelete(false)
-      handleDelete()
+      setConfirmDelete(null)
+      void handleDelete(kind === 'email')
     }
   }
 
@@ -95,10 +98,10 @@ function SessionRow({
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
     if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current)
     setConfirmClose(false)
-    setConfirmDelete(false)
+    setConfirmDelete(null)
   }
 
-  async function handleDelete() {
+  async function handleDelete(emailPlayers: boolean) {
     setDeleting(true)
 
     // Deleting the session cascades its session_receipts rows away, and those
@@ -122,9 +125,20 @@ function SessionRow({
       }
     }
 
-    const { error } = await supabase.from('sessions').delete().eq('id', session.id)
-    if (error) toast.error(error.message)
-    else onDelete()
+    if (emailPlayers) {
+      // One database call: the session is deleted and the emails are queued, or neither.
+      const { data: count, error } = await supabase.rpc('delete_session_and_email', { p_session_id: session.id })
+      if (error) toast.error(error.message)
+      else {
+        void pingEmails()
+        toast.success(count === 0 ? 'Session deleted. No players to email.' : 'Session deleted. The players get an email.')
+        onDelete()
+      }
+    } else {
+      const { error } = await supabase.from('sessions').delete().eq('id', session.id)
+      if (error) toast.error(error.message)
+      else onDelete()
+    }
     setDeleting(false)
   }
 
@@ -140,12 +154,22 @@ function SessionRow({
   }
   if (canEdit) items.push({ label: 'Edit', onSelect: () => setEditOpen(true) })
   items.push({
-    label: confirmDelete ? 'Confirm delete?' : 'Delete',
-    onSelect: handleDeleteClick,
-    keepOpen: !confirmDelete,
+    label: confirmDelete === 'plain' ? 'Confirm delete?' : 'Delete',
+    onSelect: () => handleDeleteClick('plain'),
+    keepOpen: confirmDelete !== 'plain',
     destructive: true,
     disabled: deleting,
   })
+  // A player only needs the email if the session was open to them and is still to come.
+  if (emailsAvailable && session.status !== 'setup' && session.status !== 'complete' && session.date >= localToday()) {
+    items.push({
+      label: confirmDelete === 'email' ? 'Confirm delete and email?' : 'Delete and email players',
+      onSelect: () => handleDeleteClick('email'),
+      keepOpen: confirmDelete !== 'email',
+      destructive: true,
+      disabled: deleting,
+    })
+  }
 
   return (
     <li className="flex items-center gap-2 border-b border-border pr-3">

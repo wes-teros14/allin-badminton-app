@@ -543,6 +543,16 @@
     </p>
   </div>
 
+  <div class="qa">
+    <p class="q">Is the email switch in the app?</p>
+    <p class="a">
+      Yes. It is on the Profile page: Notifications, Emails, On or Off. Each email also has a &ldquo;Stop these emails&rdquo; link.
+      The link opens <code>/stop-emails</code> in the app and works without sign-in. Both change the same row in
+      <code>email_preferences</code> (migration 111). The page load does not change the switch, because mail scanners open links;
+      only the button does. Off stops all emails, also &ldquo;Session cancelled&rdquo;. Not live yet (2026-12-24).
+    </p>
+  </div>
+
   <h2 class="topic" id="session-cards">Session cards</h2>
 
   <div class="correction">
