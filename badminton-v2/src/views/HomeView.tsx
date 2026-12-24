@@ -7,6 +7,8 @@ import { DateTile } from '@/components/DateTile'
 import { SessionMeta } from '@/components/SessionMeta'
 import { PaymentStatusLine } from '@/components/PaymentStatusLine'
 import { loadNextSession, type NextSessionResult } from '@/lib/nextSession'
+// 64 px pixel art: show it only at 64 or 128 px.
+import logoArt from '@/assets/nav/home.png'
 
 const MAX_CHARS = 1000
 const PH_LOCALE = 'en-PH'
@@ -230,7 +232,7 @@ export function HomeView() {
       <div className="min-h-dvh flex flex-col items-center justify-center px-6 py-12">
         <div className="w-full max-w-sm space-y-8 text-center">
           <div className="space-y-3">
-            <img src="/logo-192.png" alt="Badminton Tayo" className="mx-auto w-20 h-20 rounded-full object-cover" />
+            <img src={logoArt} alt="Badminton Tayo" className="mx-auto h-32 w-32 [image-rendering:pixelated]" />
             <div className="space-y-2">
               <h1 className="text-display font-[650] tracking-[-0.025em] text-primary-ink">Badminton Tayo!</h1>
               <p className="text-body text-muted-foreground">Game Na Kahit Walang Warm Up</p>
@@ -268,7 +270,7 @@ export function HomeView() {
             Check <span className="font-medium text-foreground">Sessions</span> to register and see your schedule.
           </p>
         </div>
-        <img src="/logo-192.png" alt="Badminton Tayo" className="h-11 w-11 shrink-0 rounded-full object-cover" />
+        <img src={logoArt} alt="Badminton Tayo" className="h-16 w-16 shrink-0 [image-rendering:pixelated]" />
       </div>
       <NextSessionSection playerId={user.id} />
       <BulletinBoard isAdmin={role === 'admin'} />

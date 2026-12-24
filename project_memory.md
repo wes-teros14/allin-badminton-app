@@ -592,11 +592,16 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 - **Design standard: `DESIGN.md` in the project root (owner, 2026-12-24),** in the open DESIGN.md format (Google; read by Impeccable). Read it before any UI work. Use token
   names; no new color without owner OK. Values live in `src/index.css`: change both and the samples (`docs/visual/color-palette.html`) together.
   Rejected: design tokens JSON (one app, no design tool: one more file to sync).
-- **Art palette = Fireball32 + 5 club colors (owner, 2026-12-24), for pixel art only;** the UI keeps its own colors. All 30 icons except Home use it, also the owner's tab-bar
-  art and bunny medals (owner asked for "all art except Home"). Script: `scripts/pixel-icons/build_fireball.py`. **Do not run it into `src/assets` again:** the
+- **Art palette = Fireball32 + 5 club colors (owner, 2026-12-24), for pixel art only;** the UI keeps its own colors. All icons use it, Home too since the new logo,
+  also the owner's tab-bar art. Script: `scripts/pixel-icons/build_fireball.py`. **Do not run it into `src/assets` again:** the
   owner refined icons by hand after it (bird, target, pig, place pin), and it would overwrite them. The PNG files in `src/assets` are the source now.
   Redrawn later the same day (owner picks): **medals have a purple ribbon "1st / 2nd / 3rd"** (rejected: small or big outlined text), Swift Movement = shoe with a pointed wing
   (rejected: round wing), Fierce Offense = racket on fire (rejected: flaming shuttle). Rejected: Brilliance32 (purple turns blue-grey, no pink).
+- **Pixel bunny logo (owner, 2026-12-24), no text in it.** Bunny with racket, headband and white tail = Home button, Home page logo (64 px signed in, 128 px signed out),
+  iPhone icon. Its face = Profile tab, browser tab, emails (`public/logo-192.png`, also in mails already sent). Same face in gold/silver/bronze, **no headband**, above the
+  1st/2nd/3rd ribbon = places. `nav/home.png` is 64 px (owner edited the collar by hand); `src/assets/logo/logo-{64,32}.png` are the square sources of the `public/` icons.
+  Home art goes past its circle (owner pick A; rejected: smaller racket and ears inside it), so ring + fill sit on a wrapper in `BottomTabBar`, never `rounded-full` on the image.
+  If the browser icon changes again, raise `?v=2` in `index.html`.
 - Two blocks in `src/index.css`: `:root` (light) and `.dark`. Tailwind's `dark` variant is
   `&:is(.dark *)`, so the class lives on `<html>`.
 - **`--muted` is a *surface*, not a text colour.** 106 uses of `bg-muted`, zero bare `text-muted` —
@@ -691,11 +696,11 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   with purple day/month, tab bar pill behind active icon + raised 52 px rabbit, purple active tab labels (Leaderboard,
   session detail, Data), gold band on the viewer's own leaderboard row always (`RankedBoard` `isOwnRow`; shimmer is now
   `sweepOwnRow`). Rejected: tokens only (option B), grey (A). Layout, type scale, components of the redesign stay.
-- **Owner pixel art (2026-12-21), all 32 px PNG.** Assets: imported art in `badminton-v2/src/assets/` (hashed by Vite;
+- **Owner pixel art (2026-12-21), 32 px PNG (Home 64 px).** Assets: imported art in `badminton-v2/src/assets/` (hashed by Vite;
   put new sprites here, grouped by use), fixed-URL files in `public/` (favicon, PWA icons, `/bunny-thumbsup.png`).
   `assets/ranks/rank-{1-gold,2-silver,3-bronze}.png` replace the medal fills in `RankDisc` (every place badge: boards,
   session Leaderboard tab, Where you finished, celebration card). `assets/nav/*.png` = the 6 tab-bar
-  icons (Home art has its own purple circle; raised 64 px, `ring-primary-ink` when active). Rule: render pixel art only at
+  icons (Home: see "Pixel bunny logo"). Rule: render pixel art only at
   whole multiples (32 / 64 px) with `[image-rendering:pixelated]`; 24/34/52 px smears it. 4th+ keep the numbered disc.
   `assets/logo-nav.png` is now unused.
 - **Removed 2026-12-21 (owner: "looks redundant"): "Best partners" and "Toughest opponents"** on My Profile and the season page

@@ -105,14 +105,20 @@ export function BottomTabBar() {
             aria-current={pathname === '/' ? 'page' : undefined}
             className={`${tabClass(pathname === '/')} justify-end pb-1.5`}
           >
-            <img
-              src={homeArt}
-              alt=""
-              draggable={false}
-              className={`-mt-9 block h-16 w-16 rounded-full drop-shadow-[0_4px_6px_rgba(15,10,24,0.35)] transition-shadow [image-rendering:pixelated] ${
-                pathname === '/' ? 'ring-[3px] ring-primary-ink' : ''
+            {/* The racket and the ear go past the circle, so the ring is on the wrapper and the art is not cut.
+                The fill closes the gaps between the pixel edge and the smooth ring. */}
+            <span
+              className={`-mt-9 block h-16 w-16 shrink-0 rounded-full transition-shadow ${
+                pathname === '/' ? 'bg-primary-ink ring-[3px] ring-primary-ink' : ''
               }`}
-            />
+            >
+              <img
+                src={homeArt}
+                alt=""
+                draggable={false}
+                className="block h-16 w-16 drop-shadow-[0_4px_6px_rgba(15,10,24,0.35)] [image-rendering:pixelated]"
+              />
+            </span>
             Home
           </Link>
 
