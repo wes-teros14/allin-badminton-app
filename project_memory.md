@@ -589,6 +589,8 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 
 ## Theming
 
+- **Standard palette (owner, 2026-12-24): `docs/color-palette.md`** (samples: `docs/visual/color-palette.html`). Read it before any UI work; use token names, no new
+  color without owner OK. Values live in `src/index.css`; change all three together.
 - Two blocks in `src/index.css`: `:root` (light) and `.dark`. Tailwind's `dark` variant is
   `&:is(.dark *)`, so the class lives on `<html>`.
 - **`--muted` is a *surface*, not a text colour.** 106 uses of `bg-muted`, zero bare `text-muted` —

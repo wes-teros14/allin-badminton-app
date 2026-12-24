@@ -1,12 +1,13 @@
 # Handoff — current snapshot
 
-Updated: 2026-12-24, 12:05 Manila (end of session). Overwrite this file on every update; it is never a running history.
+Updated: 2026-12-24 (end of session, after the palette file). Overwrite this file on every update; it is never a running history.
 
 ## Done this session
 - Email notifications live on production: migrations 111 + 112, Function `emails`, trigger `emails-daily` at 12:00 Manila (details: `project_memory.md`).
 - "Email players" button on Admin: one email per player for all new sessions.
 - 39 players with no session in 6 months set to inactive (owner keeps the 6-month rule); they see a "contact the admin" page.
 - "Add to Google Calendar" button on the "You're registered!" page of the invite link.
+- Standard color palette written down: `docs/color-palette.md` (no change to the app).
 - Automatic calendar invites (club Google account): parked by the owner (`tasks/calendar-plan.md`).
 
 ## Current state
