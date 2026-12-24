@@ -1217,6 +1217,8 @@ Durable knowledge only. Transient status lives in `handoff.md`.
     else sends only to `EMAIL_TEST_TO`. Settings in git-ignored `badminton-v2/.env.emails` (dev) and `.env.emails.production`, **on the owner's PC only**;
     keep `STOP_LINK_SECRET`, or old stop links die. Deploy alone: `neon functions deploy emails --src functions/emails/index.ts` with each line as
     `--env`. A full `neon deploy` needs these variables too.
+  - Check a run: `neon logs query --project-id lucky-heart-02739020 --branch production --start-time <UTC> --body-contains "[emails]"` shows one line
+    per pass (queued / sent / skipped / failed). An "SSL modes" line marked ERROR is only a `pg` warning.
   - The live address is a constant in `src/lib/emails.ts` (no Vercel setting needed; `VITE_NEON_EMAILS_URL` wins if set).
   - An April 2026 version was removed (migration 050, reason unknown); it sent from Resend's test address, which reaches only the account owner.
   - Plan: `tasks/email-notifications-plan.md`; visual: `docs/visual/decisions/decision-email-notifications.html`.

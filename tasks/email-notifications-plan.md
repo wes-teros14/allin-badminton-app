@@ -46,6 +46,8 @@ Decision page: `docs/visual/decisions/decision-email-notifications.html`. Nothin
 
 - Added 2026-12-24 (owner): on Finish Session, each unpaid player gets a "finished" email at once.
 
+- Added 2026-12-24 (owner): migration 112 + "Email players" button on Admin for new sessions; live. First automatic run 12:00 the same day: OK, 0 emails.
+
 ## Later, not in this plan
 - Admin summary (who has not paid), calendar file on the reminder, season recap, phone push.
 

@@ -98,3 +98,4 @@
 - Before committing, `git fetch` and read `git status -sb`; if it says `behind`, rebase first. I chained fetch, commit and push in one command, and the push was rejected (dev was 6 commits behind).
 - Before adding a confirm step, grep how the app already confirms and copy that pattern and wording ("Confirm Finish? (tap again)"). I built an "Are you sure?" dialog that no other button uses, and the owner asked why.
 - When waiting for a deploy, search every script the page loads for a UI text string, never a component name or one guessed chunk — minifying drops names and Vite moves shared code. I called a live build "not updated" twice (2026-12-24).
+- When the owner asks for "notifications", say for each one whether it is sent by an event or by a schedule, and ask before you batch an event into a daily run. I put "new sessions" in the daily run; the owner wanted it on the action, and it needed a second migration.
