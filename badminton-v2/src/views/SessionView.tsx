@@ -22,6 +22,7 @@ import { DateTile } from '@/components/DateTile'
 import { SessionMeta } from '@/components/SessionMeta'
 import { SessionRules } from '@/components/SessionRules'
 import { OpenPlayCheckbox } from '@/components/OpenPlayCheckbox'
+import { StartSessionButton } from '@/components/StartSessionButton'
 import { sessionSteps } from '@/lib/sessionSteps'
 
 // A segmented bar plus "Step N of 7 · Label" (6 steps for open play). It replaces the dot stepper that needed ~470 px and scrolled
@@ -667,7 +668,7 @@ export function SessionView() {
               </>
             )}
             <div className="space-y-2 pt-6">
-              {session.open_play && <Button onClick={startSession} className={bigButton}>Start Session</Button>}
+              {session.open_play && <StartSessionButton onStart={startSession} className={bigButton} />}
               <Button variant="secondary" onClick={reopenRegistration} className={bigButton}>Reopen Registration</Button>
             </div>
           </>
@@ -681,7 +682,7 @@ export function SessionView() {
               <MatchGeneratorPanel sessionId={session.id} sessionStatus={session.status} courtCount={session.court_count ?? 2} />
             </div>
             <div className="space-y-2 pt-6">
-              <Button onClick={startSession} className={bigButton}>Start Session</Button>
+              <StartSessionButton onStart={startSession} className={bigButton} />
               <Button variant="secondary" onClick={() => window.open(`/live-board/${session.id}`, '_blank')} className={bigButton}>Open LiveBoard</Button>
               <Button variant="secondary" onClick={unlockSchedule} className={bigButton}>Unlock Schedule</Button>
             </div>
