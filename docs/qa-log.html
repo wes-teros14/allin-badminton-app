@@ -4105,6 +4105,17 @@
     </div>
   </div>
 
+  <div class="qa">
+    <p class="q">Why did the session start when I edited a match? (Dec 24)</p>
+    <div class="a">
+      <p>The edit form closed after Save, and the page moved. Start Session was then in the place where Save was, so a second tap
+      on Save started the session. This happened on the last games of the list, at phone size, with 5, 7 and 9 games.</p>
+      <p>Now the list keeps its height, and Save is off while it saves. Start Session also needs a second tap:
+      &ldquo;Confirm Start? (tap again)&rdquo;. A fast double tap does not start the session. Code:
+      <code>StartSessionButton.tsx</code>, <code>MatchGeneratorPanel.tsx</code>.</p>
+    </div>
+  </div>
+
   <h2 class="topic" id="tooling">Tooling &amp; the knowledge graph</h2>
 
   <div class="qa">

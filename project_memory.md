@@ -1,6 +1,6 @@
 # Project Memory — All-In Badminton
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
 
 Durable knowledge only. Transient status lives in `handoff.md`.
 
@@ -383,6 +383,10 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   Fix: unique index `matches_one_playing_per_court` (refuses with `23505`, read by `src/lib/courtGuard.ts`);
   `startSession` claims `schedule_locked → in_progress` first and only the winner promotes; every promote checks
   `status = 'queued'`; `swapCourts` rollback fixed. Never rely on the UI alone to keep courts unique.
+- **Confirm steps are two taps on the same button (owner, 2026-12-24: "go with app theme"),** e.g. "Confirm Start? (tap again)", red, 5 s.
+  Rejected: an "Are you sure?" dialog. `StartSessionButton.tsx` also ignores a second tap in the first 600 ms (a double tap must not start).
+- **A form that closes must not move the buttons below it.** On the locked schedule, Start Session jumped under the finger after Save, and a
+  second tap started the session. The list keeps its height (`lockedListMinHeight`) with `overflow-anchor: none`; the blank space left is on purpose.
 - **Open play sessions (owner, 2026-12-23; migration 110).** A session with no match schedule, kept in the app for finance,
   payments and photos. `sessions.open_play`, default false; two triggers keep games out of it. Set by a discreet checkbox, last field
   in Setup and Edit (owner: rare, so no big switch), until the schedule locks. Start goes registration closed → Live. Player cards show
