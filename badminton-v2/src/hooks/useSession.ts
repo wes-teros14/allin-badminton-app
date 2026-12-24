@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { pingAwards } from '@/lib/awardsPing'
+import { pingEmails } from '@/lib/emails'
 import { buildStartingCourtAssignments, normalizeCourtCount } from '@/lib/courts'
 import { playingMatchUpdate, queuedMatchUpdate } from '@/utils/matchTiming'
 import { validateSchedulePlayers } from '@/lib/matchPlayers'
@@ -414,6 +415,7 @@ export function useSession(sessionId?: string): SessionState {
     setSession(updated as Session)
     // New profile badges are announced now rather than at the 03:00 daily run. Not awaited: best effort.
     void pingAwards()
+    void pingEmails()
   }
 
   async function setClosedAt(value: string | null): Promise<void> {

@@ -852,6 +852,13 @@ export type Database = {
           },
         ]
       }
+      // Migration 111: the player's email switch. No row means on.
+      email_preferences: {
+        Row: { enabled: boolean; updated_at: string; user_id: string }
+        Insert: { enabled?: boolean; updated_at?: string; user_id: string }
+        Update: { enabled?: boolean; updated_at?: string; user_id?: string }
+        Relationships: []
+      }
       // Migration 108. Rows are made only by join_waitlist; a player deletes their own row, an admin any row.
       session_waitlist: {
         Row: {
@@ -975,6 +982,13 @@ export type Database = {
       // Migration 108: join the waitlist (returns the place, 1 = first) / admin moves a waitlisted player in.
       join_waitlist: { Args: { p_session_id: string }; Returns: number }
       move_in_from_waitlist: { Args: { p_waitlist_id: string }; Returns: undefined }
+      // Migration 111 (staff): queue "session changed" emails / delete a session and queue "cancelled" emails.
+      // Both return the number of emails.
+      queue_session_changed_email: {
+        Args: { p_session_id: string; p_before: { date: string; time: string | null; venue: string | null } }
+        Returns: number
+      }
+      delete_session_and_email: { Args: { p_session_id: string }; Returns: number }
       // Migration 107: set every warmup's position at once, in the order given (admin only).
       reorder_warmup_exercises: { Args: { p_ids: string[] }; Returns: undefined }
       // Migration 109: same, for one list ('warmup' or 'cooldown').

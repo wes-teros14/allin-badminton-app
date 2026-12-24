@@ -41,6 +41,7 @@ function RouteLoading() {
 
 const HomeView                 = lazy(() => import('@/views/HomeView'))
 const ProfileView              = lazy(() => import('@/views/ProfileView'))
+const StopEmailsView           = lazy(() => import('@/views/StopEmailsView'))
 const YearInReviewView         = lazy(() => import('@/views/YearInReviewView'))
 const WarmupsView              = lazy(() => import('@/views/WarmupsView'))
 const LiveBoardView            = lazy(() => import('@/views/LiveBoardView'))
@@ -74,6 +75,7 @@ function App() {
         <Route path="/live-board"            element={<LiveBoardView />} />
         <Route path="/live-board/:sessionId" element={<LiveBoardView />} />
         <Route path="/register"         element={<RegisterView />} />
+        <Route path="/stop-emails"      element={<StopEmailsView />} />
         {/* Player-facing routes — wrapped in PlayerLayout for top nav bar */}
         <Route element={<PlayerLayout />}>
           <Route path="/profile"                                             element={<ProfileView />} />

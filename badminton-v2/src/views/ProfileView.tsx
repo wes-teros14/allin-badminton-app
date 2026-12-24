@@ -15,6 +15,8 @@ import { resizeImageFile } from '@/lib/imageResize'
 import { toast } from 'sonner'
 import { Avatar } from '@/components/Avatar'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { EmailSwitch } from '@/components/profile/EmailSwitch'
+import { emailsAvailable } from '@/lib/emails'
 import { useTheme } from '@/hooks/useTheme'
 import { Camera, ChevronRight, Flame, Snowflake, Trophy } from 'lucide-react'
 import { ROUTINES, exerciseCountText, fetchWarmupCount, type Routine } from '@/lib/warmups'
@@ -359,6 +361,15 @@ export function ProfileView() {
         <RoutineLink routine="warmup" />
         <RoutineLink routine="cooldown" />
       </Group>
+
+      {emailsAvailable && (
+        <Group title="Notifications">
+          <div className={ROW}>
+            <span className="flex-1 text-body font-medium text-foreground">Emails</span>
+            <EmailSwitch userId={user.id} />
+          </div>
+        </Group>
+      )}
 
       {isDarkAvailable && (
         <Group title="App">

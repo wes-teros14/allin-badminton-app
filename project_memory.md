@@ -1200,6 +1200,15 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 
 ## Decisions made, and alternatives rejected
 
+- **Email notifications: Resend, one on/off switch (owner, 2026-12-24; built on branch `email-notifications`, migration 111 on Neon dev only, not live).**
+  The switch is on My Profile; the stop link opens `/stop-emails`. Off = no emails at all, also not "cancelled". The Function sends only to
+  `EMAIL_TEST_TO` unless `EMAIL_MODE=live`. One daily run (10:00 Manila) + a ping after admin actions.
+  **Payment is due 24 h before the session (owner, 2026-12-24); payment emails go daily until paid** (a receipt awaiting confirmation pauses them),
+  plus one at once on Finish Session.
+  Sender name is "Badminton Tayo", not "All-In Badminton" (owner, 2026-12-24). **No replies (owner, 2026-12-24):** each email says to ask the admin in the group chat. Rejected: owner's Gmail (address visible), a club Gmail. Sender domain = the app's own `badmintontayo.mrkws.com` (DNS records at Spaceship,
+  no DNS move). Every email also has a stop link that needs no sign-in. Rejected: Brevo (adds its logo on the free plan), Gmail account,
+  three switches per email group. An April 2026 version was removed (migration 050, reason unclear); it sent from Resend's test address,
+  which reaches only the account owner. Plan: `tasks/email-notifications-plan.md`; visual: `docs/visual/decisions/decision-email-notifications.html`.
 - **Finishing a game is one database call (owner, 2026-12-12, option C).** `finish_match(match, outcome, promote)`
   (migration 103) marks the game complete, records the result and starts the queue head on the freed court in one
   transaction, admin/moderator only; a second tap returns `finished: false` with what is recorded. Trigger

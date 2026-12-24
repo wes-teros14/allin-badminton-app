@@ -7,7 +7,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { OpenPlayCheckbox } from '@/components/OpenPlayCheckbox'
+import { CheckboxField } from '@/components/CheckboxField'
 import { canChangeOpenPlay } from '@/lib/sessionSteps'
+import { emailsAvailable, pingEmails } from '@/lib/emails'
+import { localToday } from '@/lib/season'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from '@/components/ui/dialog'
@@ -50,6 +53,7 @@ export function EditSessionDialog({
   const [courtCount, setCourtCount] = useState('')
   const [notes, setNotes] = useState('')
   const [openPlay, setOpenPlay] = useState(false)
+  const [emailPlayers, setEmailPlayers] = useState(false)
   const [paidCount, setPaidCount] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
   const ids = useId()
@@ -78,6 +82,7 @@ export function EditSessionDialog({
       setCourtCount(String(session.court_count))
       setNotes(session.session_notes ?? '')
       setOpenPlay(session.open_play)
+      setEmailPlayers(false)
       setPaidCount(null)
     }
   }
@@ -119,15 +124,31 @@ export function EditSessionDialog({
         ...(openPlayLocked ? {} : { open_play: openPlay }),
       })
       .eq('id', session.id)
+    if (error) { setSaving(false); toast.error(error.message); return }
+    if (canEmail && emailPlayers) {
+      const { data: count, error: emailError } = await supabase.rpc('queue_session_changed_email', {
+        p_session_id: session.id,
+        p_before: { date: session.date, time: session.time, venue: session.venue },
+      })
+      if (emailError) toast.error(`Session updated, but the emails were not sent: ${emailError.message}`)
+      else {
+        void pingEmails()
+        toast.success(count === 0 ? 'Session updated. No players to email.' : 'Session updated. The players get an email.')
+      }
+    } else {
+      toast.success('Session updated')
+    }
     setSaving(false)
-    if (error) { toast.error(error.message); return }
-    toast.success('Session updated')
     setOpen(false)
     onSaved()
   }
 
   const priceChanged = price !== originalPrice
   const dateChanged = date !== session.date
+  // The email is about where and when to play, so it is offered only for those changes and only before the session.
+  const canEmail =
+    emailsAvailable && session.status !== 'setup' && session.status !== 'complete' && date >= localToday() &&
+    (dateChanged || time !== (session.time ?? '') || venue !== (session.venue ?? ''))
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -214,6 +235,9 @@ export function EditSessionDialog({
           {/* After the schedule is locked it cannot change, so a scheduled session does not show it. */}
           {(!openPlayLocked || session.open_play) && (
             <OpenPlayCheckbox id={`${ids}-open-play`} checked={openPlay} disabled={openPlayLocked} onChange={setOpenPlay} />
+          )}
+          {canEmail && (
+            <CheckboxField id={`${ids}-email`} label="Email the players about this change" checked={emailPlayers} onChange={setEmailPlayers} />
           )}
         </div>
 
