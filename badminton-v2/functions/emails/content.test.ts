@@ -26,6 +26,7 @@ describe('reminder', () => {
     expect(m.text).toContain('The payment is due 24 hours before the session. Please pay now')
     expect(m.text).toContain('https://app.test/sessions/s1')
     expect(m.html).toContain('https://app.test/stop-emails?token=t')
+    expect(m.html).toContain('because you have a Badminton Tayo account.')
     for (const body of [m.html, m.text]) expect(body).toContain('Do not reply to this email. If you have a question, ask the admin in the group chat.')
   })
   it('is skipped if the session moved, was removed, or the player left', () => {
