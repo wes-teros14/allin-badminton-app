@@ -125,6 +125,11 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
   const [lockedMatchMeta, setLockedMatchMeta] = useState<Array<{ id: string; status: string }>>([])
   const [editingGameNumber, setEditingGameNumber] = useState<number | null>(null)
   const [editForm, setEditForm] = useState<MatchSlots>(EMPTY_SLOTS)
+  const [savingEdit, setSavingEdit] = useState(false)
+  // The locked list keeps its height when an edit form closes. Without this, Start Session moved up to the
+  // place where Save was, and a second tap on Save started the session.
+  const lockedListRef = useRef<HTMLUListElement>(null)
+  const [lockedListMinHeight, setLockedListMinHeight] = useState<number | undefined>(undefined)
   // How many leading games in `matches` were pinned when they were produced.
   const [appliedPinCount, setAppliedPinCount] = useState(0)
   const [pinsOpen, setPinsOpen] = useState(false)
@@ -432,6 +437,11 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
     setEditForm({ t1p1: m.team1Player1, t1p2: m.team1Player2, t2p1: m.team2Player1, t2p2: m.team2Player2 })
   }
 
+  function closeEditForm() {
+    setLockedListMinHeight(lockedListRef.current?.offsetHeight)
+    setEditingGameNumber(null)
+  }
+
   async function handleEditSave(gameNumber: number) {
     const idx = matches.findIndex((m) => m.gameNumber === gameNumber)
     if (idx === -1) { toast.error('Match not found'); return }
@@ -444,6 +454,7 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
     )
     if (!validation.ok) { toast.error(validation.message); return }
 
+    setSavingEdit(true)
     const { error } = await supabase
       .from('matches')
       .update({
@@ -453,6 +464,7 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
         team2_player2_id: editForm.t2p2,
       })
       .eq('id', meta.id)
+    setSavingEdit(false)
 
     if (error) {
       toast.error(error.message)
@@ -466,12 +478,8 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
           : m
       )
     )
-    setEditingGameNumber(null)
+    closeEditForm()
     toast.success('Match updated')
-  }
-
-  function handleEditCancel() {
-    setEditingGameNumber(null)
   }
 
   // Qualify players who share a nickname, so "Alexis & Alexis" in the preview
@@ -1028,7 +1036,11 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
             {(() => {
               const genderMap = new Map(players.map((p) => [p.id, p.gender ?? 'M']))
               return (
-                <ul className="space-y-1 max-h-[500px] overflow-y-auto">
+                <ul
+                  ref={lockedListRef}
+                  className="space-y-1 max-h-[500px] overflow-y-auto [overflow-anchor:none]"
+                  style={{ minHeight: lockedListMinHeight }}
+                >
                   {matches.map((m, idx) => {
                     const meta = lockedMatchMeta[idx]
                     const isQueued = !meta || meta.status === 'queued'
@@ -1041,8 +1053,8 @@ export function MatchGeneratorPanel({ sessionId, sessionStatus, onLock, rosterVe
                             <p className="font-medium text-muted-foreground">Game {m.gameNumber} — Edit Players</p>
                             <FourSlotPicker value={editForm} onChange={setEditForm} players={players} name={name} />
                             <div className="flex gap-2">
-                              <Button size="sm" className="h-7 text-xs" onClick={() => handleEditSave(m.gameNumber)}>Save</Button>
-                              <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={handleEditCancel}>Cancel</Button>
+                              <Button size="sm" className="h-7 text-xs" disabled={savingEdit} onClick={() => handleEditSave(m.gameNumber)}>Save</Button>
+                              <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={savingEdit} onClick={closeEditForm}>Cancel</Button>
                             </div>
                           </div>
                         ) : (

@@ -981,3 +981,12 @@ guards, and `replace` navigations. "The URL lacks a param" is evidence, not a co
 - **Fix:** one token, `--safe-bottom` (`index.css`), 0 for Firefox in a browser tab. Use it everywhere, never `env(safe-area-inset-bottom)`.
 - **Ruled out:** tab widths changing with the bold active label (≤ 1 px at 360 px).
 - **Not covered:** Mozilla bug 1797964, small jitter of any fixed-bottom element while the address bar at the top moves.
+
+## 2026-12-24 — Editing a match could start the session
+
+- **Symptom:** the owner edited matches on the locked schedule, and the session started.
+- **Root cause:** the edit form closed after Save, the page got shorter (or the browser scrolled it), and Start Session moved to the
+  place where Save was. A second tap on Save started the session. Reproduced at 360x640 with 5, 7 and 9 games (dev, writes blocked).
+- **Fix:** the list keeps its height when a form closes (`min-height` + `overflow-anchor: none`), Save is off while it saves, and Start
+  Session needs a second tap, like Finish (`StartSessionButton.tsx`). It ignores a second tap in the first 600 ms.
+- **Not covered:** Unlock Schedule deletes all games with one tap and has no confirmation.
