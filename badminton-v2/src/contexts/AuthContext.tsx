@@ -4,6 +4,7 @@ import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import { ensureProfile } from '@/lib/ensureProfile'
 import { ConnectionProblem } from '@/components/ConnectionProblem'
+import { InactiveAccount } from '@/components/InactiveAccount'
 
 type Role = 'admin' | 'moderator' | 'player' | null
 
@@ -53,6 +54,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<Role>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [connectionError, setConnectionError] = useState(false)
+  // The id of the signed-in player whose account is inactive. An id, not a flag, so it never applies to the next one.
+  const [inactiveId, setInactiveId] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
 
   // 1. Set up auth state listener — only manages user state, NOT role
@@ -117,11 +120,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Cleared only on success, so a retry keeps the message on screen
         // instead of flashing the app back up while it waits.
         setConnectionError(false)
-        if (!isActive) {
-          supabase.auth.signOut()
-          return
-        }
-        setRole(r)
+        setInactiveId(isActive ? null : user.id)
+        setRole(isActive ? r : null)
       })
       .catch((err) => {
         if (cancelled) return
@@ -148,6 +148,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   if (connectionError) {
     return <ConnectionProblem onRetry={retry} isRetrying={isLoading} />
+  }
+
+  if (user && user.id === inactiveId) {
+    return (
+      <InactiveAccount
+        email={user.email}
+        isChecking={isLoading}
+        onCheck={retry}
+        onSignOut={() => { void supabase.auth.signOut() }}
+      />
+    )
   }
 
   return (
