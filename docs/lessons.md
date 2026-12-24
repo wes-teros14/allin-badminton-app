@@ -97,3 +97,4 @@
 - When the owner asks for a rare thing to be "discreet", leave it off player screens unless they ask for it. I made the "Open play" label grey instead of removing it, and the owner said "no need for this".
 - Before committing, `git fetch` and read `git status -sb`; if it says `behind`, rebase first. I chained fetch, commit and push in one command, and the push was rejected (dev was 6 commits behind).
 - Before adding a confirm step, grep how the app already confirms and copy that pattern and wording ("Confirm Finish? (tap again)"). I built an "Are you sure?" dialog that no other button uses, and the owner asked why.
+- When waiting for a deploy, search every script the page loads for a UI text string, never a component name or one guessed chunk — minifying drops names and Vite moves shared code. I called a live build "not updated" twice (2026-12-24).

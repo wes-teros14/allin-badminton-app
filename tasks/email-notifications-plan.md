@@ -1,4 +1,4 @@
-# Email notifications — plan (2026-12-24)
+# Email notifications — plan (2026-12-24, LIVE on production the same day)
 
 Decided: Resend; one on/off switch. Approved: seven emails and the mockup. Mockup: `temporary_files/email-notifications-poc.html`.
 
@@ -20,7 +20,7 @@ Decision page: `docs/visual/decisions/decision-email-notifications.html`. Nothin
 - Domains included in Resend's free plan: sources differ (1 or 3). One is enough.
 
 ## Built (2026-12-24, branch `email-notifications`)
-- `scripts/neon/migrations/111_email_notifications.sql`: applied to Neon **dev** only.
+- `scripts/neon/migrations/111_email_notifications.sql`: applied to Neon dev and production.
 - `functions/emails/`: `content.ts` words, `db.ts` SQL, `run.ts` a pass, `handler.ts` front door, `stopToken.ts`, `resend.ts`.
 - `neon.ts`: Function `emails`, trigger `emails-daily` (02:00 UTC = 10:00 Manila).
 - App: Profile switch, `/stop-emails`, checkbox in Edit session, "Delete and email players" on Admin. All hidden without
@@ -33,7 +33,7 @@ Decision page: `docs/visual/decisions/decision-email-notifications.html`. Nothin
   daily run through the trigger is not tested.
 - Resend account, DNS and API key in steps 1-2 are done.
 
-## To go live
+## To go live (done 2026-12-24; `VITE_NEON_EMAILS_URL` on Vercel is not needed)
 - The site's CNAME record `badmintontayo` (Vercel) must stay as it is. Resend's records go on names below it, such as `send.badmintontayo`.
   Leave "receiving" off: it needs an MX record on the name that has the CNAME.
 1. Owner: Resend account; add domain `badmintontayo.mrkws.com`; copy its DNS records to Spaceship; wait for "Verified"; make an API key.

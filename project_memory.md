@@ -1200,15 +1200,27 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 
 ## Decisions made, and alternatives rejected
 
-- **Email notifications: Resend, one on/off switch (owner, 2026-12-24; built on branch `email-notifications`, migration 111 on Neon dev only, not live).**
-  The switch is on My Profile; the stop link opens `/stop-emails`. Off = no emails at all, also not "cancelled". The Function sends only to
-  `EMAIL_TEST_TO` unless `EMAIL_MODE=live`. One daily run (10:00 Manila) + a ping after admin actions.
-  **Payment is due 24 h before the session (owner, 2026-12-24); payment emails go daily until paid** (a receipt awaiting confirmation pauses them),
-  plus one at once on Finish Session.
-  Sender name is "Badminton Tayo", not "All-In Badminton" (owner, 2026-12-24). **No replies (owner, 2026-12-24):** each email says to ask the admin in the group chat. Rejected: owner's Gmail (address visible), a club Gmail. Sender domain = the app's own `badmintontayo.mrkws.com` (DNS records at Spaceship,
-  no DNS move). Every email also has a stop link that needs no sign-in. Rejected: Brevo (adds its logo on the free plan), Gmail account,
-  three switches per email group. An April 2026 version was removed (migration 050, reason unclear); it sent from Resend's test address,
-  which reaches only the account owner. Plan: `tasks/email-notifications-plan.md`; visual: `docs/visual/decisions/decision-email-notifications.html`.
+- **Email notifications (owner, 2026-12-24; live on production the same day; migration 111).** Resend, sender "Badminton Tayo"
+  `hello@badmintontayo.mrkws.com` (DNS at Spaceship; the site's CNAME stays, Resend's records sit on names below it).
+  - One On/Off switch on My Profile (`email_preferences`), plus a no-sign-in stop link in each email (`/stop-emails`). Off = no emails at all.
+  - Daily 10:00 Manila (trigger `emails-daily`, 02:00 UTC): session tomorrow, payment due, new sessions (one email for all new ones).
+    At once after an admin action (app ping): moved in from the waitlist, receipt dismissed, session changed / deleted (staff choose), Finish Session for
+    unpaid players.
+  - **Payment is due 24 h before the session; emails go daily until paid** (a receipt awaiting confirmation pauses them). Sessions before
+    `EMAIL_START_DATE` (2026-12-24) are never chased. Rejected: two reminders, then stop.
+  - **No replies:** each email says to ask the admin in the group chat. Rejected: the owner's Gmail (address visible), a club Gmail.
+  - Rejected: Brevo (logo on the free plan), Gmail account, three switches per email group, an hourly run.
+  - Resend free: 100/day (resets 08:00 Manila), 3,000/month. Send order = urgent first; the rest waits for a later run.
+  - Function `functions/emails` + `email_queue` (unique key = no doubles; facts re-checked at send time). `EMAIL_MODE=live` only on production; anything
+    else sends only to `EMAIL_TEST_TO`. Settings in git-ignored `badminton-v2/.env.emails` (dev) and `.env.emails.production`, **on the owner's PC only**;
+    keep `STOP_LINK_SECRET`, or old stop links die. Deploy alone: `neon functions deploy emails --src functions/emails/index.ts` with each line as
+    `--env`. A full `neon deploy` needs these variables too.
+  - The live address is a constant in `src/lib/emails.ts` (no Vercel setting needed; `VITE_NEON_EMAILS_URL` wins if set).
+  - An April 2026 version was removed (migration 050, reason unknown); it sent from Resend's test address, which reaches only the account owner.
+  - Plan: `tasks/email-notifications-plan.md`; visual: `docs/visual/decisions/decision-email-notifications.html`.
+- **Inactive accounts (owner, 2026-12-24).** To save email quota, all 39 players with no session in the past 6 months were set inactive on production
+  (one time, by hand; nothing does it automatically). They see "Your account is inactive ... contact the admin" (`InactiveAccount.tsx`; before, a silent
+  sign-out). The admin reactivates on the Players page. Active: 63 of 107.
 - **Finishing a game is one database call (owner, 2026-12-12, option C).** `finish_match(match, outcome, promote)`
   (migration 103) marks the game complete, records the result and starts the queue head on the freed court in one
   transaction, admin/moderator only; a second tap returns `finished: false` with what is recorded. Trigger
@@ -1310,7 +1322,7 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   override rather than suppressed, since it was a real bug in the mockup's own CSS, not a detector
   miss.
 
-- **Waitlist (decided and built 2026-12-18; migration 108 on dev and production, live on main).** When a session is full, players join a waitlist from the session-page banner or the invite link page (the `/sessions` card has no register button). The waitlist keeps and shows join order, but **the admin picks** who moves in ("Move in" per waitlister on the roster; may skip order). **No notification** — the admin tells the player in the group chat; the player sees "Registered" next time they open the app. Rejected: auto-move #1 in (player suddenly owes the fee), 2 h offer (no phone push, so the offer expires unseen). POC: `badminton-v2/temporary_files/waitlist.html`. Waitlisted players can leave the waitlist themselves; registered players still cannot self-cancel (only admins remove, `useRoster`). The waitlist is kept when registration closes, in case it reopens. Card copy: "All 14 spots taken · N waitlisted". While anyone is waitlisted, a new self-registration also goes to the waitlist (an opened spot is filled only by Move in). Moved-in rows get `source='admin'` (out of Early Bird). Move in works while open or closed, off from schedule lock. Build plan: `tasks/waitlist-plan.md`. Built as `join_waitlist` / `move_in_from_waitlist` RPCs + `session_waitlist` table; pure rules in `src/lib/waitlistRules.ts`. Closing registration deactivates the invitation, so the limit trigger sees no limit: Move in reads `max_players` from the LATEST invitation (active or not). Card text keeps the existing "All N slots taken" wording (a test pins it), plus " · N waitlisted". Test: `scripts/neon/tests/waitlist-rls.sql` (26 PASS). Production backup branch `before-waitlist-108` (Neon) can be deleted once happy.
+- **Waitlist (decided and built 2026-12-18; migration 108 on dev and production, live on main).** When a session is full, players join a waitlist from the session-page banner or the invite link page (the `/sessions` card has no register button). The waitlist keeps and shows join order, but **the admin picks** who moves in ("Move in" per waitlister on the roster; may skip order). ~~**No notification**~~ (since 2026-12-24 the player who moves in gets an email) — the admin tells the player in the group chat; the player sees "Registered" next time they open the app. Rejected: auto-move #1 in (player suddenly owes the fee), 2 h offer (no phone push, so the offer expires unseen). POC: `badminton-v2/temporary_files/waitlist.html`. Waitlisted players can leave the waitlist themselves; registered players still cannot self-cancel (only admins remove, `useRoster`). The waitlist is kept when registration closes, in case it reopens. Card copy: "All 14 spots taken · N waitlisted". While anyone is waitlisted, a new self-registration also goes to the waitlist (an opened spot is filled only by Move in). Moved-in rows get `source='admin'` (out of Early Bird). Move in works while open or closed, off from schedule lock. Build plan: `tasks/waitlist-plan.md`. Built as `join_waitlist` / `move_in_from_waitlist` RPCs + `session_waitlist` table; pure rules in `src/lib/waitlistRules.ts`. Closing registration deactivates the invitation, so the limit trigger sees no limit: Move in reads `max_players` from the LATEST invitation (active or not). Card text keeps the existing "All N slots taken" wording (a test pins it), plus " · N waitlisted". Test: `scripts/neon/tests/waitlist-rls.sql` (26 PASS). Production backup branch `before-waitlist-108` (Neon) can be deleted once happy.
 
 ## Known warts / unclear
 
