@@ -7,7 +7,7 @@ Updated: 2026-12-24 (end of session, after the palette file). Overwrite this fil
 - "Email players" button on Admin: one email per player for all new sessions.
 - 39 players with no session in 6 months set to inactive (owner keeps the 6-month rule); they see a "contact the admin" page.
 - "Add to Google Calendar" button on the "You're registered!" page of the invite link.
-- Standard color palette written down: `docs/color-palette.md` (no change to the app).
+- Design standard written down: `DESIGN.md`. All icons except Home redone in the new art palette; live.
 - Automatic calendar invites (club Google account): parked by the owner (`tasks/calendar-plan.md`).
 
 ## Current state

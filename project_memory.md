@@ -589,8 +589,11 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 
 ## Theming
 
-- **Standard palette (owner, 2026-12-24): `docs/color-palette.md`** (samples: `docs/visual/color-palette.html`). Read it before any UI work; use token names, no new
-  color without owner OK. Values live in `src/index.css`; change all three together.
+- **Design standard: `DESIGN.md` in the project root (owner, 2026-12-24),** in the open DESIGN.md format (Google; read by Impeccable). Read it before any UI work. Use token
+  names; no new color without owner OK. Values live in `src/index.css`: change both and the samples (`docs/visual/color-palette.html`) together.
+  Rejected: design tokens JSON (one app, no design tool: one more file to sync).
+- **Art palette = Fireball32 + 5 club colors (owner, 2026-12-24), for pixel art only;** the UI keeps its own colors. All 30 icons except Home use it, also the owner's tab-bar
+  art and bunny medals (owner asked for "all art except Home"). Script: `scripts/pixel-icons/build_fireball.py`. Rejected: Brilliance32 (purple turns blue-grey, no pink).
 - Two blocks in `src/index.css`: `:root` (light) and `.dark`. Tailwind's `dark` variant is
   `&:is(.dark *)`, so the class lives on `<html>`.
 - **`--muted` is a *surface*, not a text colour.** 106 uses of `bg-muted`, zero bare `text-muted` —
@@ -638,7 +641,7 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   row uses the owner's Admin tab art. Source: `badminton-v2/scripts/pixel-icons/` (generators `gen_v1-3.py`,
   `build.py v1|v2|v3`, README with the 17 picks); sprites + POCs in `temporary_files/pixel-icons*/`.
   **The style baseline is the owner's own 32 px pixel art: tab-bar icons `src/assets/nav/` and the place bunnies in
-  `RankDisc` — never change those.** The 17 were drawn against stale lucide/plain-disc references (this PC had not
+  `RankDisc` — never change those** (exception: recolored 2026-12-24 at the owner's request). The 17 were drawn against stale lucide/plain-disc references (this PC had not
   fetched), so they may not match the owner art yet. Show at a multiple of 32 px for hard edges (picker, cheers panel,
   admin menu); smaller sizes (profile 24, toast 20) scale smoothly. Rejected: v1 shaded "game item" look.
 - **Session facts (owner, 2026-12-21).** The start time shows on the `DateTile` (4th line, "6 PM"), not in `SessionMeta`,
