@@ -1203,7 +1203,9 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 - **Email notifications (owner, 2026-12-24; live on production the same day; migration 111).** Resend, sender "Badminton Tayo"
   `hello@badmintontayo.mrkws.com` (DNS at Spaceship; the site's CNAME stays, Resend's records sit on names below it).
   - One On/Off switch on My Profile (`email_preferences`), plus a no-sign-in stop link in each email (`/stop-emails`). Off = no emails at all.
-  - Daily 10:00 Manila (trigger `emails-daily`, 02:00 UTC): session tomorrow, payment due, new sessions (one email for all new ones).
+  - **Emails follow an event, except where there is none (owner, 2026-12-24).** Daily 12:00 Manila (trigger `emails-daily`, 04:00 UTC; was 10:00): session
+    tomorrow, payment due. **New sessions: the admin taps "Email players" on Admin** (`NewSessionsEmailBar`, migration 112) after opening all of them: one email
+    per player for all. If nobody taps, the daily run sends it. Rejected: automatic at each opening (61 emails each, two in a day pass the 100 limit).
     At once after an admin action (app ping): moved in from the waitlist, receipt dismissed, session changed / deleted (staff choose), Finish Session for
     unpaid players.
   - **Payment is due 24 h before the session; emails go daily until paid** (a receipt awaiting confirmation pauses them). Sessions before

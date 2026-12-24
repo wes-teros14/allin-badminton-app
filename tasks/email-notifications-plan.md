@@ -22,7 +22,7 @@ Decision page: `docs/visual/decisions/decision-email-notifications.html`. Nothin
 ## Built (2026-12-24, branch `email-notifications`)
 - `scripts/neon/migrations/111_email_notifications.sql`: applied to Neon dev and production.
 - `functions/emails/`: `content.ts` words, `db.ts` SQL, `run.ts` a pass, `handler.ts` front door, `stopToken.ts`, `resend.ts`.
-- `neon.ts`: Function `emails`, trigger `emails-daily` (02:00 UTC = 10:00 Manila).
+- `neon.ts`: Function `emails`, trigger `emails-daily` (04:00 UTC = 12:00 Manila; 10:00 before 2026-12-24).
 - App: Profile switch, `/stop-emails`, checkbox in Edit session, "Delete and email players" on Admin. All hidden without
   `VITE_NEON_EMAILS_URL` (except `/stop-emails`).
 - Tests: `functions/emails/*.test.ts`; `npx vite-node scripts/neon/tests/email-notifications.ts` (dev, rolls back).
