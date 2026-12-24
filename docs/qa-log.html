@@ -1481,7 +1481,25 @@
       and the tab bar. The meta line was not in that scope. It was a gap, not a decision. Now done: four
       16&times;16 colour sprites in <code>src/assets/pixel-icons/meta-*.png</code>, drawn by
       <code>scripts/pixel-icons/gen_meta.py</code> and <code>gen_peso.py</code>. Price is a coin stack
-      because a &#8369; sign inside a coin is unreadable at 16&nbsp;px.
+      because a &#8369; sign inside a coin is unreadable at 16&nbsp;px. (Update, Dec 24: all of them except courts were drawn again.)
+    </p>
+  </div>
+
+  <div class="qa">
+    <p class="q">Why did the icons look like different styles? (Dec 24)</p>
+    <p class="a">
+      They came from different steps. The older icons had thin, grey or colored edges and flat, general objects. The newer
+      ones (Home, places, racket on fire) had a full dark outline, few large shapes and club subjects. All icons now follow
+      one set of rules: <code>DESIGN.md</code>, &ldquo;Icon style&rdquo;.
+    </p>
+  </div>
+
+  <div class="qa">
+    <p class="q">Do the new icons use only the permitted colors? (Dec 24)</p>
+    <p class="a">
+      Yes. A script compared each pixel of each icon in <code>src/assets/</code> with the 37 art colors in
+      <code>DESIGN.md</code>: no other color, and no half-transparent pixel. One exception:
+      <code>apple-touch-icon.png</code> is made smaller from the logo, so some edge pixels have mixed colors.
     </p>
   </div>
 
