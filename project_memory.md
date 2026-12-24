@@ -612,6 +612,7 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   Own pixel signs for venues with "Central Park" or "Upper Deck" in the name, others get a purple sign. Data = `loadNextSession` + one extra read (`finishedToday`); if that fails, no podium only.
   Frames `assets/home-strip/` come from the Home icon: **after an edit of `nav/home.png`, run `scripts/pixel-icons/home-strip/build_rabbits.py`** and copy the edit to `logo/logo-64.png` + iPhone icon.
   Rejected: Profile face as the player, ceiling lights, a board with the session name (already below the strip). Gray plays on the right, orange on the left.
+  The Home icon has a little fur beside the lower corners of the shirt; the strip rabbits do not. Owner: leave the icon as it is for now.
 - Two blocks in `src/index.css`: `:root` (light) and `.dark`. Tailwind's `dark` variant is
   `&:is(.dark *)`, so the class lives on `<html>`.
 - **`--muted` is a *surface*, not a text colour.** 106 uses of `bg-muted`, zero bare `text-muted` —

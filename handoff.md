@@ -31,7 +31,6 @@ Updated: 2026-12-24, evening (end of session, after the Home strip). Overwrite t
 7. Carried over: delete Neon branch `before-waitlist-108`; counter removal step C (migration 106).
 
 ## Open questions
-- The Home icon has a small fur lump at the lower corner of the shirt (the strip frames do not): fix it? (asked, no answer)
 - `public/logo-512.png` is still the old bunny; nothing uses it: delete it or replace it?
 - New sessions that nobody announced are emailed by the 12:00 run: keep this backup, or button only? (told the owner; no change asked)
 - Players who register on the session page (not the invite link) do not see the calendar button: add it there? (owner chose the invite page only)
