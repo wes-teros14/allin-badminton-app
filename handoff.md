@@ -1,6 +1,6 @@
 # Handoff — current snapshot
 
-Updated: 2026-12-24, late afternoon (end of session, after the new logo). Overwrite this file on every update; it is never a running history.
+Updated: 2026-12-24, evening (end of session, after the icon family). Overwrite this file on every update; it is never a running history.
 
 ## Done this session
 - Email notifications live on production: migrations 111 + 112, Function `emails`, trigger `emails-daily` at 12:00 Manila (details: `project_memory.md`).
@@ -10,12 +10,13 @@ Updated: 2026-12-24, late afternoon (end of session, after the new logo). Overwr
 - Design standard written down: `DESIGN.md`. All icons except Home redone in the new art palette, then four refined by the owner
   (bird, target, pig, place pin). Then new medals with a 1st / 2nd / 3rd ribbon, a new winged shoe and a racket on fire. All pushed.
 - New pixel bunny logo: Home button, Home page, Profile tab, browser tab, iPhone icon, emails, and gold / silver / bronze places. Pushed to `main`.
+- 24 icons replaced so that all look like one family (owner's picks); style rules in `DESIGN.md`. Pushed to `main`.
 - Automatic calendar invites (club Google account): parked by the owner (`tasks/calendar-plan.md`).
 
 ## Current state
 - `dev` and `main` pushed; live site serves the button. 914/914 unit tests; all database email checks pass on Neon dev.
 - First automatic run (Dec 24, 12:00) worked: 0 queued, 0 failed, as expected.
-- NOT checked: the new icon in a real browser tab, on a phone home screen and in a real email; the new medals on the celebration card, the new icons on the Awards and Cheers screens and on a real phone, a real send to players from production, "Email players" on the live site, a Finish Session email from the app, saving the event in Google
+- NOT checked: the new logo in a real browser tab, on a phone home screen and in a real email; the new Time and Payment icons in the app; the new icons in dark mode and on a phone; the new medals on the celebration card, the new icons on the Awards and Cheers screens and on a real phone, a real send to players from production, "Email players" on the live site, a Finish Session email from the app, saving the event in Google
   Calendar, a real phone, Outlook, Gmail's own Unsubscribe button, the e2e suite.
 
 ## Next steps

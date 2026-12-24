@@ -166,8 +166,20 @@ art. Do not use them for buttons, text or backgrounds: the interface keeps the m
 - Ink is `#29131A`. Greys are `#4B5168`, `#878EA1`, `#D8DDE5` and white.
 - Purple is `#4E2A61`, `#6F3E87`, `#A672C6`, `#D8B4F0`. Gold is `#A86E10`, `#E0A020`, `#FFC355`, `#FFEB6F`.
 - Green is `#054030`, `#2E674D`, `#60D173`, `#77FF92`. Pink is `#FF356B`, `#FF5D9B`, `#F296FF`.
-- The light comes from the top left. Keep a highlight near the lit edge, so that it does not cover half of the shape.
 - The logo is the bunny with the racket (`src/assets/logo/`, `nav/home.png`). The browser tab and the emails show its face. Show the logo at 64 px or 128 px.
+
+### Icon style
+
+All pixel icons look like one family (owner, 2026-12-24). The Home bunny, the place bunnies and the racket on fire are the examples.
+
+- Draw one full ink outline (`#29131A`), 1 px wide, on all sides. Do not use a grey or colored edge on the lit side.
+- Use few, large shapes. Fill the canvas. Do not add small details that you cannot see at 32 px.
+- The light comes from the top left. Use three or four shades for each material: light at the top left, dark at the bottom right.
+- Eyes are ink with a white glint at the top left.
+- Use ideas from badminton or the club bunny when they are clear: a shuttle tube for Inventory, two bunnies for Players.
+- The place bunnies have no headband. The other bunnies in color have the purple and yellow headband, but not the two small ones in Players.
+- Canvas: 32 x 32 px. Home is 64 x 64 px. The session facts are 16 x 16 px. The background is transparent.
+- Before you save an icon, run `pixel check` and look at it at its real size in the light and dark themes.
 
 Hex values are permitted only where tokens cannot be read or the look is fixed: emails, share images, the offline backup file, confetti, the photo
 viewer, pixel art and award icon tints.
@@ -217,8 +229,8 @@ A button gets a little smaller when pressed (`press`). Sheets use `sheet-in` and
 - **Row actions:** a ⋯ menu (`AdminMoreMenu`), not many buttons on each row.
 - **Tabs:** an underline in `primary-ink`.
 - **Session date:** a `DateTile`. **Medals:** a `RankDisc`. **Status:** colored text, with no dot and no pill.
-- **Icons:** lucide icons for controls. The club's 32 px pixel art is for navigation, cheers, awards and session facts. The tab bar art and the
-  bunny medals belong to the owner: ask before you change them. For sharp edges, show pixel art at 32 px or 64 px.
+- **Icons:** lucide icons for controls. The club's 32 px pixel art is for navigation, cheers, awards and session facts. The owner
+  selected each icon: ask before you change one. For sharp edges, show pixel art at 32 px or 64 px.
 - **Page background:** the pixel pattern (`app-pattern`). A page wrapper must not have `bg-background`, because it hides the pattern.
 
 ## Do's and Don'ts

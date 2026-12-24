@@ -595,8 +595,12 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 - **Art palette = Fireball32 + 5 club colors (owner, 2026-12-24), for pixel art only;** the UI keeps its own colors. All icons use it, Home too since the new logo,
   also the owner's tab-bar art. Script: `scripts/pixel-icons/build_fireball.py`. **Do not run it into `src/assets` again:** the
   owner refined icons by hand after it (bird, target, pig, place pin), and it would overwrite them. The PNG files in `src/assets` are the source now.
-  Redrawn later the same day (owner picks): **medals have a purple ribbon "1st / 2nd / 3rd"** (rejected: small or big outlined text), Swift Movement = shoe with a pointed wing
-  (rejected: round wing), Fierce Offense = racket on fire (rejected: flaming shuttle). Rejected: Brilliance32 (purple turns blue-grey, no pink).
+  Redrawn later the same day (owner picks): **medals have a purple ribbon "1st / 2nd / 3rd"** (rejected: small or big outlined text), Fierce Offense = racket on fire
+  (rejected: flaming shuttle). Rejected: Brilliance32 (purple turns blue-grey, no pink).
+- **One icon family (owner, 2026-12-24): style rules in `DESIGN.md` "Icon style".** Owner felt the old icons had "no commonality". 24 icons replaced; the owner chose each one from
+  4-5 versions (`temporary_files/icon-chooser.html`). Same object, restyled or redrawn: most. New object: Movement = purple shoe with speed lines (replaces the winged shoe), Teammate = bunny
+  with a heart, Players = two bunnies, Inventory = shuttle tube, Data = floppy disk, Time = purple stopwatch. Kept: Courts, Fierce Offense, Home, Profile, places.
+  Rejected: a bunny in every cheer and award (they look the same at 32 px), new objects everywhere ("don't go too far").
 - **Pixel bunny logo (owner, 2026-12-24), no text in it.** Bunny with racket, headband and white tail = Home button, Home page logo (64 px signed in, 128 px signed out),
   iPhone icon. Its face = Profile tab, browser tab, emails (`public/logo-192.png`, also in mails already sent). Same face in gold/silver/bronze, **no headband**, above the
   1st/2nd/3rd ribbon = places. `nav/home.png` is 64 px (owner edited the collar by hand); `src/assets/logo/logo-{64,32}.png` are the square sources of the `public/` icons.
