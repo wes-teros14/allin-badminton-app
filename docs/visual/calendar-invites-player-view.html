@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What a player sees in Google Calendar</title>
+<style>
+  :root { color-scheme:light; --bg:#FAF7FB; --ink:#1B1220; --muted:#6B5F73; --line:#E7E0EC; --purple:#6F3E87; --soft:#EDE0F5; --red:#B3252B }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,"Segoe UI",sans-serif }
+  main { max-width:560px; margin:auto; padding:24px 18px 48px }
+  h1 { font-size:23px; line-height:1.25; margin:0 0 4px } p { margin:0 0 14px }
+  .soft { color:var(--muted) }
+  label { display:block; font-weight:600; font-size:14px; margin:12px 0 4px }
+  select { width:100%; min-height:44px; font:inherit; padding:0 10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:inherit }
+  .did { margin:18px 0 10px; padding:12px 14px; background:var(--soft); border-radius:10px }
+  .cal { background:#fff; border:1px solid var(--line); border-radius:14px; overflow:hidden }
+  .top { padding:12px 14px; font-weight:600; border-bottom:1px solid var(--line) }
+  .day { display:grid; grid-template-columns:62px 1fr; position:relative }
+  .hr { height:44px; font-size:12px; color:var(--muted); padding:0 8px; text-align:right; transform:translateY(-8px) }
+  .slots { position:relative; border-left:1px solid var(--line); background:repeating-linear-gradient(#fff 0 43px,var(--line) 43px 44px) }
+  .ev { position:absolute; left:6px; right:10px; height:130px; border-radius:8px; padding:8px 10px; background:var(--purple); color:#fff; font-size:14px; line-height:1.4; transition:top .35s cubic-bezier(.22,1,.36,1) }
+  .ev b { display:block; font-size:15px }
+  .empty { position:absolute; inset:88px 10px auto 6px; text-align:center; color:var(--muted); font-size:14px; background:#fff; padding:6px }
+  .note { margin-top:14px }
+  .ask { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px }
+  .ask span { display:inline-block; margin:8px 6px 0 0; padding:5px 16px; border:1px solid var(--line); border-radius:6px; font-weight:600; color:var(--purple) }
+</style>
+</head>
+<body><main>
+  <h1>What a player sees in Google Calendar</h1>
+  <p class="soft">Option A: a club calendar invites the players. This is a drawing with sample data. It is not built or tested.</p>
+
+  <label for="step">What happens in the app</label>
+  <select id="step">
+    <option value="reg">1. The player registers</option>
+    <option value="chg">2. The admin changes the time to 7:00 PM</option>
+    <option value="del">3. The admin deletes the session, or removes the player</option>
+  </select>
+  <label for="known">Does Google know the sender?</label>
+  <select id="known">
+    <option value="yes">Yes, or the player accepts all invites</option>
+    <option value="no">No. The player must answer the first invite</option>
+  </select>
+
+  <p class="did" id="did" aria-live="polite"></p>
+  <div id="ask"></div>
+  <div class="cal"><div class="top">Player's calendar: Sunday, 10 January</div>
+    <div class="day"><div id="hours"></div><div class="slots" id="slots"></div></div></div>
+  <p class="note soft" id="note"></p>
+</main>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id)
+  $('hours').innerHTML = [5, 6, 7, 8, 9, 10].map((h) => `<div class="hr">${h} PM</div>`).join('')
+  function draw() {
+    const step = $('step').value, known = $('known').value === 'yes'
+    const time = step === 'chg' ? '7:00 to 10:00 PM' : '6:00 to 9:00 PM'
+    $('did').textContent = {
+      reg: 'The app adds the player to the event. Google sends the invite.',
+      chg: 'The app changes the event one time. Google moves it for all players.',
+      del: 'The app removes the event or the player. Google removes it from the calendar.',
+    }[step]
+    $('ask').innerHTML = step === 'reg' && !known
+      ? '<div class="ask"><b>Invite email from Google</b><br>Badminton: Burning Holiday Calories<br>Are you going?<br><span>Yes</span><span>Maybe</span><span>No</span></div>' : ''
+    $('slots').innerHTML = step === 'del'
+      ? '<div class="empty">No event</div>'
+      : step === 'reg' && !known
+        ? '<div class="empty">No event before the player selects Yes</div>'
+        : `<div class="ev" style="top:${step === 'chg' ? 89 : 45}px"><b>Badminton: Burning Holiday Calories</b>${time}<br>Example Sports Center</div>`
+    $('note').textContent = step === 'reg' && !known
+      ? 'After the player selects Yes, the event shows in the calendar.'
+      : step === 'del' ? 'The player does nothing.' : 'The player does nothing. The phone can also remind them before the session, if their calendar has reminders on.'
+  }
+  $('step').addEventListener('change', draw); $('known').addEventListener('change', draw); draw()
+})()
+</script>
+</body></html>

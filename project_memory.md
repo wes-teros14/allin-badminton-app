@@ -1218,6 +1218,11 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   - The live address is a constant in `src/lib/emails.ts` (no Vercel setting needed; `VITE_NEON_EMAILS_URL` wins if set).
   - An April 2026 version was removed (migration 050, reason unknown); it sent from Resend's test address, which reaches only the account owner.
   - Plan: `tasks/email-notifications-plan.md`; visual: `docs/visual/decisions/decision-email-notifications.html`.
+- **Calendar invites: a club Google account invites players (owner, 2026-12-24, option A; PARKED by the owner the same day, not built).** One event per session; **only registered
+  players** are guests, never waitlisted ones. Rejected: invite file in our emails (updates doubtful, uses Resend quota), personal calendar link (hours to
+  refresh, each player sets it up), "Add to calendar" button (no updates), access to each player's calendar. Plan: `tasks/calendar-plan.md`.
+- **"Add to Google Calendar" button, only on the "You're registered!" page of the invite link (owner, 2026-12-24).** A plain link (`lib/calendarLink.ts`); the
+  player saves the event, and it does not update later. The owner chose this page only; not on the session page.
 - **Inactive accounts (owner, 2026-12-24).** To save email quota, all 39 players with no session in the past 6 months were set inactive on production
   (one time, by hand; nothing does it automatically). They see "Your account is inactive ... contact the admin" (`InactiveAccount.tsx`; before, a silent
   sign-out). The admin reactivates on the Players page. Active: 63 of 107.
