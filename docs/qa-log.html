@@ -4384,6 +4384,16 @@
   </div>
 
   <div class="qa">
+    <p class="q">Where is the browser tab image? (Dec 24)</p>
+    <p class="a">
+      In <code>badminton-v2/public/</code>: <code>logo-32.png</code> (browser tab), <code>logo-192.png</code> (large browser icon,
+      also the logo in the emails) and <code>apple-touch-icon.png</code> (iPhone home screen). <code>index.html</code> links them.
+      The pixel art sources are in <code>src/assets/logo/</code>. If you change an icon, also raise the number in
+      <code>?v=2</code> in <code>index.html</code>. If you do not, browsers can keep the old icon.
+    </p>
+  </div>
+
+  <div class="qa">
     <p class="q">Is <code>VITE_NEON_AWARDS_URL</code> a secret or config? (Dec 6)</p>
     <p class="a">
       <strong>Config, public.</strong> Every <code>VITE_*</code> variable is copied into the app&rsquo;s JavaScript at build

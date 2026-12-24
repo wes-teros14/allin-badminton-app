@@ -167,7 +167,7 @@ art. Do not use them for buttons, text or backgrounds: the interface keeps the m
 - Purple is `#4E2A61`, `#6F3E87`, `#A672C6`, `#D8B4F0`. Gold is `#A86E10`, `#E0A020`, `#FFC355`, `#FFEB6F`.
 - Green is `#054030`, `#2E674D`, `#60D173`, `#77FF92`. Pink is `#FF356B`, `#FF5D9B`, `#F296FF`.
 - The light comes from the top left. Keep a highlight near the lit edge, so that it does not cover half of the shape.
-- The Home icon keeps its first colors.
+- The logo is the bunny with the racket (`src/assets/logo/`, `nav/home.png`). The browser tab and the emails show its face. Show the logo at 64 px or 128 px.
 
 Hex values are permitted only where tokens cannot be read or the look is fixed: emails, share images, the offline backup file, confetti, the photo
 viewer, pixel art and award icon tints.
