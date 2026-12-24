@@ -42,6 +42,7 @@ function signText(s: NextSession): StripSession {
   const parts = dateTileParts(s.date)
   return {
     venue: s.venue,
+    sign: s.venues?.sign ?? 'generic',
     weekday: parts && new Date(`${s.date}T00:00:00`).toLocaleDateString('en-US', { weekday: 'long' }),
     day: parts && `${parts.month} ${parts.day}`,
     time: formatSessionTimeShort(s.time),

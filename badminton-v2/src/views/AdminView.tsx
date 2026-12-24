@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase'
 import { RECEIPTS_BUCKET } from '@/lib/receipts'
 import { useSessionList } from '@/hooks/useSessionList'
 import type { Session } from '@/hooks/useSession'
+import { lastVenue } from '@/lib/venues'
 import { compareSessionsByScheduledDate } from '@/views/MySessionsView'
 import { sessionStatusStyle } from '@/lib/sessionStatusStyle'
 import { ShareSessionDialog } from '@/components/ShareSessionDialog'
@@ -220,7 +221,7 @@ export function AdminView() {
     const today = new Date().toISOString().slice(0, 10)
     const { data, error } = await supabase
       .from('sessions')
-      .insert({ name: 'New Session', date: today, created_by: user.id, court_count: 2 })
+      .insert({ name: 'New Session', date: today, created_by: user.id, court_count: 2, venue: lastVenue(sessions) })
       .select('id')
       .single()
 

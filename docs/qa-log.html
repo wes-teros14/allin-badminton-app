@@ -1505,6 +1505,17 @@
   </div>
 
   <div class="qa">
+    <p class="q">How does the strip on Home know which venue sign to show? (Dec 24)</p>
+    <p class="a">
+      The admin selects the venue of a session from a list (table <code>venues</code>), and each venue in the list has a sign.
+      Gameville Central Park and Upper Deck Sports Complex have their own signs. &ldquo;Other venue&hellip;&rdquo; shows the typed
+      text on the purple sign. The database links the session to the list by the venue name (migration 113). The first version, for
+      a few hours on Dec 24, looked for the words &ldquo;Central Park&rdquo; or &ldquo;Upper Deck&rdquo; in the typed text, so a
+      spelling error gave the purple sign.
+    </p>
+  </div>
+
+  <div class="qa">
     <p class="q">Do the new icons use only the permitted colors? (Dec 24)</p>
     <p class="a">
       Yes. A script compared each pixel of each icon in <code>src/assets/</code> with the 37 art colors in

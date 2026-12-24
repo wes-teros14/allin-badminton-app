@@ -716,6 +716,7 @@ export type Database = {
           status: Database["public"]["Enums"]["session_status"]
           time: string | null
           venue: string | null
+          venue_id: string | null
         }
         Insert: {
           completed_at?: string | null
@@ -742,6 +743,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["session_status"]
           time?: string | null
           venue?: string | null
+          venue_id?: string | null
         }
         Update: {
           completed_at?: string | null
@@ -768,6 +770,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["session_status"]
           time?: string | null
           venue?: string | null
+          venue_id?: string | null
         }
         Relationships: []
       }
@@ -897,6 +900,13 @@ export type Database = {
         ]
       }
       // Migration 107.
+      // Migration 113. The app adds only `name`.
+      venues: {
+        Row: { created_at: string; id: string; name: string; sign: string }
+        Insert: { created_at?: string; id?: string; name: string; sign?: string }
+        Update: { created_at?: string; id?: string; name?: string; sign?: string }
+        Relationships: []
+      }
       warmup_exercises: {
         Row: {
           amount: number

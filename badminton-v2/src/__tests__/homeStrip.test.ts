@@ -50,7 +50,7 @@ describe('createStrip', () => {
 
   const brush = new Proxy({}, { get: () => () => {}, set: () => true }) as unknown as CanvasRenderingContext2D
   const sprites = new Proxy({}, { get: (_, name) => ({ name }) }) as unknown as Sprites
-  const session = { venue: 'The Upper Deck', weekday: 'Sunday', day: 'DEC 27', time: '7:30 PM' }
+  const session = { venue: 'The Upper Deck', sign: 'upper-deck' as const, weekday: 'Sunday', day: 'DEC 27', time: '7:30 PM' }
   /** The same numbers in each run, so a failure can be repeated. */
   const seed = (n: number) => { vi.spyOn(Math, 'random').mockImplementation(() => (n = (n * 16807) % 2147483647) / 2147483647) }
 

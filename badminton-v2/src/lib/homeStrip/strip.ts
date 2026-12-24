@@ -167,7 +167,7 @@ export function createStrip(g: CanvasRenderingContext2D, sprites: Sprites, width
 
   function rally(dt: number) {
     hall()
-    venueBanner(pen, W, session?.venue ?? null)
+    venueBanner(pen, W, session)
     crowd()
     const net = Math.round(W / 2) - 1
     pen.px(net - 1, NET_TOP - 1, 4, FEET - NET_TOP + 4, INK)

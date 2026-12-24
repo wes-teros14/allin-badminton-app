@@ -1,10 +1,14 @@
 /**
- * Signs in the hall. Two venues have their own sign (owner, 2026-12-24); each other venue gets a purple sign with its name.
+ * Signs in the hall. The venue of the session selects the sign (`venues.sign`, migration 113; owner, 2026-12-24).
+ * A venue without its own drawing, and a typed venue, get the generic purple sign with the name.
  */
-import { GOLD, INK, LILAC, NIGHT, ORANGE, PURPLE, RED, SKY, BLUE, WHITE, YELLOW, half, plain, textWidth, wrapWords, type Pen } from './pen'
+import { GOLD, INK, LILAC, NIGHT, ORANGE, PURPLE, SKY, BLUE, VIOLET, WHITE, YELLOW, half, plain, textWidth, wrapWords, type Pen } from './pen'
+
+export type VenueSign = 'central-park' | 'upper-deck' | 'generic'
 
 export interface StripSession {
   venue: string | null
+  sign: VenueSign
   /** "SUNDAY", "DEC 27", "6 PM". Null when the session has no such value. */
   weekday: string | null
   day: string | null
@@ -14,16 +18,16 @@ export interface StripSession {
 const TOP = 5.5, HEIGHT = 18.5
 
 /** The venue in the middle of the wall, above the net. */
-export function venueBanner(pen: Pen, width: number, name: string | null) {
-  const v = plain(name), mid = width / 2
-  if (!v) return
+export function venueBanner(pen: Pen, width: number, s: StripSession | null) {
+  const v = plain(s?.venue), mid = width / 2
+  if (!s || !v) return
   const cloth = (w: number, h: number, bg: string, line: string) => { const x = half(mid - w / 2); pen.sign(x, 3, w, h, bg, line); return x }
-  if (v.includes('CENTRAL PARK')) {
+  if (s.sign === 'central-park') {
     cloth(36, 17.5, INK, ORANGE)
     pen.centered('GAMEVILLE', mid, 4, 0.5, WHITE)
     pen.centered('CENTRAL', mid, 7.5, 1, WHITE, SKY, BLUE)
     pen.centered('PARK', mid, 13.5, 1, YELLOW, ORANGE)
-  } else if (v.includes('UPPER DECK')) {
+  } else if (s.sign === 'upper-deck') {
     const x = cloth(46, 14.5, WHITE, GOLD)
     pen.text('THE', x + 3, 4.5, 1, NIGHT)
     pen.text('SPORTS CENTER', x + 17, 6, 0.5, ORANGE)
@@ -39,13 +43,13 @@ export function venueBanner(pen: Pen, width: number, name: string | null) {
 export function sessionSigns(pen: Pen, left: number, s: StripSession) {
   const v = plain(s.venue)
   let w = 0
-  if (v.includes('CENTRAL PARK')) {
+  if (s.sign === 'central-park') {
     w = 35
     pen.sign(left, TOP, w, HEIGHT, INK, ORANGE)
     pen.centered('GAMEVILLE', left + w / 2, TOP + 2, 0.5, WHITE)
     pen.centered('CENTRAL', left + w / 2, TOP + 5.5, 1, WHITE, SKY, BLUE)
     pen.centered('PARK', left + w / 2, TOP + 11.5, 1, YELLOW, ORANGE)
-  } else if (v.includes('UPPER DECK')) {
+  } else if (s.sign === 'upper-deck') {
     w = 33
     pen.sign(left, TOP, w, HEIGHT, WHITE, GOLD)
     pen.text('THE', left + 3, TOP + 2, 0.5, NIGHT)
@@ -64,7 +68,7 @@ export function sessionSigns(pen: Pen, left: number, s: StripSession) {
   }
   if (!s.day) return
   const x = left + w + (w ? 2 : 0), dw = 29
-  pen.sign(x, TOP, dw, HEIGHT, INK, RED)
+  pen.sign(x, TOP, dw, HEIGHT, PURPLE, VIOLET)
   pen.centered(plain(s.weekday), x + dw / 2, TOP + 2, 0.5, LILAC)
   pen.centered(plain(s.day), x + dw / 2, TOP + 5.5, 1, YELLOW)
   pen.centered(plain(s.time), x + dw / 2, TOP + 11.5, 1, WHITE)
