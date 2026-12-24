@@ -340,7 +340,7 @@ export function createStrip(g: CanvasRenderingContext2D, sprites: Sprites, width
     yield* during(fly(s, meet, 0.62, 8), (t) => { b.y = -18 + (meet.y + 14) * Math.min(1, t / 0.62) })
     shuttles = shuttles.filter((q) => q !== s)
     b.has = true
-    surprise = 1.4
+    surprise = 0.9
     let t = 0
     while (b.x < W + 20) {
       const dt = yield
@@ -385,7 +385,7 @@ export function createStrip(g: CanvasRenderingContext2D, sprites: Sprites, width
     standing(solo, solo.pose)
     for (const s of shuttles) pen.shuttle(s.x, s.y, s.vx, s.vy)
     if (count && (count.life -= dt) > 0) pen.grid(solo.x - 26, 22.3 + count.life * 14, pen.digit(count.n), { a: count.n === 8 ? YELLOW : WHITE })
-    if ((surprise -= dt) > 0) pen.grid(solo.x + 14, 8, BANG, { a: YELLOW })
+    if ((surprise -= dt) > 0) pen.grid(solo.x + 7, 8 - solo.jump, BANG, { a: YELLOW })
     if (thief) {
       if (thief.has) pen.shuttle(thief.x + 4, thief.y + 17, 0.3, 1)
       bird(thief.x - 8, thief.y)
@@ -410,8 +410,9 @@ export function createStrip(g: CanvasRenderingContext2D, sprites: Sprites, width
     const up = awake > 0
     if (up) {
       pen.px(x - 9, FEET, 19, 1, INK)
-      drawRabbit('gray', 'joy', x, FEET + 0.5 - Math.abs(Math.sin(clock * 9)) * 4, 1)
-      pen.grid(x + 20, 5, BANG, { a: YELLOW })
+      const jump = Math.abs(Math.sin(clock * 9)) * 4
+      drawRabbit('gray', 'joy', x, FEET + 0.5 - jump, 1)
+      pen.grid(x - 7, 6 - jump, BANG, { a: YELLOW })
     } else {
       pen.px(x - 15, FEET, 31, 1, INK)
       drawRabbit('gray', 'sleep', x + 7, FEET + 0.5 + breath, 1)
