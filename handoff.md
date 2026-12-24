@@ -1,19 +1,20 @@
 # Handoff — current snapshot
 
-Updated: 2026-12-24 (end of session, after the palette file). Overwrite this file on every update; it is never a running history.
+Updated: 2026-12-24, afternoon (end of session, after the icon work). Overwrite this file on every update; it is never a running history.
 
 ## Done this session
 - Email notifications live on production: migrations 111 + 112, Function `emails`, trigger `emails-daily` at 12:00 Manila (details: `project_memory.md`).
 - "Email players" button on Admin: one email per player for all new sessions.
 - 39 players with no session in 6 months set to inactive (owner keeps the 6-month rule); they see a "contact the admin" page.
 - "Add to Google Calendar" button on the "You're registered!" page of the invite link.
-- Design standard written down: `DESIGN.md`. All icons except Home redone in the new art palette; live.
+- Design standard written down: `DESIGN.md`. All icons except Home redone in the new art palette, then four refined by the owner
+  (bird, target, pig, place pin); pushed.
 - Automatic calendar invites (club Google account): parked by the owner (`tasks/calendar-plan.md`).
 
 ## Current state
 - `dev` and `main` pushed; live site serves the button. 914/914 unit tests; all database email checks pass on Neon dev.
 - First automatic run (Dec 24, 12:00) worked: 0 queued, 0 failed, as expected.
-- NOT checked: a real send to players from production, "Email players" on the live site, a Finish Session email from the app, saving the event in Google
+- NOT checked: the new icons on the Awards and Cheers screens and on a real phone, a real send to players from production, "Email players" on the live site, a Finish Session email from the app, saving the event in Google
   Calendar, a real phone, Outlook, Gmail's own Unsubscribe button, the e2e suite.
 
 ## Next steps
@@ -31,6 +32,7 @@ Updated: 2026-12-24 (end of session, after the palette file). Overwrite this fil
 - An old Resend key (starts `re_U4GY`) is in the owner's account: delete it if nothing uses it?
 - Unlock Schedule deletes all games with one tap: add the same second tap? (no answer yet)
 - At 320 px wide, at least one page is 350 px wide: fix it?
+- Pixel tool working files in `badminton-v2/src/assets/pixel-icons/` (`.pixel/`, `_gen_*.txt`): add to `.gitignore`? The app does not need them.
 - Untracked files on this PC (skill folders, `.codex/`, `agent/`, `temp/`, `new gc logo.png`, POCs in `badminton-v2/temporary_files/`,
   Xmas memorabilia reports): commit, ignore or delete? Left uncommitted again.
 - Local branches `open-play-sessions` and `email-notifications` are merged: delete them?

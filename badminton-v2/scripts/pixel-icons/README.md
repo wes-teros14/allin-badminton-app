@@ -9,7 +9,7 @@ The scripts draw the pixel-art icons with [pixelcreator](https://pypi.org/projec
 | v1 | `gen_v1.py` | `temporary_files/pixel-icons/` | First try: tab bar, admin menu, cheers, awards. Shaded style. Not used. |
 | v2 | `gen_v2.py` | `temporary_files/pixel-icons-v2/` | Admin menu, cheers, awards. Flat, bright style that matches the kept tab-bar icons and rank discs. |
 | v3 | `gen_v3.py` | `temporary_files/pixel-icons-v3/` | New ideas for Attendance Streak (court) and Win Streak (board with "WIN"). |
-| **Live** | `build_fireball.py` | `badminton-v2/src/assets/` | All app icons except Home, in the art palette of `DESIGN.md` (Fireball32 + club, 2026-12-24). It takes the older icons from git and writes the new ones. |
+| **Live** | `build_fireball.py` | `badminton-v2/src/assets/` | All app icons except Home, in the art palette of `DESIGN.md` (Fireball32 + club, 2026-12-24). It takes the older icons from git and writes the new ones. **Caution: it overwrites the icons that were edited by hand later (bird, target, pig, place pin).** Give it a different output folder. |
 
 The bottom tab-bar icons and the rank discs (`RankDisc.tsx`) stay as they are. Do not replace them.
 
