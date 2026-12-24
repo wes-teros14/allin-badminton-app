@@ -594,7 +594,9 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   Rejected: design tokens JSON (one app, no design tool: one more file to sync).
 - **Art palette = Fireball32 + 5 club colors (owner, 2026-12-24), for pixel art only;** the UI keeps its own colors. All 30 icons except Home use it, also the owner's tab-bar
   art and bunny medals (owner asked for "all art except Home"). Script: `scripts/pixel-icons/build_fireball.py`. **Do not run it into `src/assets` again:** the
-  owner refined icons by hand after it (bird, target, pig, place pin), and it would overwrite them. The PNG files in `src/assets` are the source now. Rejected: Brilliance32 (purple turns blue-grey, no pink).
+  owner refined icons by hand after it (bird, target, pig, place pin), and it would overwrite them. The PNG files in `src/assets` are the source now.
+  Redrawn later the same day (owner picks): **medals have a purple ribbon "1st / 2nd / 3rd"** (rejected: small or big outlined text), Swift Movement = shoe with a pointed wing
+  (rejected: round wing), Fierce Offense = racket on fire (rejected: flaming shuttle). Rejected: Brilliance32 (purple turns blue-grey, no pink).
 - Two blocks in `src/index.css`: `:root` (light) and `.dark`. Tailwind's `dark` variant is
   `&:is(.dark *)`, so the class lives on `<html>`.
 - **`--muted` is a *surface*, not a text colour.** 106 uses of `bg-muted`, zero bare `text-muted` —
