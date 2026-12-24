@@ -9,6 +9,8 @@ interface RegistrationState {
   user: User | null
   isLoading: boolean
   isValidToken: boolean
+  /** The session of the invite link, or null before the link is checked. */
+  sessionId: string | null
   isAlreadyRegistered: boolean
   isFull: boolean
   /** The player's invite limit, or null for no limit. */
@@ -176,5 +178,5 @@ export function useRegistration(token: string | null): RegistrationState {
 
   const mustWait = !isAlreadyRegistered && (isFull || waitlistCount > 0)
 
-  return { user, isLoading, isValidToken, isAlreadyRegistered, isFull, maxPlayers, mustWait, waitlistPlace, waitlistError, isJoining, joinWaitlist, signIn, register }
+  return { user, isLoading, isValidToken, sessionId, isAlreadyRegistered, isFull, maxPlayers, mustWait, waitlistPlace, waitlistError, isJoining, joinWaitlist, signIn, register }
 }

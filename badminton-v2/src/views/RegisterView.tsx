@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import type { ReactNode } from 'react'
 import { useRegistration } from '@/hooks/useRegistration'
+import { AddToCalendar } from '@/components/AddToCalendar'
 
 /** One message on the invite-link page: a title and what to do. Flat, no card: it is the only thing on the page. */
 function RegisterPanel({ title, children }: { title: string; children?: ReactNode }) {
@@ -23,7 +24,7 @@ export function RegisterView() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const token = searchParams.get('token') ?? localStorage.getItem('registration_token')
-  const { user, isLoading, isValidToken, isAlreadyRegistered, isFull, maxPlayers, mustWait, waitlistPlace, waitlistError, isJoining, joinWaitlist, signIn, register } =
+  const { user, isLoading, isValidToken, sessionId, isAlreadyRegistered, isFull, maxPlayers, mustWait, waitlistPlace, waitlistError, isJoining, joinWaitlist, signIn, register } =
     useRegistration(token)
   const hasAutoRegistered = useRef(false)
 
@@ -127,6 +128,7 @@ export function RegisterView() {
     return (
       <RegisterPanel title="You're registered!">
         <p className="text-muted-foreground">Thank you for registering and see you at the court! :)</p>
+        {sessionId && <AddToCalendar sessionId={sessionId} />}
       </RegisterPanel>
     )
   }
