@@ -1,28 +1,32 @@
 # Handoff — current snapshot
 
-Updated: 2026-12-24 (end of session). Overwrite this file on every update; it is never a running history.
+Updated: 2026-12-24, 12:05 Manila (end of session). Overwrite this file on every update; it is never a running history.
 
 ## Done this session
-- Email notifications built and live on production: migration 111, Function `emails`, trigger `emails-daily`, app (details: `project_memory.md`).
-- 39 players with no session in 6 months set to inactive on production; inactive players now see a "contact the admin" page.
+- Email notifications live on production: migrations 111 + 112, Function `emails`, trigger `emails-daily` at 12:00 Manila (details: `project_memory.md`).
+- "Email players" button on Admin: one email per player for all new sessions.
+- 39 players with no session in 6 months set to inactive (owner keeps the 6-month rule); they see a "contact the admin" page.
+- "Add to Google Calendar" button on the "You're registered!" page of the invite link.
+- Automatic calendar invites (club Google account): parked by the owner (`tasks/calendar-plan.md`).
 
 ## Current state
-- `dev` and `main` pushed. 910/910 unit tests, database email test passes on Neon dev (`scripts/neon/tests/email-notifications.ts`).
-- All 8 email types reached Resend from dev; the owner saw them in Gmail and approved ("all good"; the 8th, "finished", was sent later).
-- The live stop page answers from the live Function.
-- NOT checked: the first automatic run, a real Finish Session email from the app, a real phone, Outlook, Gmail's own Unsubscribe button, the e2e suite,
-  the Profile switch on the live site (works on dev).
+- `dev` and `main` pushed; live site serves the button. 914/914 unit tests; all database email checks pass on Neon dev.
+- First automatic run (Dec 24, 12:00) worked: 0 queued, 0 failed, as expected.
+- NOT checked: a real send to players from production, "Email players" on the live site, a Finish Session email from the app, saving the event in Google
+  Calendar, a real phone, Outlook, Gmail's own Unsubscribe button, the e2e suite.
 
 ## Next steps
-1. **Dec 25, after 10:00 Manila: check the first daily run** (Neon logs of `emails`: "daily pass"; `email_queue` rows). No session on Dec 26, so 0 emails is correct.
-2. Dec 26, 10:00: "Session tomorrow" for "Last Palo of 2026!" (8 players). First real send. Then daily payment emails from Dec 27.
-3. Carried over, on the phone: edit a match on a locked schedule, then check that Start Session asks for a second tap; Firefox white strip gone; Gallery gold edge.
+1. Dec 26, 12:00: "Session tomorrow" for "Last Palo of 2026!" (8 players) is the first real send. Check the log and Resend. Daily payment emails from Dec 27.
+2. The next time new sessions open: tap "Email players" on Admin and check the number sent (up to 61).
+3. On the phone: edit a match on a locked schedule, then check that Start Session asks for a second tap; Firefox white strip gone; Gallery gold edge.
 4. "Biglaang laro" (Dec 23): check the 5 players got +1 session; close it when all have paid.
 5. Check the daily `awards` run (03:00 Manila). Delete `src/components/CourtIcon.tsx` if nothing needs it.
 6. e2e: `.env` loading in `playwright.config.ts`; `tests/phase15-split-stats.spec.ts:353` (needs owner OK); `public-homepage.spec.ts:75`.
 7. Carried over: delete Neon branch `before-waitlist-108`; counter removal step C (migration 106).
 
 ## Open questions
+- New sessions that nobody announced are emailed by the 12:00 run: keep this backup, or button only? (told the owner; no change asked)
+- Players who register on the session page (not the invite link) do not see the calendar button: add it there? (owner chose the invite page only)
 - An old Resend key (starts `re_U4GY`) is in the owner's account: delete it if nothing uses it?
 - Unlock Schedule deletes all games with one tap: add the same second tap? (no answer yet)
 - At 320 px wide, at least one page is 350 px wide: fix it?
