@@ -41,6 +41,12 @@ async function load() {
   })
 }
 
+/** The admin changed a gender: the rabbit gets its new headband at once, without a new read. */
+export function setFaceGender(playerId: string, gender: Gender) {
+  const face = state.faces.get(playerId)
+  if (face) set({ ...state, faces: new Map(state.faces).set(playerId, { ...face, gender }) })
+}
+
 const subscribe = (listener: () => void) => {
   listeners.add(listener)
   return () => { listeners.delete(listener) }

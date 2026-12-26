@@ -4,7 +4,17 @@
 > plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Status 2026-12-26:** reviewed ("ready after fixes", `pixel-reskin-plan-review.md`). The fixes are folded in below, with the review number, for example (B1).
-Not approved yet. No app code is changed.
+**Approved by the owner on 2026-12-26.** Tasks 1 to 4 are built on the branch `pixel-reskin` (not pushed, switch on `classic`) and reviewed by a fresh
+reviewer; its 6 findings are fixed. Next: push after the Dec 27 session, then Owner check 1.
+
+**Changes to the plan while building:**
+- Task 0: unit tests and pictures are done. The e2e baseline waits for the end of the Dec 27 session.
+- Task 2: no `px-*` utilities on each screen. `src/pixel.css` finds buttons, boxes and fields by the class names that all screens already use, so no screen changes
+  and `classic` cannot leak. Frames are a `border-image`, not a shadow. A new control needs `rounded-lg` / `rounded-md` or `rounded-box border` to get a frame.
+- Task 3: `gender` is not added to 11 reads. One shared read (`usePlayerFace`: id, gender, photo) feeds `Avatar`, in the pixel skin only. `pendingCheers`, `/today` and the
+  `awards` Function stay as they are. Cost: one small extra read for each page load.
+- Task 4: `StripCanvas` and `PixelBlocks` are made with their first user (Tasks 7 to 9), not before.
+- Tests: `tests/live-board-skin.spec.ts` and `tests/pixel-skin.spec.ts` need no data and no sign-in.
 
 **Goal:** Give every screen the look of the pixel art POC, with no change to data rules, page flows or the live board.
 
@@ -117,18 +127,18 @@ test `src/__tests__/skin.test.ts`, `src/__tests__/pixelFont.test.ts`.
 - Tailwind variant `pixel:`, which does not match inside `.live-board-dark`.
 - `GLYPHS: ReadonlySet<number>` and `buildFont(): Buffer` from `build_font.mjs`.
 
-- [ ] **Step 1:** Write failing tests for `pickSkin`: query `pixel` wins over stored `classic`; stored `pixel` wins over fallback; `?skin=foo` and a
+- [x] **Step 1:** Write failing tests for `pickSkin`: query `pixel` wins over stored `classic`; stored `pixel` wins over fallback; `?skin=foo` and a
   stored `foo` are ignored.
-- [ ] **Step 2:** Implement `skin.ts`. In `index.html` add `data-skin="classic"` next to `data-dark-theme`, and put the same rule in the early script.
+- [x] **Step 2:** Implement `skin.ts`. In `index.html` add `data-skin="classic"` next to `data-dark-theme`, and put the same rule in the early script.
   `?skin=pixel` or `?skin=classic` is stored in `localStorage` as `badminton-skin`, because the Google sign-in drops the query. `?skin=off` deletes the stored value (M6). Storage errors are ignored.
   Read `document` inside a function only: six unit test files load these modules without a page.
-- [ ] **Step 3:** Write a failing test: `GLYPHS` has all printable ASCII plus `’ ‘ “ ” – — … · × ✕ ₱ − → ↓ ≥ ñ Ñ é É á Á í Í ó Ó ú Ú ü Ü`.
-- [ ] **Step 4:** Move the font builder from the POC, add the missing glyphs, and write the `.ttf`. Load it with `@font-face`, `font-display: swap`.
-- [ ] **Step 5:** In `src/index.css`, change each own size, its line height, `--font-sans` and `--radius-box` in `@theme inline` to a variable
+- [x] **Step 3:** Write a failing test: `GLYPHS` has all printable ASCII plus `’ ‘ “ ” – — … · × ✕ ₱ − → ↓ ≥ ñ Ñ é É á Á í Í ó Ó ú Ú ü Ü`.
+- [x] **Step 4:** Move the font builder from the POC, add the missing glyphs, and write the `.ttf`. Load it with `@font-face`, `font-display: swap`.
+- [x] **Step 5:** In `src/index.css`, change each own size, its line height, `--font-sans` and `--radius-box` in `@theme inline` to a variable
   (for example `--text-body: var(--fs-body)`). Give the variables today's values on `:root`. **On `.live-board-dark` set all of them again (B1):** the own
   sizes, `--text-xs` to `--text-5xl` with their line heights, `--radius`, `--radius-box`, and `font-family`, `font-synthesis` and `letter-spacing` as real
   properties. A variable is not enough for the font, because the board inherits the finished font from `html`.
-- [ ] **Step 6:** Add the pixel values on `[data-skin="pixel"]` (in `rem`):
+- [x] **Step 6:** Add the pixel values on `[data-skin="pixel"]` (in `rem`):
 
   | Token | Pixel value |
   |---|---|
@@ -142,11 +152,11 @@ test `src/__tests__/skin.test.ts`, `src/__tests__/pixelFont.test.ts`.
 
   Also, on all elements outside `.live-board-dark` and not only on the root (M3): `font-synthesis: none`, `letter-spacing: 0`, and no corner radius for
   plain `rounded`. The `tracking-*` and `leading-*` classes must not win.
-- [ ] **Step 7:** Replace the 14 `text-[..]` sizes with a token or add a `pixel:` size next to them.
-- [ ] **Step 8:** Add a Playwright check without a database that compares the computed font, size, line height, radius and shadow of the live board parts in
+- [x] **Step 7:** Replace the 14 `text-[..]` sizes with a token or add a `pixel:` size next to them.
+- [x] **Step 8:** Add a Playwright check without a database that compares the computed font, size, line height, radius and shadow of the live board parts in
   both skins. They must be equal. Then check in the browser: `classic` pictures match "before"; `?skin=pixel` stays after a reload and a sign-in; the live board looks the
   same after navigation from a pixel page; a notice with `ñ` and 🏸 has no empty boxes.
-- [ ] **Step 9:** Commit `feat(skin): add the pixel skin switch, font and tokens`.
+- [x] **Step 9:** Commit `feat(skin): add the pixel skin switch, font and tokens`.
 
 ### Task 2: Frames and shared controls
 
@@ -158,19 +168,19 @@ test `src/__tests__/skin.test.ts`, `src/__tests__/pixelFont.test.ts`.
 - `px-btn`, `px-btn-alt`, `px-btn-red`: the three button looks of the POC, with a pressed state.
 - `px-rule`: the dotted line between rows.
 
-- [ ] **Step 1:** Add the utilities. They set `--tw-shadow`, not `box-shadow`, and they add `box-shadow` with Tailwind's own variable list. They do not
+- [x] **Step 1:** Add the utilities. They set `--tw-shadow`, not `box-shadow`, and they add `box-shadow` with Tailwind's own variable list. They do not
   need extra space at the right or bottom: use `margin: 2px` in the shared part, not on each screen.
-- [ ] **Step 2:** Use them in the shared parts above. `Button`: `default` gets `px-btn`; `outline`, `secondary` get `px-btn-alt`; `ghost` and `link` get no
+- [x] **Step 2:** Use them in the shared parts above. `Button`: `default` gets `px-btn`; `outline`, `secondary` get `px-btn-alt`; `ghost` and `link` get no
   frame. The app draws confirm buttons with `bg-destructive-fill`: those get `px-btn-red`.
-- [ ] **Step 3:** `PRESS` in `ListGroup.tsx` and the 34 uses of `active:scale`: no scale in the pixel skin; the frame moves its shade instead.
-- [ ] **Step 4:** Focus in the pixel skin: `outline: 2px solid var(--ring); outline-offset: 4px`, stronger than the `outline-none` classes (H2). Look for
+- [x] **Step 3:** `PRESS` in `ListGroup.tsx` and the 34 uses of `active:scale`: no scale in the pixel skin; the frame moves its shade instead.
+- [x] **Step 4:** Focus in the pixel skin: `outline: 2px solid var(--ring); outline-offset: 4px`, stronger than the `outline-none` classes (H2). Look for
   `overflow-hidden` parents that cut it.
-- [ ] **Step 5:** Repair by name (M3): `.glyph-pick-on` and the inset line of the active tab (`shadow-[inset_...]`, three views) also use the shadow.
-- [ ] **Step 6:** Toasts: set the font directly, because sonner has its own. On `/live-board` the `Toaster` keeps the classic look (M1). `OpenPlayCheckbox`,
+- [x] **Step 5:** Repair by name (M3): `.glyph-pick-on` and the inset line of the active tab (`shadow-[inset_...]`, three views) also use the shadow.
+- [x] **Step 6:** Toasts: set the font directly, because sonner has its own. On `/live-board` the `Toaster` keeps the classic look (M1). `OpenPlayCheckbox`,
   `LiveIndicator`, `ConnectionProblem` and `toastIcons` belong to this task (M9).
-- [ ] **Step 7:** Check in the browser: Tab key on each control shows the focus line; disabled buttons look disabled; a sheet, a dialog, a menu and a toast
+- [x] **Step 7:** Check in the browser: Tab key on each control shows the focus line; disabled buttons look disabled; a sheet, a dialog, a menu and a toast
   open and close; contrast of each button is 4.5:1 or more.
-- [ ] **Step 8:** Commit `feat(skin): give the shared controls a pixel look`.
+- [x] **Step 8:** Commit `feat(skin): give the shared controls a pixel look`.
 
 ### Task 3: Player photo and rabbit
 
@@ -188,12 +198,12 @@ test `src/__tests__/rabbitLook.test.ts`. Also (H5): `src/lib/pendingCheers.ts`, 
 Values (from the POC, `BANDS`, `FUR`, `BEHIND`): 6 furs for all; 5 headbands for men; 5 for women; 1 grey for no gender. No headband is in both groups. The
 number comes from the POC's `roll()` hash with the seed removed and the player id as input.
 
-- [ ] **Step 1:** Write failing tests: the same id and gender always give the same look; pin the look of 3 fixed UUIDs, so that a later change that would
+- [x] **Step 1:** Write failing tests: the same id and gender always give the same look; pin the look of 3 fixed UUIDs, so that a later change that would
   give players new rabbits fails; `null` gives group `N`; 200 **fixed** ids use all 30 looks of a group (random ids fail about 3% of the time); no headband is in both groups.
-- [ ] **Step 2:** Implement `rabbitLook`, `rabbitCell` and the sheet. Add a comment: to add a color changes the rabbits of all players.
-- [ ] **Step 3:** Add `gender` to the reads above. `sessionShareImage.ts` does not change (A4). In `pendingCheers.ts`, leave `gender` out when it is not known, as
+- [x] **Step 2:** Implement `rabbitLook`, `rabbitCell` and the sheet. Add a comment: to add a color changes the rabbits of all players.
+- [x] **Step 3:** Add `gender` to the reads above. `sessionShareImage.ts` does not change (A4). In `pendingCheers.ts`, leave `gender` out when it is not known, as
   `avatarUrl` does: `null` fails an existing test. `boardEligibility.ts` is also part of the `awards` Function, so type-check `functions/awards` too.
-- [ ] **Step 4:** Change `Avatar`. In the pixel skin: a stepped circle mask on a 2 px grid, ink line, two purple cells, then the photo or the rabbit. The
+- [x] **Step 4:** Change `Avatar`. In the pixel skin: a stepped circle mask on a 2 px grid, ink line, two purple cells, then the photo or the rabbit. The
   photo falls back to the rabbit on `onError`. In `classic` nothing changes. Sizes in the pixel skin:
 
   | Place | Now | Pixel |
@@ -208,10 +218,10 @@ number comes from the POC's `roll()` hash with the seed removed and the player i
 
   Partners at 320 px (H3): each name on its own line, in `body` size for all places. Test "Marianne & Christopher" at 320 and 360 px: no name breaks
   inside a word.
-- [ ] **Step 5:** Check: a player with a photo, without a photo, with no gender (a new account: grey headband until the admin
+- [x] **Step 5:** Check: a player with a photo, without a photo, with no gender (a new account: grey headband until the admin
   sets it), and with a broken photo URL. Check that a leaderboard of 60 players scrolls
   without a pause.
-- [ ] **Step 6:** Commit `feat(skin): add the round photo border and the player rabbits`.
+- [x] **Step 6:** Commit `feat(skin): add the round photo border and the player rabbits`.
 
 ### Task 4: Tab bar, page frame and scenes
 
@@ -222,13 +232,13 @@ number comes from the POC's `roll()` hash with the seed removed and the player i
 - `PixelBlocks({ done: number, total: number, label: string })`, with `role="img"`.
 - `DateTile` gets the ticket stub look in the pixel skin; its props do not change.
 
-- [ ] **Step 1:** Split `HomeStrip` with no change in behavior. The existing home strip unit tests must pass unchanged.
-- [ ] **Step 2:** Tab bar: gold shelf line on top, framed active tab, label "Ranks" in the pixel skin (A6), with "Leaderboard" for screen readers in the same link:
+- [x] **Step 1:** Split `HomeStrip` with no change in behavior. The existing home strip unit tests must pass unchanged.
+- [x] **Step 2:** Tab bar: gold shelf line on top, framed active tab, label "Ranks" in the pixel skin (A6), with "Leaderboard" for screen readers in the same link:
   `leaderboard-celebration.spec.ts:31` signs in by that name. Keep `--tabbar-h` as the only source of the
   height: if the bar becomes 70 px, change the token for the pixel skin. Keep `--safe-bottom` (Firefox shake, bug 2057232).
-- [ ] **Step 3:** `PixelBlocks` with more than 20 parts uses one solid bar with a number, so that blocks are never thinner than 8 px at 320 px.
-- [ ] **Step 4:** Check six tabs at 320, 360 and 390 px. Check the bar while the page scrolls.
-- [ ] **Step 5:** Commit `feat(skin): add the pixel tab bar, date stub and scenes`.
+- [x] **Step 3:** `PixelBlocks` with more than 20 parts uses one solid bar with a number, so that blocks are never thinner than 8 px at 320 px.
+- [x] **Step 4:** Check six tabs at 320, 360 and 390 px. Check the bar while the page scrolls.
+- [x] **Step 5:** Commit `feat(skin): add the pixel tab bar, date stub and scenes`.
 
 **Owner check 1:** the owner opens `?skin=pixel` on a phone. Screens are half done, but text size, buttons, photos and the tab bar are final. Fix
 these before Phase 2. Two or three players also read a schedule at the court (M5): this decides 12 px or 16 px for names and times. Show the match
