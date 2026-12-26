@@ -1,8 +1,16 @@
+import { PixelAvatar, type PixelAvatarSize } from '@/components/PixelAvatar'
+import { usePixel } from '@/lib/skin'
+
 interface Props {
-  url: string | null
+  /** `undefined` when the screen does not read the photo: classic shows the letter, the pixel skin finds the photo by `playerId`. */
+  url: string | null | undefined
   name: string
   size?: number
   className?: string
+  /** The profile id. The pixel skin takes the player's rabbit from it. */
+  playerId?: string
+  /** The size in the pixel skin, where only a few sizes give whole pixels. */
+  pixelSize?: PixelAvatarSize
 }
 
 /**
@@ -24,7 +32,11 @@ function hueFromName(name: string): number {
   return hash
 }
 
-export function Avatar({ url, name, size = 32, className = '' }: Props) {
+export function Avatar({ playerId, pixelSize = 'row', ...props }: Props) {
+  return usePixel() ? <PixelAvatar {...props} playerId={playerId} size={pixelSize} /> : <ClassicAvatar {...props} />
+}
+
+function ClassicAvatar({ url, name, size = 32, className = '' }: Omit<Props, 'playerId' | 'pixelSize'>) {
   const trimmed = name.trim()
   const initial = trimmed.charAt(0).toUpperCase() || '?'
   const dim = `${size}px`

@@ -107,13 +107,13 @@ export function PlayerRowBody({
   entry,
   variant,
 }: {
-  entry: { avatarUrl: string | null; displayName: string; winRate: number; wins: number; losses: number }
+  entry: { playerId: string; avatarUrl: string | null; displayName: string; winRate: number; wins: number; losses: number }
   variant: 'podium' | 'list'
 }) {
   const podium = variant === 'podium'
   return (
     <>
-      <Avatar url={entry.avatarUrl} name={entry.displayName} size={podium ? 36 : 28} />
+      <Avatar url={entry.avatarUrl} name={entry.displayName} playerId={entry.playerId} size={podium ? 36 : 28} pixelSize="board" />
       <span className={`flex-1 min-w-0 break-words ${podium ? 'text-lead font-semibold' : 'text-body font-medium'}`}>
         {entry.displayName}
       </span>

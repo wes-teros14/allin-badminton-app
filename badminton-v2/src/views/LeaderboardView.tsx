@@ -290,18 +290,21 @@ function PairRowBody({ entry, variant }: { entry: PairLeaderboardEntry; variant:
   const podium = variant === 'podium'
   return (
     <>
-      <div className="flex shrink-0 -space-x-2">
+      <div className="flex shrink-0 -space-x-2 pixel:-space-x-5">
         {entry.players.map((player) => (
           <Avatar
             key={player.id}
             url={player.avatarUrl}
             name={player.displayName}
             size={podium ? 32 : 28}
-            className="ring-2 ring-background"
+            playerId={player.id}
+            pixelSize="pair"
+            className="ring-2 ring-background pixel:ring-0"
           />
         ))}
       </div>
-      <span className={`flex-1 min-w-0 break-words ${podium ? 'text-lead font-semibold' : 'text-body font-medium'}`}>
+      {/* Pixel letters are wide: both places use the small size, so a long name stays in one piece at 320 px. */}
+      <span className={`flex-1 min-w-0 break-words pixel:text-body ${podium ? 'text-lead font-semibold' : 'text-body font-medium'}`}>
         {entry.players[0].displayName} &amp; {entry.players[1].displayName}
       </span>
       <RowStat winRate={entry.winRate} wins={entry.wins} losses={entry.losses} podium={podium} />
@@ -648,7 +651,7 @@ export function LeaderboardView() {
 
   return (
     <div className="max-w-sm sm:max-w-md md:max-w-lg mx-auto px-4 pt-6 pb-10">
-      <div className="mb-3 flex items-center justify-between gap-2.5">
+      <div className="mb-3 flex items-center justify-between gap-2.5 pixel:flex-wrap">
         <h1 className="text-display font-[650] tracking-[-0.025em]">Leaderboard</h1>
         <SeasonSwitcher value={scope.season.id} options={options} onChange={showSeason} />
       </div>

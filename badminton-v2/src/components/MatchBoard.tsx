@@ -18,7 +18,7 @@ import type { PaymentState } from '@/lib/paymentState'
  */
 
 export interface BoardPlayer {
-  /** Profile id. Optional: only surfaces that mark the viewer's own pair need it. */
+  /** Profile id. Marks the viewer's own pair, and gives the rabbit in the pixel skin. */
   id?: string
   name: string
   avatarUrl: string | null
@@ -73,7 +73,8 @@ function PairFaces({ pair, size = 26 }: { pair: BoardPlayer[]; size?: number }) 
           url={p.avatarUrl}
           name={p.name}
           size={size}
-          className={`ring-2 ring-card ${i > 0 ? '-ml-2' : ''}`}
+          playerId={p.id}
+          className={`ring-2 ring-card pixel:ring-0 ${i > 0 ? '-ml-2 pixel:-ml-2.5' : ''}`}
         />
       ))}
     </span>
@@ -607,6 +608,8 @@ export interface PersonalMatch {
   partnerAvatarUrl: string | null
   opp1AvatarUrl: string | null
   opp2AvatarUrl: string | null
+  /** You, your partner, then the two opponents. */
+  playerIds?: [string, string, string, string]
   outcome: 'won' | 'lost' | 'draw' | null
   won: boolean | null
 }
@@ -685,12 +688,12 @@ export function PersonalGameCard({
   const isDone = match.status === 'complete'
 
   const mine: BoardPlayer[] = [
-    { name: you, avatarUrl: yourAvatarUrl },
-    { name: match.partnerNameSlug, avatarUrl: match.partnerAvatarUrl },
+    { id: match.playerIds?.[0], name: you, avatarUrl: yourAvatarUrl },
+    { id: match.playerIds?.[1], name: match.partnerNameSlug, avatarUrl: match.partnerAvatarUrl },
   ]
   const theirs: BoardPlayer[] = [
-    { name: match.opp1NameSlug, avatarUrl: match.opp1AvatarUrl },
-    { name: match.opp2NameSlug, avatarUrl: match.opp2AvatarUrl },
+    { id: match.playerIds?.[2], name: match.opp1NameSlug, avatarUrl: match.opp1AvatarUrl },
+    { id: match.playerIds?.[3], name: match.opp2NameSlug, avatarUrl: match.opp2AvatarUrl },
   ]
 
   // The card, for whatever the list should be looking at: a live game, or —
