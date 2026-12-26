@@ -237,7 +237,7 @@ A button gets a little smaller when pressed (`press`). Sheets use `sheet-in` and
 - **Row actions:** a ⋯ menu (`AdminMoreMenu`), not many buttons on each row.
 - **Tabs:** an underline in `primary-ink`.
 - **Session date:** a `DateTile`. **Medals:** a `RankDisc`. **Status:** colored text, with no dot and no pill.
-- **Icons:** lucide icons for controls. The club's 32 px pixel art is for navigation, cheers, awards and session facts. The owner
+- **Icons:** the 10 x 10 pixel icons for controls (`@/components/icons`; lucide in the classic skin). The club's 32 px pixel art is for navigation, cheers, awards and session facts. The owner
   selected each icon: ask before you change one. For sharp edges, show pixel art at 32 px or 64 px.
 - **Page background:** the pixel pattern (`app-pattern`). A page wrapper must not have `bg-background`, because it hides the pattern.
 

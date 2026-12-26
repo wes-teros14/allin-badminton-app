@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useParams } from 'react-router'
 import { toast } from 'sonner'
-import { Check, Paperclip, Trash2 } from 'lucide-react'
+import { Check, Paperclip, Trash2 } from '@/components/icons'
 import { TurnBanner } from '@/components/TurnBanner'
 import { computeStatsFromResults, winRatePct } from '@/lib/matchResults'
 import { coalesceDelay, createCoalescedRunner } from '@/lib/realtimePolicy'

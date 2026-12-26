@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { ChevronDown, Plus } from 'lucide-react'
+import { ChevronDown, Plus } from '@/components/icons'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { supabase } from '@/lib/supabase'

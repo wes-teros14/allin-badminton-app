@@ -1,6 +1,6 @@
 import { useState, useEffect, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { ChevronDown, ChevronUp } from 'lucide-react'
+import { ChevronDown, ChevronUp } from '@/components/icons'
 import type { AdminCourtSlot, AdminMatchDisplay } from '@/hooks/useAdminSession'
 import { useAdminActions } from '@/hooks/useAdminActions'
 import { usePlayerList } from '@/hooks/usePlayerList'

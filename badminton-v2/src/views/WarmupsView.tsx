@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router'
-import { ChevronLeft, Play } from 'lucide-react'
+import { ChevronLeft, Play } from '@/components/icons'
 import { useAuth } from '@/hooks/useAuth'
 import { SectionError } from '@/components/profile/SeasonSections'
 import { WarmupText } from '@/components/WarmupDose'

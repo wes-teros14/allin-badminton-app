@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { ChevronRight, RefreshCw, Search } from 'lucide-react'
+import { ChevronRight, RefreshCw, Search } from '@/components/icons'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { BottomSheet } from '@/components/BottomSheet'

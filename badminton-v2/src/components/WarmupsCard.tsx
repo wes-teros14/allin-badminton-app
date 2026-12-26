@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
-import { ChevronDown, ChevronUp, Plus } from 'lucide-react'
+import { ChevronDown, ChevronUp, Plus } from '@/components/icons'
 import { ListGroup, PRESS, SectionHead } from '@/components/ListGroup'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'

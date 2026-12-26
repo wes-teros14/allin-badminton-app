@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown } from '@/components/icons'
 import { useAuth } from '@/hooks/useAuth'
 import { usePlayerSessions } from '@/hooks/usePlayerSessions'
 import type { SessionPickerItem, SessionRegistrant } from '@/hooks/usePlayerSessions'

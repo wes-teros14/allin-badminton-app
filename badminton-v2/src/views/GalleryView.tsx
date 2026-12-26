@@ -10,7 +10,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
-import { ChevronLeft, ImageIcon, ImagePlus, Lock } from 'lucide-react'
+import { ChevronLeft, Image as ImageIcon, ImagePlus, Lock } from '@/components/icons'
 import { useAuth } from '@/hooks/useAuth'
 import { useGallery, type GalleryAlbum } from '@/hooks/useGallery'
 import { PhotoViewer } from '@/components/gallery/PhotoViewer'

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Check } from 'lucide-react'
+import { Check } from '@/components/icons'
 import { Avatar } from '@/components/Avatar'
 import { PixelBlocks } from '@/components/PixelBlocks'
 import { usePixel } from '@/lib/skin'

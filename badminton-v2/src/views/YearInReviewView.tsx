@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft } from '@/components/icons'
 import { RankDisc } from '@/components/RankDisc'
 import { useAuth } from '@/hooks/useAuth'
 import { useSeasonBadges, useSeasonStats, useWhereYouFinished } from '@/hooks/useSeasonStats'
