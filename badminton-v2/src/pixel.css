@@ -105,6 +105,56 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 6' shape-rendering='crispEdges'%3E%3Cpath fill='%2329131A' d='M7 0h1v1H7zM6 1h2v1H6zM0 2h1v1H0zM5 2h2v1H5zM0 3h2v1H0zM4 3h2v1H4zM1 4h4v1H1zM2 5h2v1H2z'/%3E%3C/svg%3E");
   }
 
+  /* ---- Tab bar: a shelf with a gold edge. The open tab has a purple frame. ---- */
+  .px-shelf {
+    border-top: 2px solid var(--px-ink);
+    box-shadow: inset 0 3px 0 #FFC355, inset 0 5px 0 #A86E10;
+  }
+  .px-tab-on:not(.px-tab-home)::before {
+    content: "";
+    position: absolute;
+    inset: 7px 1px 2px;
+    background: var(--primary-subtle);
+    border: 2px solid var(--primary);
+  }
+  .px-tab-on > * {
+    position: relative;
+  }
+  /* The label has its own text node, so it must sit above the frame. */
+  .px-tab-on:not(.px-tab-home) {
+    isolation: isolate;
+  }
+  .px-tab-on:not(.px-tab-home)::before {
+    z-index: -1;
+  }
+  .px-shelf .px-tab-on,
+  .px-shelf a:not(.px-tab-home),
+  .px-shelf button {
+    padding-top: 6px;
+  }
+
+  /* ---- Date tile: a ticket stub ---- */
+  .px-stub {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    box-shadow: inset 0 -3px 0 var(--px-wall);
+    padding-bottom: 9px;
+  }
+  .px-stub-live {
+    background: var(--live);
+    box-shadow: inset 0 -3px 0 #572B39;
+  }
+  .px-stub > span:not(.sr-only) {
+    color: inherit;
+    font-size: var(--fs-cap);
+    line-height: 1.2;
+  }
+  .px-stub > .px-stub-day:not(.sr-only) {
+    color: #FFEB6F;
+    font-size: 1.5rem;
+    line-height: 1.1;
+  }
+
   /* ---- Titles: a little more ink, because the font has one weight ---- */
   .text-display:not(.live-board-dark *) {
     -webkit-text-stroke: 0.8px currentColor;
