@@ -6,6 +6,7 @@ Updated: 2026-12-26 (end of session, after the pixel reskin). Overwrite this fil
 - Full pixel art reskin: planned, built, reviewed, and live for all players since 2026-12-26. Rules and decisions: `project_memory.md`, `DESIGN.md`.
 - Live parts: pixel text, buttons, photo borders, player rabbits, tab bar, tickets, courts from above, podium, cork board, player card, 38 control icons,
   share images in the pixel hall.
+- Crowd rabbits in the Home strip and share images look like our player rabbit (owner picked C), with new raised arms.
 - "First on court" share image: real court lines and one color for each team (owner picked B). The courts inside the app are not changed.
 - Spots squares removed from the session cards (owner: the "x of y going" text is enough).
 - The owner pushed the new layouts and icons one day before the Dec 27 session (first plan: after it).
@@ -16,7 +17,7 @@ Updated: 2026-12-26 (end of session, after the pixel reskin). Overwrite this fil
 - Go back for all: set `data-skin="classic"` in `badminton-v2/index.html`, then push. One phone only: open `/?skin=classic` (`/?skin=off` clears it).
 - The owner opened the live Sessions page on their phone (landscape): photos, rabbits and tickets show correctly.
 - NOT checked: the other signed-in live pages on a real phone, Firefox, gallery photos, share images in the real Messenger app, the e2e suite.
-- Known: `/today` has no photos; "Bartholomew-James" breaks at 320 px.
+- Known: with 4 or more games, a court line on "First on court" touches the bottom of two-line names; `/today` has no photos; "Bartholomew-James" breaks at 320 px.
 - NOT checked from before: venue field on the live site; Home strip on a real phone; logo in a tab, on a home screen and in an email; "Email players" on the
   live site; a Finish Session email; the Google Calendar event; Outlook; Gmail Unsubscribe.
 

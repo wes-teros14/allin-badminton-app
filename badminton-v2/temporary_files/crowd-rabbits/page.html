@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Crowd rabbits</title>
+<style>
+{{FONT}}
+*{box-sizing:border-box}body{margin:0;background:#FAF7FB;color:#1B1220;font:16px/1.4 "Tayo Pixel",sans-serif;-webkit-font-smoothing:none}
+main{max-width:640px;margin:auto;padding:16px 12px 32px}h1{font-size:24px;font-weight:400;margin:0 0 12px;color:#6F3E87}
+.pick{display:grid;gap:6px;margin-bottom:10px}#opts{grid-template-columns:repeat(5,1fr)}#scenes{grid-template-columns:repeat(3,1fr);margin-top:8px}
+button{font:inherit;min-height:44px;padding:4px;background:#fff;color:#1B1220;border:2px solid #29131A;border-radius:0;box-shadow:inset 0 -3px #D8B4F0;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true]{background:#6F3E87;color:#fff;box-shadow:inset 0 -3px #4E2A61}button:focus-visible{outline:3px solid #A672C6;outline-offset:2px}
+#tap{display:block;width:100%;height:96px;padding:0;background:#4E2A61;overflow:hidden;box-shadow:none}#strip{display:block;margin:auto;height:92px;image-rendering:pixelated}
+img{display:block;width:100%;height:auto}h2{font-size:24px;font-weight:400;margin:0 0 4px}h3{font-size:16px;font-weight:400;margin:16px 0 6px;color:#6F3E87}p{margin:0 0 12px;color:#6B5F73;min-height:45px}
+</style></head><body><main>
+<h1>Crowd rabbits</h1>
+<div class="pick" id="opts" role="group" aria-label="Option"></div>
+<h2 id="name"></h2><p id="note"></p>
+<h3>Animation on Home. Tap it to make the crowd cheer.</h3>
+<button id="tap" aria-label="Animation. Tap to make the crowd cheer."><canvas id="strip"></canvas></button>
+<div class="pick" id="scenes" role="group" aria-label="Scene"></div>
+<h3>Share image</h3><img id="pic" alt="">
+</main><script>{{CODE}}
+const ART={{ART}},PICS={{PICS}}</script><script>{{STRIP}}</script><script>
+const TEXT={now:['Now','Thin ears, small head and a large body.'],A:['A: Our head shape','Short thick ears and wide cheeks, as on our rabbits. One flat color.'],
+B:['B: Our head shape + headband','The same shape as A, with the headband and the inside of the ears in a lighter color.'],
+C:['C: Player rabbit with a face','The rabbit of a player without a photo, in the colors of the crowd. It has eyes and a smile.'],
+D:['D: Playing rabbit, no racket','The same rabbits as on the court, larger, with one arm up.']}
+const SCENES={rally:'Game',podium:'Podium',practice:'Practice'}
+let opt='B',scene='rally',strip,data
+const $=(i)=>document.getElementById(i),mk=(box,k,t,f)=>{const b=document.createElement('button');b.textContent=t;b.dataset.k=k;b.onclick=f;$(box).append(b)}
+for(const k in TEXT)mk('opts',k,k==='now'?'Now':k,()=>{opt=k;show()})
+for(const k in SCENES)mk('scenes',k,SCENES[k],()=>{scene=k;show()})
+function show(){for(const b of $('opts').children)b.setAttribute('aria-pressed',b.dataset.k===opt);for(const b of $('scenes').children)b.setAttribute('aria-pressed',b.dataset.k===scene)
+$('name').textContent=TEXT[opt][0];$('note').textContent=TEXT[opt][1];$('pic').src=PICS[opt];$('pic').alt=TEXT[opt][0]
+window.CROWD=data.options[opt];const c=$('strip'),u=Math.floor($('tap').clientWidth/2);c.width=u*2;c.height=StripKit.H*2;c.style.width=u*2+'px';c.style.height=StripKit.H*2+'px';const g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);g.imageSmoothingEnabled=false
+strip=StripKit.createStrip(g,{...data.img,...CROWD.sprites},u,scene,null);for(let i=0;i<20;i++)strip.step(1/30)}
+$('tap').onclick=()=>strip.tap()
+crowds(ART).then((d)=>{data=d;show();window.ready=true;let last=performance.now(),w=0;const t=(n)=>{requestAnimationFrame(t);w+=Math.min(.1,(n-last)/1000);last=n;if(w<1/30)return;strip.step(Math.min(w,1/15));w=0};requestAnimationFrame(t)})
+</script></body></html>
