@@ -105,3 +105,4 @@
 - To fake API data in the running app, patch `Response.prototype.text` (check `this.url`), not `window.fetch`: the Supabase client keeps its own copy of `fetch`, so my first swap silently did nothing. Use valid UUIDs in the fake rows.
 - Never `import * as X` from an icon or utility library and index it by a variable: the build keeps the whole library (lucide: +600 KB). Import by name, and compare the total JS size before and after each new shared module.
 - Before adding a graphic of a number, check that the number is not already in text beside it. I drew spots squares above "4 of 12 going"; the owner removed them.
+- When a pixel character raises its arms, draw the arm from the shoulder to the hand. Two loose ovals beside the cheeks do not read as hands; the owner asked to fix them.

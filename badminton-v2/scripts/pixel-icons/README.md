@@ -48,7 +48,7 @@ The script draws the sprites again and writes the POC page to `temporary_files/`
 ## Rabbits in the strip on Home
 
 `home-strip/build_rabbits.py` makes the frames in `src/assets/home-strip/` from the parts of the Home icon, and copies the hand edits from
-`src/assets/nav/home.png`. If you edit the Home icon, run the script again. `home-strip/build_crowd.py` makes the crowd.
+`src/assets/nav/home.png`. If you edit the Home icon, run the script again. `home-strip/build_crowd.mjs` makes the crowd from `rabbit-faces.png`.
 
 ## Change an icon
 

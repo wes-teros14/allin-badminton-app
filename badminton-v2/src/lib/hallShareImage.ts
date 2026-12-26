@@ -21,13 +21,11 @@ import grayRabbit from '@/assets/home-strip/gray-ready.png'
 import backUp from '@/assets/home-strip/crowd-back-up.png'
 import backTilt from '@/assets/home-strip/crowd-back-tilt.png'
 import backCheer from '@/assets/home-strip/crowd-back-cheer.png'
-import backFlop from '@/assets/home-strip/crowd-back-flop.png'
 import frontUp from '@/assets/home-strip/crowd-front-up.png'
 import frontTilt from '@/assets/home-strip/crowd-front-tilt.png'
 import frontCheer from '@/assets/home-strip/crowd-front-cheer.png'
-import frontFlop from '@/assets/home-strip/crowd-front-flop.png'
 
-const ART = { rabbitFaces, place1, place2, place3, orangeRabbit, grayRabbit, backUp, backTilt, backCheer, backFlop, frontUp, frontTilt, frontCheer, frontFlop }
+const ART = { rabbitFaces, place1, place2, place3, orangeRabbit, grayRabbit, backUp, backTilt, backCheer, frontUp, frontTilt, frontCheer }
 type Art = Record<keyof typeof ART, HTMLImageElement>
 
 /** Art colors from DESIGN.md. */
@@ -154,9 +152,9 @@ function makePen(g: CanvasRenderingContext2D, art: Art) {
   /** The wall with the crowd, the floor, and a sign on two strings with the session name and the date. */
   const hall = (height: number, floor: number, floorColor: string, title: string, date: string, signWidth: number) => {
     box(0, 0, WIDTH, height, WALL)
-    const back = ['backUp', 'backCheer', 'backUp', 'backCheer'] as const, front = ['frontCheer', 'frontFlop', 'frontUp', 'frontTilt'] as const
-    for (let i = 0, x = -20; x < WIDTH; i++, x += 81) picture(i % 3 === 1 ? 'backTilt' : i % 5 === 3 ? 'backFlop' : back[i % 4], x, floor - 150, 3)
-    for (let i = 0, x = -60; x < WIDTH; i++, x += 87) picture(front[(i * 3) % 4], x, floor - 108, 3)
+    const back = ['backUp', 'backCheer', 'backUp', 'backCheer'] as const, front = ['frontCheer', 'frontTilt', 'frontUp', 'frontTilt'] as const
+    for (let i = 0, x = -29; x < WIDTH; i++, x += 90) picture(i % 3 === 1 ? 'backTilt' : back[i % 4], x, floor - 153, 3)
+    for (let i = 0, x = -69; x < WIDTH; i++, x += 99) picture(front[(i * 3) % 4], x, floor - 108, 3)
     box(0, floor, WIDTH, height - floor, floorColor)
     box(0, floor, WIDTH, 6, INK)
 

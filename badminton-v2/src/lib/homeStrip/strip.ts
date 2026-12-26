@@ -73,19 +73,19 @@ export function createStrip(g: CanvasRenderingContext2D, sprites: Sprites, width
     pen.px(0, FEET + 2, W, 1, night ? FLOOR : WHITE)
   }
 
-  /** Two rows of rabbit silhouettes. After a point they jump, and half of them lift their arms. */
+  /** Two rows of rabbits in the colors of the wall. After a point they jump, and half of them lift their arms. */
   function crowd() {
-    const poses = ['up', 'tilt', 'flop', 'up', 'flop', 'tilt']
+    const poses = ['up', 'tilt', 'tilt', 'up', 'up', 'tilt']
     const row = (name: string, gap: number, start: number, base: number, height: number, shift: number) => {
       for (let i = 0, x = start; x < W + 8; x += gap, i++) {
         const hot = cheer > 0
         const up = hot ? Math.abs(Math.sin(clock * 8 + i * 1.3)) * height : Math.sin(clock * 2 + i * 1.9) > 0.75 ? 0.5 : 0
         const pose = hot && i % 2 ? 'cheer' : poses[(i * 5 + shift) % 6]
-        pen.image(sprites[`crowd-${name}-${pose}`], half(x - 7.5), half(base - up), 15, 18)
+        pen.image(sprites[`crowd-${name}-${pose}`], half(x - 11.5), half(base - up), 23, 18)
       }
     }
-    row('back', 12.5, 1, 20.5, 1.5, 2)
-    row('front', 14.5, 7, 21.5, 3, 0)
+    row('back', 15, 1, 17.5, 1.5, 2)
+    row('front', 16.5, 7, 20.5, 3, 0)
     pen.px(0, 35, W, 1, INK)
     pen.px(0, 36, W, 9, FLOOR)
     pen.px(0, FEET + 2, W, 1, WHITE)
