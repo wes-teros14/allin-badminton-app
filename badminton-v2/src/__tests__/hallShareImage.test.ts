@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_SHARE_HEIGHT, courtHeight, planHall } from '@/lib/hallPlan'
+import { MAX_SHARE_HEIGHT, courtHeight, courtLines, planHall } from '@/lib/hallPlan'
 
 const ones = (n: number) => Array.from({ length: n }, () => 1)
 const sum = (l: readonly number[]) => l.reduce((a, b) => a + b, 0)
@@ -42,5 +42,20 @@ describe('courtHeight', () => {
     expect(courtHeight(500, 3)).toBeLessThan(300)
     expect(500 + 3 * (courtHeight(500, 3) + 24)).toBeLessThanOrEqual(MAX_SHARE_HEIGHT)
     expect(courtHeight(900, 6)).toBe(220)
+  })
+})
+
+describe('courtLines', () => {
+  it('has the proportions of a real doubles court, 13.40 m long and 6.10 m wide', () => {
+    // 100 px for each metre.
+    expect(courtLines(1340, 610)).toMatchObject({ short: 198, back: 76, side: 46 })
+  })
+
+  it('never lets the photos of two team mates touch, also on the lowest court', () => {
+    for (const h of [220, 250, 300]) {
+      const { player } = courtLines(984, h)
+      expect(2 * player, `height ${h}`).toBeGreaterThan(104)
+      expect(h / 2 - player - 52, `height ${h}`).toBeGreaterThanOrEqual(0)
+    }
   })
 })

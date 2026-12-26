@@ -50,3 +50,17 @@ export function courtHeight(top: number, games: number): number {
   const room = Math.floor((MAX_SHARE_HEIGHT - top - COURT_GAP) / Math.max(games, 1)) - COURT_GAP
   return Math.max(220, Math.min(300, room))
 }
+
+/**
+ * Lines of a doubles court from above, net in the middle, in the proportions of a real court (13.40 x 6.10 m).
+ * `short`: net to the short service line. `back`: end of the court to the long service line. `side`: edge to the singles side line.
+ * `player`: middle of the court to the middle of a player's photo (104 px), so that two photos never touch.
+ */
+export function courtLines(width: number, height: number) {
+  return {
+    short: Math.round((1.98 / 13.4) * width),
+    back: Math.round((0.76 / 13.4) * width),
+    side: Math.round((0.46 / 6.1) * height),
+    player: Math.max(55, Math.round(height * 0.23)),
+  }
+}

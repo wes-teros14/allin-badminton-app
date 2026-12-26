@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>First on court: court lines</title>
+<style>
+@font-face{font-family:Tayo;src:url(data:font/ttf;base64,{{FONT}})}
+*{box-sizing:border-box}body{margin:0;background:#FAF7FB;color:#1B1220;font:16px/1.4 Tayo,sans-serif;-webkit-font-smoothing:none}
+main{max-width:640px;margin:auto;padding:16px 12px 32px}h1{font-size:24px;font-weight:400;margin:0 0 12px;color:#6F3E87}
+.pick{display:grid;gap:6px;margin-bottom:10px}#opts{grid-template-columns:repeat(5,1fr)}#games{grid-template-columns:1fr 1fr}
+button{font:inherit;min-height:44px;padding:4px;background:#fff;color:#1B1220;border:2px solid #29131A;border-radius:0;box-shadow:inset 0 -3px #D8B4F0;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true]{background:#6F3E87;color:#fff;box-shadow:inset 0 -3px #4E2A61}button:focus-visible{outline:3px solid #A672C6;outline-offset:2px}
+img{display:block;width:100%;height:auto}h2{font-size:24px;font-weight:400;margin:0 0 4px}p{margin:0 0 12px;color:#6B5F73;min-height:67px}
+</style></head><body><main>
+<h1>First on court: court lines</h1>
+<div class="pick" id="opts" role="group" aria-label="Option"></div>
+<h2 id="name"></h2><p id="note"></p>
+<img id="pic" alt="">
+<div class="pick" id="games" role="group" aria-label="Number of games" style="margin-top:12px"><button data-n="1">1 game</button><button data-n="3">3 games, long names</button></div>
+</main><script>
+const PICS={{PICS}}
+const TEXT={now:['Now','One line between the team mates. The net is the only sign of the two sides.'],
+A:['A: Real court lines','All lines of a doubles court. The center line is still between the team mates, as on a real court.'],
+B:['B: Real lines, two colors','The same lines as A. Each team has its own color: green against purple.'],
+C:['C: No line between team mates','The same lines as A, but without the center line. Each pair stands in one open area.'],
+D:['D: Net across','The net goes from left to right. Team mates are side by side, with "&" between them.']}
+let opt='A',n='1'
+const opts=document.getElementById('opts')
+for(const k of Object.keys(TEXT)){const b=document.createElement('button');b.textContent=k==='now'?'Now':k;b.dataset.k=k;b.onclick=()=>{opt=k;show()};opts.append(b)}
+for(const b of document.querySelectorAll('[data-n]'))b.onclick=()=>{n=b.dataset.n;show()}
+function show(){for(const b of opts.children)b.setAttribute('aria-pressed',b.dataset.k===opt);for(const b of document.querySelectorAll('[data-n]'))b.setAttribute('aria-pressed',b.dataset.n===n)
+document.getElementById('name').textContent=TEXT[opt][0];document.getElementById('note').textContent=TEXT[opt][1];const i=document.getElementById('pic');i.src=PICS[opt+n];i.alt=TEXT[opt][0]}
+show()
+</script></body></html>
