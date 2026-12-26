@@ -592,7 +592,7 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 - **Design standard: `DESIGN.md` in the project root (owner, 2026-12-24),** in the open DESIGN.md format (Google; read by Impeccable). Read it before any UI work. Use token
   names; no new color without owner OK. Values live in `src/index.css`: change both and the samples (`docs/visual/color-palette.html`) together.
   Rejected: design tokens JSON (one app, no design tool: one more file to sync).
-- **Full pixel art reskin: plan approved (owner, 2026-12-26); Tasks 1 to 4 built behind `data-skin` on branch `pixel-reskin`, not live. Plan: `tasks/pixel-reskin-plan.md`.** POC: `badminton-v2/temporary_files/pixel-site-poc.html`
+- **Full pixel art reskin: plan approved (owner, 2026-12-26); **on for everybody since 2026-12-26** (`data-skin="pixel"` in `index.html`; `classic` = go back). Tickets, courts and other new layouts (Tasks 5 to 15) not built yet. Plan: `tasks/pixel-reskin-plan.md`.** POC: `badminton-v2/temporary_files/pixel-site-poc.html`
   (source and build script in `temporary_files/pixel-site/`; the pixel font "Tayo Pixel" is our own, made by `font.mjs`). Decided: pixel text everywhere (rejected: normal
   text with pixel titles); leaderboards keep the real profile photo in a **Round** purple pixel border (rejected: Thin, Medal, Rabbit ears, Headband); no photo = the player's own
   rabbit, colors picked from the player so they never change, separate headbands for men and women from `profiles.gender` (rejected: letter); art colors

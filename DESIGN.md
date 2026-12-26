@@ -163,7 +163,7 @@ is always dark. It has its own values, so a change to the main colors does not c
 Pixel art has its own palette: `art`, which is Fireball32 plus five club colors (owner, 2026-12-24). Use only these 37 colors in icons and other pixel
 art. Do not use them for buttons, text or backgrounds: the interface keeps the main colors above.
 
-**Pixel reskin only (owner, 2026-12-26; not in the app yet):** the art colors are also permitted on buttons, frames, tabs and scenes, for outlines,
+**Pixel skin (on for everybody since 2026-12-26; `data-skin` in `index.html`):** the art colors are also permitted on buttons, frames, tabs and scenes, for outlines,
 light edges and shading. Normal text and the main fill of a button keep the main colors. A text highlight on a dark fill can be yellow (`#FFEB6F`).
 Do not use a color that is not in this file. The example is `badminton-v2/temporary_files/pixel-site-poc.html`.
 
