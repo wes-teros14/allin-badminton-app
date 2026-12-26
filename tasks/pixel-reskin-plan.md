@@ -11,7 +11,7 @@ Owner check 1: the owner is happy with the 12 px text ("Im good with text"). Pho
 **On for everybody since 2026-12-26 (owner: "Switch it on for all"),** before Phases 2 and 3 and before the Dec 27 session. So A7 no longer applies, and from now on each
 change in the pixel skin is visible to players at once. To go back: write `classic` in `badminton-v2/index.html` and push. One device: `?skin=classic`.
 
-**Phases 2 and 3 are built on the branch `pixel-screens` (2026-12-26), reviewed, 5 findings fixed. NOT pushed: the owner agreed to push after the Dec 27 session.**
+**Phases 2 and 3 are built and reviewed, and 5 findings are fixed. They are live since 2026-12-26 (`main` `688a480`). The owner pushed them before the Dec 27 session.**
 Task 5 (control icons): the owner approved all 38 ("All OK"). Built: `src/lib/pixelIcons.ts`, `src/components/icons.tsx`. The live board and the photo viewer keep lucide.
 As in Phase 1, `src/pixel.css` does most of the work: `px-list`, `px-tabs`, `px-ticket`, `px-court`, `px-cork`, `px-hero`, `px-photo`. Only `Scoreboard`,
 `ProgressBar`, the podium scene, the spots blocks and the photos on Cheers and Awards rows use `usePixel()`. `/today` has no photos yet.
