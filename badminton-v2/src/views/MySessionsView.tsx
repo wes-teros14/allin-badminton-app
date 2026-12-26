@@ -6,8 +6,6 @@ import { usePlayerSessions } from '@/hooks/usePlayerSessions'
 import type { SessionPickerItem, SessionRegistrant } from '@/hooks/usePlayerSessions'
 import { Avatar } from '@/components/Avatar'
 import { DateTile } from '@/components/DateTile'
-import { PixelBlocks } from '@/components/PixelBlocks'
-import { usePixel } from '@/lib/skin'
 import { SessionMeta, VenueLine } from '@/components/SessionMeta'
 import { SessionRules } from '@/components/SessionRules'
 import { AdminMoreMenu } from '@/components/AdminMoreMenu'
@@ -69,7 +67,6 @@ function RegistrantsRow({
 }) {
   const [open, setOpen] = useState(false)
   const listId = useId()
-  const isPixel = usePixel()
 
   let row: ReactNode
   if (registrants === null) {
@@ -91,9 +88,6 @@ function RegistrantsRow({
     const slotsLeft = maxPlayers != null ? Math.max(maxPlayers - registrants.length, 0) : 0
     row = (
       <>
-        {isPixel && maxPlayers != null && !closed && (
-          <PixelBlocks className="mt-2 mb-1" done={registrants.length} total={maxPlayers} label={`${registrants.length} of ${maxPlayers} spots taken`} />
-        )}
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
