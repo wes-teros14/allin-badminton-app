@@ -1,6 +1,6 @@
 /**
  * Makes the crowd of the hall, 46 x 36: src/assets/home-strip/crowd-{front,back}-{up,tilt,cheer}.png (owner, 2026-12-26, option C).
- * It is the rabbit of a player without a photo, in the colors of the crowd, with shoulders. `cheer` has both hands up.
+ * It is the rabbit of a player without a photo, in the colors of the crowd, with shoulders. `cheer` has both hands up, at the cheeks (option 3).
  * Run it again after build_rabbit_faces.mjs.
  *
  * Run from badminton-v2: node scripts/pixel-icons/home-strip/build_crowd.mjs
@@ -43,8 +43,8 @@ function stroke(grid, points, radius) {
 function rabbit(isCheering) {
   const grid = Array.from({ length: H }, () => Array(W).fill(''))
   if (isCheering) for (const x of [(n) => n, (n) => W - 1 - n]) {
-    stroke(grid, [[x(14), 32], [x(6), 25], [x(5), 13]], 2)
-    stroke(grid, [[x(5), 12], [x(5), 10]], 3)
+    stroke(grid, [[x(13), 30], [x(7), 26]], 2.5)
+    stroke(grid, [[x(5), 23], [x(4), 21]], 3.3)
   }
   for (let y = 26; y < H; y++) for (let x = 13; x < 33; x++) if (y > 28 || (x > 15 && x < 30)) grid[y][x] = x === 13 || x === 32 ? 'k' : 'f'
   for (let y = 0; y < FACE; y++) for (let x = 0; x < FACE; x++) {
