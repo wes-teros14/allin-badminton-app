@@ -1107,7 +1107,7 @@ function HelpPopover({ text }: { text: string }) {
         aria-label="What does this do?"
         // The button sits inside a <label>: without this, a tap also changes the checkbox.
         onClick={(e) => e.preventDefault()}
-        className="relative grid h-4 w-4 shrink-0 touch:size-5 touch:text-cap place-items-center rounded-full border border-muted-foreground text-[9px] font-bold leading-none text-muted-foreground after:absolute after:-inset-3.5 after:content-[''] data-popup-open:border-primary-ink data-popup-open:bg-primary-subtle data-popup-open:text-primary-ink"
+        className="relative grid h-4 w-4 shrink-0 touch:size-5 touch:text-cap place-items-center rounded-full border border-muted-foreground text-[9px] pixel:text-cap font-bold leading-none text-muted-foreground after:absolute after:-inset-3.5 after:content-[''] data-popup-open:border-primary-ink data-popup-open:bg-primary-subtle data-popup-open:text-primary-ink"
       >
         i
       </Popover.Trigger>

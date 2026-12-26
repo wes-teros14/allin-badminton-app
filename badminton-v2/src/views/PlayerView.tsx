@@ -387,7 +387,7 @@ export function AllMatchesView({ sessionId, embedded = false }: { sessionId: str
           <div className="mt-2 flex justify-end">
             <Link
               to={`/match-schedule/session/${sessionId}`}
-              className="inline-flex min-h-11 items-center gap-1 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
+              className="inline-flex min-h-11 items-center gap-1 text-[13px] pixel:text-small text-muted-foreground transition-colors hover:text-foreground"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               My Games

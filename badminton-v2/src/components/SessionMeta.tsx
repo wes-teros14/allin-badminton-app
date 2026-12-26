@@ -33,7 +33,7 @@ export function MetaItem({ icon, wrap = false, children }: {
 /** The venue on its own line, with its pixel icon. A long name uses more lines. */
 export function VenueLine({ venue, className = '' }: { venue: string; className?: string }) {
   return (
-    <p className={`flex min-w-0 text-[14px] leading-snug text-foreground ${className}`}>
+    <p className={`flex min-w-0 text-[14px] leading-snug text-foreground pixel:text-small ${className}`}>
       <MetaItem icon={placeIcon} wrap>{venue}</MetaItem>
     </p>
   )
@@ -67,7 +67,7 @@ export function SessionMeta({
   if (!timeText && !showPrice && !showCourts && !venue) return null
   return (
     <p
-      className={`text-[13.5px] leading-snug text-muted-foreground tabular-nums ${
+      className={`text-[13.5px] leading-snug text-muted-foreground tabular-nums pixel:text-small ${
         columns ? 'flex items-center gap-x-4' : 'flex flex-wrap items-center gap-x-3 gap-y-0.5'
       } ${className}`}
     >
