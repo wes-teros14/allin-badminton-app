@@ -177,7 +177,7 @@ function SessionRow({
     <li className="flex items-center gap-2 border-b border-border pr-3">
       <Link
         to={`/session/${session.id}`}
-        className="flex min-w-0 flex-1 items-center gap-3.5 py-3.5 pl-5 outline-none transition-colors hover:bg-muted/40 focus-visible:bg-muted/40"
+        className="flex min-w-0 flex-1 items-center gap-3.5 py-3.5 pl-5 pixel:pl-1 outline-none transition-colors hover:bg-muted/40 focus-visible:bg-muted/40"
       >
         <DateTile date={session.date} time={session.time} live={live} />
         <span className="min-w-0 flex-1">
@@ -273,9 +273,9 @@ export function AdminView() {
           ))}
         </div>
       ) : activeSessions.length === 0 ? (
-        <p className="border-y border-border px-5 py-4 text-body text-muted-foreground">No active sessions.</p>
+        <p className="px-list px-bleed border-y border-border px-5 py-4 text-body text-muted-foreground">No active sessions.</p>
       ) : (
-        <ul className="border-t border-border">{activeSessions.map(row)}</ul>
+        <ul className="px-list px-bleed border-t border-border">{activeSessions.map(row)}</ul>
       )}
 
       {/* Past sessions (collapsed by default) */}
@@ -295,7 +295,7 @@ export function AdminView() {
               />
             </Button>
           </div>
-          {showPast && <ul className="mt-3 border-t border-border">{pastSessions.map(row)}</ul>}
+          {showPast && <ul className="px-list px-bleed mt-3 border-t border-border">{pastSessions.map(row)}</ul>}
         </>
       )}
     </div>

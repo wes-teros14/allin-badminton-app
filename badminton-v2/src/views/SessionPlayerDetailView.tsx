@@ -884,8 +884,8 @@ export function SessionPlayerDetailView() {
   return (
     <div className="min-h-dvh text-foreground">
       {/* Tab bar. Open play has no games and no leaderboard, so it has no tabs. */}
-      {!openPlay && <div className="flex justify-center items-center px-4 border-b border-border">
-        <div className="flex gap-6" role="tablist" aria-label="Session sections">
+      {!openPlay && <div className="flex justify-center items-center px-4 border-b border-border pixel:border-b-0 pixel:pt-3">
+        <div className="px-tabs flex gap-6 pixel:w-full pixel:max-w-lg" role="tablist" aria-label="Session sections">
           {(['schedule', 'allmatches', 'leaderboard'] as Tab[]).map((t) => (
             <button
               key={t}

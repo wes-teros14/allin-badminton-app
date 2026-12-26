@@ -241,7 +241,7 @@ export function TodayView() {
               <h2 className="pb-2 text-small font-semibold text-muted-foreground">
                 Most improved today
               </h2>
-              <div className="border-t border-border">
+              <div className="px-list border-t border-border">
                 {mostImproved.map((entry) => (
                   <div
                     key={entry.playerId}

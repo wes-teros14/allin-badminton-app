@@ -92,7 +92,7 @@ function WarmupsView({ routine }: { routine: Routine }) {
         </div>
       ) : (
         exercises.length > 0 && (
-          <ol className="-mx-5 divide-y divide-border border-y border-border">
+          <ol className="px-list -mx-5 divide-y divide-border border-y border-border">
             {exercises.map((e, i) => <ExerciseRow key={e.id} exercise={e} index={i} />)}
           </ol>
         )

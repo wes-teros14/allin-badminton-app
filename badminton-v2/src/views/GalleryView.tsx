@@ -52,7 +52,7 @@ function AddPhotoButton({ album, onClick }: { album: string; onClick: () => void
 
 function Tile({ p, userId, locked, more, href, onOpen }: { p: GalleryPhoto; userId: string; locked: boolean; more?: number; href?: string; onOpen?: () => void }) {
   const mine = p.playerId === userId
-  const cls = 'relative block aspect-square w-full overflow-hidden rounded-md bg-muted'
+  const cls = 'px-photo relative block aspect-square w-full overflow-hidden rounded-md bg-muted'
   const inner = (
     <>
       {p.thumbUrl ? (
@@ -140,7 +140,7 @@ export function GalleryView() {
     })
     // In the list, the album header already says "No photos".
     if (cells.length === 0) return limit !== null ? null : <p className="border-y border-border py-3 text-sm text-muted-foreground">No photos yet.</p>
-    return <div className="grid grid-cols-3 gap-[3px]">{cells}</div>
+    return <div className="grid grid-cols-3 gap-[3px] pixel:gap-2">{cells}</div>
   }
 
   function head(a: GalleryAlbum) {

@@ -316,7 +316,7 @@ export function DataView() {
         </button>
       </div>
 
-      <div role="tablist" className="mt-3 flex gap-6 border-b border-border">
+      <div role="tablist" className="px-tabs mt-3 flex gap-6 border-b border-border">
         {(['matches', 'sessions'] as const).map((t) => (
           <button
             key={t}

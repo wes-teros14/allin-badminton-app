@@ -27,7 +27,7 @@ export function RankDisc({ rank, size = 'sm', className = '' }: { rank: number; 
       {medal ? (
         <img src={ART[rank - 1]} alt="" className={`${s.art} [image-rendering:pixelated]`} draggable={false} />
       ) : (
-        <span className={`grid place-items-center rounded-full bg-secondary font-[650] text-foreground tabular-nums ${s.disc}`}>
+        <span className={`grid place-items-center rounded-full bg-secondary pixel:bg-transparent pixel:text-lead font-[650] text-foreground tabular-nums ${s.disc}`}>
           {rank}
         </span>
       )}

@@ -9,6 +9,7 @@
 
 import type { CSSProperties } from 'react'
 import { CHEER_CATEGORIES } from '@/lib/cheerTypes'
+import { usePixel } from '@/lib/skin'
 import cheerOffense from '@/assets/pixel-icons/cheer-offense.png'
 import cheerDefense from '@/assets/pixel-icons/cheer-defense.png'
 import cheerTechnique from '@/assets/pixel-icons/cheer-technique.png'
@@ -82,7 +83,7 @@ export function pickerStyle(emoji: string): CSSProperties {
  */
 export function GlyphIcon({
   emoji,
-  size = 18,
+  size: askedSize = 18,
   swatch = false,
   className = '',
 }: {
@@ -91,6 +92,8 @@ export function GlyphIcon({
   swatch?: boolean
   className?: string
 }) {
+  // The pixel skin shows the art at its own 32 px, except where only a small icon fits (a toast).
+  const size = usePixel() && askedSize >= 24 && askedSize < 32 ? 32 : askedSize
   const glyph = glyphFor(emoji)
   if (!glyph) {
     return (

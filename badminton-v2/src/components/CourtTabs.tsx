@@ -467,9 +467,9 @@ export function CourtTabs({ courts, queued, finished, isLoading, sessionId, onDo
         {queued.length > 0 && <span className="font-medium tabular-nums">{queued.length}</span>}
       </h2>
       {queued.length === 0 ? (
-        <p className="border-y border-border py-3 text-body text-muted-foreground">Queue is empty</p>
+        <p className="px-list border-y border-border py-3 text-body text-muted-foreground">Queue is empty</p>
       ) : (
-        <ol className="divide-y divide-border border-y border-border">
+        <ol className="px-list divide-y divide-border border-y border-border">
           {queued.map((m, idx) => {
             const promotes = idx === 0 && availableCourt != null
             return (
@@ -540,7 +540,7 @@ export function CourtTabs({ courts, queued, finished, isLoading, sessionId, onDo
             />
           </button>
           {showFinished && (
-            <ol className="mt-3 divide-y divide-border border-y border-border">
+            <ol className="px-list mt-3 divide-y divide-border border-y border-border">
               {finished.map((m) => {
                 const confirming = confirmingUnfinishId === m.id
                 return (

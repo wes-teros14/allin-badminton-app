@@ -53,7 +53,7 @@ function YearPage({ season, today }: { season: Season; today: string }) {
       ) : finish.rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">You didn’t place on a {season.id} board.</p>
       ) : (
-        <ul className="divide-y divide-border border-y border-border">
+        <ul className="px-list divide-y divide-border border-y border-border">
           {finish.rows.map((row) => (
             <li key={row.board} className="flex min-h-12 items-center gap-3 py-2">
               <RankDisc rank={row.rank} />

@@ -6,6 +6,8 @@ import { usePlayerSessions } from '@/hooks/usePlayerSessions'
 import type { SessionPickerItem, SessionRegistrant } from '@/hooks/usePlayerSessions'
 import { Avatar } from '@/components/Avatar'
 import { DateTile } from '@/components/DateTile'
+import { PixelBlocks } from '@/components/PixelBlocks'
+import { usePixel } from '@/lib/skin'
 import { SessionMeta, VenueLine } from '@/components/SessionMeta'
 import { SessionRules } from '@/components/SessionRules'
 import { AdminMoreMenu } from '@/components/AdminMoreMenu'
@@ -67,6 +69,7 @@ function RegistrantsRow({
 }) {
   const [open, setOpen] = useState(false)
   const listId = useId()
+  const isPixel = usePixel()
 
   let row: ReactNode
   if (registrants === null) {
@@ -88,6 +91,9 @@ function RegistrantsRow({
     const slotsLeft = maxPlayers != null ? Math.max(maxPlayers - registrants.length, 0) : 0
     row = (
       <>
+        {isPixel && maxPlayers != null && !closed && (
+          <PixelBlocks className="mt-2" done={registrants.length} total={maxPlayers} label={`${registrants.length} of ${maxPlayers} spots taken`} />
+        )}
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
@@ -143,7 +149,7 @@ function RegistrantsRow({
 
   return (
     // pl-[84px] lines the row up with the text column: 20 px page inset + 50 px date tile + 14 px gap.
-    <div className={`relative -mt-1.5 pb-2 pl-[84px] ${aside ? asideGutter : 'pr-5'}`}>
+    <div className={`relative -mt-1.5 pb-2 pl-[84px] pixel:pl-[88px] ${aside ? asideGutter : 'pr-5'}`}>
       {aside}
       {row}
     </div>
@@ -269,11 +275,11 @@ function SessionRow({
     // The row body is a single <Link>, and an anchor cannot contain another
     // anchor or a button. So the admin shortcut and the "who's going" toggle
     // live outside it, as siblings in the same list item.
-    <li className="relative overflow-hidden rounded-2xl border border-border bg-card">
+    <li className={`px-ticket ${live ? 'px-ticket-live' : ''} relative overflow-hidden rounded-2xl border border-border bg-card`}>
       <div className="relative">
         <Link
           to={`/sessions/${s.id}`}
-          className={`flex w-full items-start gap-3.5 py-3.5 pl-5 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
+          className={`px-ticket-row flex w-full items-start gap-3.5 py-3.5 pl-5 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
             // Reserve a gutter for the admin buttons so long venue or note text
             // cannot run underneath them. Only when the buttons sit in this body:
             // with the "who's going" row they live there instead.
@@ -283,7 +289,7 @@ function SessionRow({
           <span className="relative flex flex-none self-start">
             <DateTile date={s.date} time={s.time} live={live} />
             {s.isRegistered && (
-              <span className="absolute -right-2.5 -top-2.5 grid size-5 place-items-center rounded-full bg-success text-background ring-2 ring-background">
+              <span className="absolute -right-2.5 -top-2.5 pixel:right-auto pixel:left-0 pixel:-top-3.5 pixel:ring-0 grid size-5 place-items-center rounded-full bg-success text-background ring-2 ring-background">
                 <Check className="size-3" strokeWidth={3.2} aria-hidden="true" />
                 <span className="sr-only">Registered</span>
               </span>

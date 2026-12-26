@@ -281,7 +281,7 @@ export function ProfileView() {
   return (
     <div className="mx-auto max-w-lg space-y-7 px-5 pt-7 pb-8">
       {/* Header: avatar (tap to change), nickname, email */}
-      <div className="flex items-center gap-4">
+      <div className="px-hero flex items-center gap-4">
         <button
           type="button"
           onClick={() => avatarInputRef.current?.click()}

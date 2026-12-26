@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import { Avatar } from '@/components/Avatar'
+import { PixelBlocks } from '@/components/PixelBlocks'
+import { usePixel } from '@/lib/skin'
 import type { MatchOutcome } from '@/lib/matchResults'
 import type { PaymentState } from '@/lib/paymentState'
 
@@ -104,6 +106,7 @@ function Scoreboard({
   top: ReactNode
   pairs: Array<{ players: BoardPlayer[]; mine: boolean }>
 }) {
+  if (usePixel()) return <CourtFromAbove top={top} pairs={pairs} />
   return (
     <div className="mb-2.5 overflow-hidden rounded-box border border-border bg-card">
       <div className="flex items-stretch gap-2.5 px-3.5 pb-[9px] pt-[11px] text-small">
@@ -128,6 +131,37 @@ function Scoreboard({
           {mine && <span className="ml-auto shrink-0 text-cap font-medium text-muted-foreground">You</span>}
         </div>
       ))}
+    </div>
+  )
+}
+
+/**
+ * The pixel skin's game card: the court from above, one pair on each side of the net. `px-court` turns the text colors around, so the
+ * same top line stays readable on green. Your own pair has yellow names and the words "Your side".
+ */
+function CourtFromAbove({ top, pairs }: { top: ReactNode; pairs: Array<{ players: BoardPlayer[]; mine: boolean }> }) {
+  return (
+    <div className="px-court mb-3 p-3 text-small">
+      <div className="mb-3 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">{top}</div>
+      <div className="px-lines relative grid grid-cols-2">
+        {/* A pair stays together for a screen reader. The row is set by hand, so the middle line is straight when a name wraps. */}
+        {pairs.map(({ players, mine }, side) => players.map((p, i) => (
+          <div
+            key={`${side}-${i}`}
+            className={`flex min-w-0 flex-col items-center gap-1 px-2 py-2.5 text-center ${i > 0 ? 'px-half' : ''}`}
+            style={{ gridColumn: side + 1, gridRow: i + 1 }}
+          >
+            <Avatar url={p.avatarUrl} name={p.name} playerId={p.id} pixelSize="pair" />
+            <span className={`w-full break-words ${mine ? 'text-primary-ink' : ''}`}>{p.name}</span>
+          </div>
+        )))}
+        <span aria-hidden="true" className="px-net" />
+      </div>
+      {pairs.some((p) => p.mine) && (
+        <div className="mt-2 grid grid-cols-2 text-center text-primary-ink">
+          {pairs.map(({ mine }, side) => <span key={side}>{mine ? 'Your side' : ''}</span>)}
+        </div>
+      )}
     </div>
   )
 }
@@ -190,7 +224,7 @@ function GameRow({
   className?: string
 }) {
   return (
-    <div className={`flex items-center gap-3 border-b border-border py-[11px] text-sm ${className}`}>
+    <div className={`px-row flex items-center gap-3 border-b border-border py-[11px] text-sm ${className}`}>
       <span className="w-[26px] shrink-0 font-[550] tabular-nums text-muted-foreground">{gameNumber}</span>
       <div className="min-w-0 flex-1 leading-[1.35]">{children}</div>
       {trailing}
@@ -294,14 +328,19 @@ const STATUS_LABEL: Record<string, string> = {
 
 /** Session progress bar plus its caption. Shared by the board header and the personal list. */
 function ProgressBar({ played, total, right }: { played: number; total: number; right: ReactNode }) {
+  const isPixel = usePixel()
   return (
     <>
-      <div className="h-1 overflow-hidden rounded-full bg-muted">
-        <div
-          className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out-quint motion-reduce:transition-none"
-          style={{ width: `${Math.round((played / total) * 100)}%` }}
-        />
-      </div>
+      {isPixel ? (
+        <PixelBlocks done={played} total={total} label={`${played} of ${total} games played`} />
+      ) : (
+        <div className="h-1 overflow-hidden rounded-full bg-muted">
+          <div
+            className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out-quint motion-reduce:transition-none"
+            style={{ width: `${Math.round((played / total) * 100)}%` }}
+          />
+        </div>
+      )}
       <div className="mt-2 flex justify-between gap-3 text-small tabular-nums text-muted-foreground">
         <span>
           <span className="font-semibold text-foreground">{played}</span> of {total} played
@@ -417,7 +456,7 @@ export function NoScheduleYet({
       <p className="mt-1 max-w-[40ch] text-sm leading-relaxed text-muted-foreground">
         The schedule is generated once registration closes. Every game will show up here.
       </p>
-      <ol className="mt-3 border-t border-border">
+      <ol className="px-list mt-3 border-t border-border">
         {steps.map((s, i) => (
           <li
             key={s.label}
@@ -514,7 +553,7 @@ export function MatchBoard({
             label={grouped ? (sessionStarted ? 'Up next' : 'Starts with') : 'Upcoming'}
             count={upNext.length}
           />
-          <div className="border-t border-border">
+          <div className="px-list border-t border-border">
             {upNext.map((m, i) => (
               <GameRow key={m.id} gameNumber={m.gameNumber}>
                 <div className="break-words">
@@ -536,7 +575,7 @@ export function MatchBoard({
       {later.length > 0 && (
         <section className="mt-6">
           <ZoneHeading label="Later" count={later.length} />
-          <div className="border-t border-border">
+          <div className="px-list border-t border-border">
             {later.map((m) => (
               <GameRow key={m.id} gameNumber={m.gameNumber}>
                 <div className="break-words">{pairNames(m.team1)}</div>
@@ -553,7 +592,7 @@ export function MatchBoard({
             {allDone ? 'All results' : 'Played'}
             <span className="ml-auto tabular-nums">{played.length}</span>
           </summary>
-          <div className="border-t border-border">
+          <div className="px-list border-t border-border">
             {[...played].reverse().map((m) => {
               // A draw has no winner to promote, so neither pair is set in bold
               // and neither is greyed out — they are drawn as equals, in queue order.

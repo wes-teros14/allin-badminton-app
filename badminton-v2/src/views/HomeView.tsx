@@ -87,7 +87,7 @@ function BulletinBoard({ isAdmin }: { isAdmin: boolean }) {
         )}
       </div>
 
-      <div className="border-y border-border px-5 py-4">
+      <div className="px-cork border-y border-border px-5 py-4">
         {editing ? (
           <div className="space-y-2">
             <textarea
@@ -161,6 +161,7 @@ function useNextSession(playerId: string | undefined): NextSessionResult | null 
  */
 function NextSessionSection({ result }: { result: NextSessionResult | null }) {
   let body: ReactNode
+  const ticket = result?.kind !== 'error' ? result?.session ?? null : null
   if (result === null) {
     body = (
       <div className="flex items-center gap-3.5 px-5 py-3.5" aria-hidden="true">
@@ -187,7 +188,7 @@ function NextSessionSection({ result }: { result: NextSessionResult | null }) {
     body = (
       <Link
         to={`/sessions/${s.id}`}
-        className="flex items-start gap-3.5 px-5 py-3.5 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        className="px-ticket-row flex items-start gap-3.5 px-5 py-3.5 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         <DateTile date={s.date} time={s.time} live={live} />
         <div className="min-w-0 flex-1">
@@ -212,7 +213,7 @@ function NextSessionSection({ result }: { result: NextSessionResult | null }) {
   return (
     <section aria-labelledby="next-session-heading">
       <h2 id="next-session-heading" className="px-5 pb-2 pt-5 text-small font-semibold text-muted-foreground">Your next session</h2>
-      <div className="border-y border-border">{body}</div>
+      <div className={`border-y border-border ${ticket ? `px-ticket px-bleed ${ticket.status === 'in_progress' ? 'px-ticket-live' : ''}` : 'px-list px-bleed'}`}>{body}</div>
     </section>
   )
 }

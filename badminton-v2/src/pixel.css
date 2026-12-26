@@ -48,6 +48,13 @@
     border-bottom: 2px dotted var(--px-shade);
   }
 
+  .rounded-box.bg-primary:not(.live-board-dark *) {
+    border: 2px solid transparent;
+    border-image: var(--px-frame) 2;
+    background-clip: padding-box;
+    box-shadow: inset 0 2px 0 #A672C6, inset 0 -4px 0 var(--px-wall);
+  }
+
   /* ---- Buttons ---- */
   :is(button, a):is(.rounded-lg, .rounded-md, [data-slot="button"]):is(.bg-primary, .bg-destructive-fill, .bg-muted, .bg-secondary, .border.border-border, .border.border-destructive, .border.border-gold-ink):not(
       .border-dashed, .live-board-dark *
@@ -164,6 +171,264 @@
     color: #FFEB6F;
     font-size: 1.5rem;
     line-height: 1.1;
+  }
+
+  /* ---- Lists on a page: one framed box. `px-bleed` is for a list that is as wide as the page. ---- */
+  .px-list,
+  .px-frame {
+    border: 2px solid transparent;
+    border-image: var(--px-frame) 2;
+    background-color: var(--card);
+    background-clip: padding-box;
+    box-shadow: inset 0 -3px 0 var(--px-shade);
+  }
+  .px-list {
+    margin-inline: 0;
+    padding-bottom: 3px;
+  }
+  .px-bleed {
+    margin-inline: 1rem;
+  }
+  .px-list > *,
+  .px-list > [role="group"] > * {
+    padding-inline: 0.75rem;
+  }
+  .px-list > [role="group"] {
+    padding-inline: 0;
+  }
+  .px-list > .border-b {
+    border-bottom: 2px dotted var(--px-shade);
+  }
+  .px-list > :last-child {
+    border-bottom: 0;
+  }
+  p.px-list {
+    padding: 0.75rem;
+  }
+  /* Your games: rows between the court cards. Rows that follow each other make one box. */
+  .px-row:not(.px-list > *) {
+    background: var(--card);
+    border: solid var(--px-ink);
+    border-width: 0 2px;
+    padding-inline: 0.75rem;
+  }
+  :not(.px-row) + .px-row:not(.px-list > *),
+  .px-row:first-child:not(.px-list > *) {
+    border-top-width: 2px;
+  }
+  .px-row + .px-row:not(.px-list > *) {
+    border-top: 2px dotted var(--px-shade);
+  }
+  .px-row:not(.px-list > *, :has(+ .px-row)) {
+    border-bottom-width: 2px;
+    margin-bottom: 0.75rem;
+  }
+
+  /* ---- Heads of a section ---- */
+  h2.text-small.font-semibold.text-muted-foreground:not(.live-board-dark *) {
+    color: var(--primary-ink);
+    font-size: var(--fs-lead);
+    line-height: var(--lh-lead);
+  }
+
+  /* ---- Tabs: folder tabs that stand on an ink line ---- */
+  .px-tabs {
+    gap: 6px;
+    padding: 2px 2px 0;
+    border-bottom: 4px solid var(--px-ink);
+  }
+  .px-tabs > [role="tab"] {
+    flex: 1 1 auto;
+    padding-inline: 4px;
+    text-align: center;
+    color: var(--muted-foreground);
+    background: var(--muted);
+    border: 2px solid var(--px-ink);
+    border-bottom: 0;
+    box-shadow: inset 0 -4px 0 var(--px-shade);
+  }
+  .px-tabs > [role="tab"][aria-selected="true"] {
+    color: var(--primary-foreground);
+    background: var(--primary);
+    box-shadow: inset 0 2px 0 #A672C6;
+  }
+  .px-tabs > [role="tab"]:focus-visible {
+    outline-offset: -6px;
+    outline-color: currentColor !important;
+  }
+
+  /* ---- Scenes and tickets ---- */
+  .px-scene {
+    border: 2px solid var(--px-ink);
+    height: 100px;
+  }
+  .px-ticket.px-ticket {
+    --px-stub: var(--primary);
+    position: relative;
+    border: 2px solid transparent;
+    border-image: var(--px-frame) 2;
+    background: linear-gradient(90deg, var(--px-stub) 72px, var(--card) 72px);
+    background-clip: padding-box;
+    box-shadow: none;
+    padding-bottom: 0;
+  }
+  .px-ticket.px-ticket-live {
+    --px-stub: var(--live);
+  }
+  /* The holes where the stub tears off. */
+  .px-ticket::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 4px auto 4px 69px;
+    width: 6px;
+    background: repeating-linear-gradient(var(--card) 0 6px, transparent 6px 12px);
+    pointer-events: none;
+  }
+  .px-ticket-row {
+    gap: 1rem;
+    padding-left: 0;
+  }
+  .px-ticket-row:hover {
+    background: none;
+  }
+  .px-ticket .px-stub {
+    width: 72px;
+    background: none;
+    box-shadow: none;
+    padding-bottom: 0;
+  }
+  .px-cork {
+    margin-inline: 1rem;
+    padding: 1.75rem 1.25rem 1.25rem;
+    border: 2px solid var(--px-ink);
+    background:
+      linear-gradient(#F4103C, #F4103C) 14px 14px / 6px 6px no-repeat,
+      linear-gradient(#F4103C, #F4103C) right 14px top 14px / 6px 6px no-repeat,
+      linear-gradient(var(--card), var(--card)) 8px 8px / calc(100% - 16px) calc(100% - 16px) no-repeat,
+      #A24A37;
+    box-shadow: inset 0 0 0 4px #DF7B4D;
+  }
+
+  /* ---- A court from above. The text colors turn around, so that all text on it is readable. ---- */
+  .px-court.px-court:not(.live-board-dark *) {
+    --foreground: #FFFFFF;
+    --muted-foreground: #D8DDE5;
+    --primary-ink: #FFEB6F;
+    --live: #FFEB6F;
+    --border: rgb(255 255 255 / 0.45);
+    color: var(--foreground);
+    background: #2E674D;
+    background-clip: padding-box;
+    border: 2px solid transparent;
+    border-image: var(--px-frame) 2;
+    box-shadow: none;
+  }
+  .px-lines {
+    border: 2px solid #FFFFFF;
+  }
+  .px-half {
+    border-top: 2px solid #FFFFFF;
+  }
+  .px-net {
+    position: absolute;
+    inset: -8px auto -8px calc(50% - 3px);
+    width: 6px;
+    background: repeating-linear-gradient(var(--px-ink) 0 4px, #D8DDE5 4px 8px);
+  }
+
+  /* ---- Progress and shares ---- */
+  .px-blocks {
+    display: flex;
+    gap: 3px;
+    height: 14px;
+  }
+  .px-blocks > i {
+    flex: 1;
+    min-width: 0;
+    background: var(--card);
+    border: 2px solid var(--px-ink);
+  }
+  .px-blocks > .px-on,
+  .px-bar-track > b {
+    background: var(--success);
+  }
+  .px-bar-track > b {
+    display: block;
+    height: 100%;
+  }
+  .px-share {
+    height: 16px;
+    border: 2px solid var(--px-ink);
+  }
+  .px-stats {
+    gap: 0;
+    border: 2px solid transparent;
+    border-image: var(--px-frame) 2;
+    background: var(--card);
+    background-clip: padding-box;
+    box-shadow: inset 0 -3px 0 var(--px-shade);
+  }
+  .px-stats > * {
+    padding: 0.75rem 0.5rem 1rem 0.75rem;
+  }
+  .px-stats > * + * {
+    border-left: 2px dotted var(--px-shade);
+  }
+
+  /* ---- My Profile: the player stands in the hall ---- */
+  .px-hero {
+    --foreground: #FFFFFF;
+    --muted-foreground: #D8B4F0;
+    --primary-ink: #FFEB6F;
+    --muted: #6F3E87;
+    color: var(--foreground);
+    padding: 1rem;
+    border: 2px solid transparent;
+    border-image: var(--px-frame) 2;
+    background: linear-gradient(#29131A, #29131A) left bottom 18px / 100% 2px no-repeat, linear-gradient(0deg, #2E674D 18px, #4E2A61 18px);
+    background-clip: padding-box;
+  }
+  .px-hero input,
+  .px-hero .bg-secondary,
+  .px-hero .border-border {
+    --foreground: #1B1220;
+    --muted-foreground: #6B5F73;
+    color: var(--foreground);
+  }
+
+  /* ---- Gallery: a paper edge around each photo. The photo itself does not change. ---- */
+  .px-photo {
+    background: var(--card);
+    border: 2px solid var(--px-ink);
+  }
+  .px-photo > :is(img, .inset-0) {
+    inset: 4px;
+    width: calc(100% - 8px);
+    height: calc(100% - 8px);
+  }
+
+  .px-hero button.border-border {
+    background-color: var(--card);
+  }
+
+  /* ---- The smallest phones (320 px): four tabs fit, and a long name stays in one piece. ---- */
+  @media (max-width: 359px) {
+    .px-tabs {
+      gap: 3px;
+    }
+    .px-tabs > [role="tab"] {
+      padding-inline: 1px;
+    }
+    .px-list > *,
+    .px-list > [role="group"] > * {
+      padding-inline: 0.5rem;
+      column-gap: 0.5rem;
+    }
+    .px-list .text-lead.break-words {
+      font-size: var(--fs-body);
+      line-height: var(--lh-body);
+    }
   }
 
   /* ---- Titles: a little more ink, because the font has one weight ---- */
