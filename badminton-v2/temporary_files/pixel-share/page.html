@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Share images in pixel art: options</title>
+<style>
+@font-face{font-family:TayoPixel;src:url(data:font/ttf;base64,{{FONT}}) format("truetype")}
+@font-face{font-family:"Geist Variable";font-weight:100 900;src:url(data:font/woff2;base64,{{GEIST}}) format("woff2")}
+*{box-sizing:border-box}
+body{margin:0;background:#E7E0EC;color:#1B1220;font:500 14px/1.4 "Geist Variable",sans-serif}
+#bar{position:sticky;top:0;z-index:2;background:#1B1220;color:#fff;padding:0 8px 8px}
+.set{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;max-width:480px;margin:0 auto}
+.set+.set{margin-top:6px}
+button{font:inherit;min-height:44px;border:0;background:#2D1B42;color:#D8CDE2;cursor:pointer;touch-action:manipulation}
+button+button{border-left:1px solid #1B1220}
+button[aria-pressed=true]{background:#fff;color:#1B1220;font-weight:650}
+button:focus-visible{outline:2px solid #FFC355;outline-offset:-2px}
+main{max-width:480px;margin:0 auto;padding:12px 12px 32px}
+#why{margin:0 0 10px;min-height:40px}
+img{display:block;width:100%;height:auto}
+#chat p{display:none;margin:0 0 10px;padding:9px 13px;border-radius:18px;width:fit-content}
+[data-view=chat] #chat{background:#fff;padding:14px 12px;border-radius:12px;min-height:420px}
+[data-view=chat] #chat p{display:block}
+.them{background:#EFEFF2}
+[data-view=chat] #chat .me{background:#6F3E87;color:#fff;margin:10px 0 0 auto}
+[data-view=chat] #out{width:68%;margin-left:auto;border-radius:18px}
+</style>
+</head>
+<body>
+<div id="bar">
+  <div class="set" id="what" role="group" aria-label="Image"></div>
+  <div class="set" id="look" role="group" aria-label="Look"></div>
+  <div class="set" id="size" role="group" aria-label="Size of the session"></div>
+  <div class="set" id="view" role="group" aria-label="View"></div>
+</div>
+<main><p id="why" aria-live="polite"></p><div id="chat"><p class="them">Good games everyone!</p><img id="out" alt=""><p class="me">Here is the board</p></div></main>
+<script>{{NOW}}</script>
+<script>
+const ART={{ART}},IMG={},W=1080;
+const INK='#29131A',WALL='#4E2A61',PURPLE='#6F3E87',MID='#A672C6',LILAC='#D8B4F0',FLOOR='#2E674D',FLOORD='#054030',WHITE='#FFFFFF',YEL='#FFEB6F',GOLD='#FFC355',GOLDD='#A86E10',GREY='#878EA1',GREYL='#D8DDE5',SLATE='#4B5168',NIGHT='#3F3B5F',GREEN='#77FF92',FG='#1B1220',SOFT='#6B5F73',PAGE='#FAF7FB';
+
+/* ---------- stand-in photos (soft shapes, not real people) ---------- */
+function standIn(sky,skin,hair,shirt,long){const c=document.createElement('canvas');c.width=c.height=240;const g=c.getContext('2d'),gr=(x,y,r,a,b)=>{const q=g.createRadialGradient(x-r*.3,y-r*.4,r*.1,x,y,r*1.1);q.addColorStop(0,a);q.addColorStop(1,b);return q},el=(x,y,a,b,f)=>{g.fillStyle=f;g.beginPath();g.ellipse(x,y,a,b,0,0,7);g.fill()};
+  const s=g.createLinearGradient(0,0,240,240);s.addColorStop(0,sky[0]);s.addColorStop(1,sky[1]);g.fillStyle=s;g.fillRect(0,0,240,240);
+  if(long)el(120,125,66,88,hair);el(120,262,92,74,gr(120,240,95,shirt[0],shirt[1]));el(120,176,22,32,skin[1]);el(120,112,48,58,gr(120,112,60,skin[0],skin[1]));
+  g.save();g.beginPath();g.ellipse(120,108,55,64,0,0,7);g.clip();el(120,58,66,long?34:38,hair);g.restore();el(102,114,5,6,'#2a1a18');el(138,114,5,6,'#2a1a18');g.strokeStyle='#8c3a35';g.lineWidth=5;g.lineCap='round';g.beginPath();g.arc(120,128,18,.5,2.64);g.stroke();return c}
+const SK=[['#f3c9a5','#c98d62'],['#dca377','#a86d45'],['#b97d53','#80502f']];
+const PHOTO={Kiko:standIn(['#8ec5e8','#3f7fae'],SK[1],'#1f1614',['#8a5bb0','#4e2a61']),Lara:standIn(['#f7d6a8','#d98f5c'],SK[0],'#3a211a',['#e26b7c','#a33a52'],1),Marianne:standIn(['#bfe3c0','#4f9a72'],SK[1],'#241815',['#f2f2f5','#b9bccb'],1),Nico:standIn(['#cfd5e2','#75819b'],SK[2],'#14100f',['#3f86d6','#1e4f94']),Christopher:standIn(['#ffd27a','#e08a3a'],SK[0],'#59402c',['#39424f','#1c222b']),Tess:standIn(['#e7c7ee','#9a6bb4'],SK[2],'#1d1312',['#5fc08a','#2c7a52'],1),Jojo:standIn(['#a9d8dc','#3c8d94'],SK[1],'#0f0c0c',['#e9b23c','#a8751a'])};
+const WOMEN=new Set(['Lara','Marianne','Tess','Rina','Iya','Bea','Cat','Ella','Joy']);
+
+/* ---------- sample data ---------- */
+const PEOPLE=['Lara','Kiko','Dex','Marianne','Nico','Rina','Christopher','Tess','Jojo','Gab','Iya','Paolo','Bea','Migs','Cat','Ron','Ella','Vince','Joy','Tom'];
+const WL=[[5,0],[4,1],[4,1],[4,2],[3,2],[3,2],[3,3],[3,3],[2,2],[2,3],[2,3],[2,3],[2,4],[1,3],[1,3],[1,4],[1,4],[1,5],[0,4],[0,5]];
+const SESSION={name:'Last Palo of 2026!',date:'2026-12-27',time:'18:00',duration:'3',price:250,venue:'Upper Deck',session_notes:'5 games | 21 pts/game | 1 set/game | Bring your own racket'};
+function board(n){let last=null,rank=0;return PEOPLE.slice(0,n).map((name,i)=>{const [w,l]=WL[i],winRate=Math.round(w/(w+l)*100);return {displayName:name,wins:w,losses:l,winRate,avatarUrl:null}}).sort((a,b)=>b.winRate-a.winRate||b.wins-a.wins).map(r=>{if(r.winRate!==last){rank++;last=r.winRate}return {...r,rank}})}
+const GAMES=[[1,'Kiko','Lara','Nico','Rina'],[2,'Christopher','Marianne','Dex','Tess'],[3,'Jojo','Iya','Paolo','Bea']];
+
+/* ---------- pen: everything is on whole pixels of the 1080 px picture ---------- */
+let g;const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
+/** `size` is a multiple of 8, so each font pixel is a whole number of pixels. `y` is the top of the capitals. */
+function text(s,x,y,size,color,align='left'){g.font=`${size}px TayoPixel`;g.fillStyle=color;g.textAlign='left';g.textBaseline='alphabetic';const w=g.measureText(s).width-size/8;g.fillText(s,Math.round(align==='center'?x-w/2:align==='right'?x-w:x),Math.round(y+size*7/8));return w}
+const wide=(s,size)=>{g.font=`${size}px TayoPixel`;return g.measureText(s).width-size/8};
+function fit(s,max,sizes){for(const z of sizes)if(wide(s,z)<=max)return [s,z];const z=sizes.at(-1);let c=s;while(c.length>1&&wide(c+'…',z)>max)c=c.slice(0,-1);return [c+'…',z]}
+function art(n,x,y,k){const i=IMG[n];g.imageSmoothingEnabled=false;g.drawImage(i,Math.round(x),Math.round(y),i.width*k,i.height*k)}
+function frame(x,y,w,h,fill,low=LILAC,ink=INK,t=6){box(x+t,y,w-2*t,h,ink);box(x,y+t,w,h-2*t,ink);box(x+t,y+t,w-2*t,h-2*t,fill);if(low)box(x+t,y+h-t-9,w-2*t,9,low)}
+/** Round photo border, same shape as in the app. `cells` x `cell` px. */
+function face(name,x,y,cells,cell,rings=['ink','b','b'],tone=[LILAC,MID,PURPLE]){x=Math.round(x);y=Math.round(y);const m=(cells-1)/2;let S=new Set();for(let j=0;j<cells;j++)for(let i=0;i<cells;i++)if((i-m)**2+(j-m)**2<=(m+.4)**2)S.add(j*cells+i);
+  for(const r of rings){const N=new Set();for(const k of S){const i=k%cells,j=(k-i)/cells;if(i>0&&i<cells-1&&j>0&&j<cells-1&&[k-1,k+1,k-cells,k+cells].every(q=>S.has(q)))N.add(k);else box(x+i*cell,y+j*cell,cell,cell,r==='ink'?INK:i+j<cells*.72?tone[0]:i+j<cells*1.3?tone[1]:tone[2])}S=N}
+  g.save();g.beginPath();for(const k of S){const i=k%cells;g.rect(x+i*cell,y+(k-i)/cells*cell,cell,cell)}g.clip();const p=PHOTO[name],z=cells*cell,o=rings.length*cell;
+  if(p){g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(p,x+o,y+o,z-2*o,z-2*o)}
+  else{const s=WOMEN.has(name)?'F':'M',l=Kit.rabbitLook('sample-'+name,s),c=Kit.rabbitCell(l),k=Math.max(1,Math.floor((z-2*o+cell)/32));box(x,y,z,z,Kit.BEHIND[s]);g.imageSmoothingEnabled=false;g.drawImage(IMG.rabbits,c.x*32,c.y*32,32,32,x+Math.round((z-32*k)/2),y+Math.round((z-32*k)/2),32*k,32*k)}
+  g.restore()}
+const medal=(r,x,y,k)=>art('place-'+r,x,y,k);
+const TONES=[[YEL,GOLD,GOLDD],[WHITE,GREYL,GREY],['#DAAEA6','#DF7B4D','#A24A37']];
+function pattern(h){const c=document.createElement('canvas');c.width=c.height=432;const q=c.getContext('2d');q.drawImage(IMG.pattern,0,0,432,432);q.globalCompositeOperation='source-in';q.fillStyle='#EBE1F2';q.fillRect(0,0,432,432);g.fillStyle=g.createPattern(c,'repeat');g.fillRect(0,0,W,h)}
+function crowd(y,k,from=0,to=W){const a=['up','tilt','cheer','flop'];for(let i=0,x=from-20;x<to;i++,x+=27*k)art('crowd-back-'+a[(i*3+1)%4],x,y-14*k,k);for(let i=0,x=from-60;x<to;i++,x+=29*k)art('crowd-front-'+a[(i*5+2)%4],x,y,k)}
+/** A sign on two strings, as in the strip on Home. */
+function sign(title,sub,mid,y,maxW){const [t,z]=fit(title,maxW-80,[56,48,40,32]);const w=Math.max(wide(t,z),wide(sub,32))+80,h=z+32+60,x=Math.round(mid-w/2);box(x+48,0,6,y,SLATE);box(x+w-54,0,6,y,SLATE);frame(x,y,w,h,PURPLE,GOLD);text(t,mid,y+22,z,WHITE,'center');text(sub,mid,y+z+36,32,YEL,'center');return y+h}
+/** Messenger: no picture is taller than 4:5, so a phone shows it in one piece. */
+const MAXH=1350;
+const longDate=()=>Kit.formatShareDate(SESSION.date),mon='DEC',day='27',wd='SUN';
+
+/* Rows of the board in one or two columns. `h` is the row height. */
+function rows(list,x,y,w,cols,look){const gap=24,cw=(w-gap*(cols-1))/cols,big=cols===1,per=Math.ceil(list.length/cols),top=y,h=Math.max(84,Math.min(big?108:96,Math.floor((MAXH-y-48-21)/per)));
+  for(let c=0;c<cols;c++){const part=list.slice(c*per,(c+1)*per),cx=x+c*(cw+gap);if(!part.length)continue;const H=part.length*h+(look.dark?12:21);
+    if(look.dark)frame(cx,top,cw,H,'#1B1220',null,GREY);else frame(cx,top,cw,H,WHITE);
+    part.forEach((r,i)=>{const yy=top+6+i*h,mid=yy+h/2;if(i)for(let q=cx+18;q<cx+cw-18;q+=12)box(q,yy-3,6,6,look.dark?SLATE:LILAC);
+      if(look.dark&&r.rank<=3)box(cx+6,yy+(i?3:0),cw-12,h-(i?3:0),['#4A3A1E','#3B3D4C','#472A20'][r.rank-1]);
+      const m=big?3:2;let px=cx+(big?18:12);if(r.rank<=3)medal(r.rank,px,mid-16*m,m);else text(String(r.rank),px+16*m,mid-(big?21:17),big?48:40,look.dark?GREYL:FG,'center');px+=32*m+(big?18:8);
+      face(r.displayName,px,mid-39,26,3,['ink','b']);px+=78+(big?24:10);
+      const pct=r.winRate+'%',pz=big?56:40,pw=Math.max(wide(pct,pz),wide(`${r.wins}W ${r.losses}L`,24));const pr=big?24:18;text(pct,cx+cw-pr,mid-(big?38:32),pz,look.dark?YEL:FG,'right');text(`${r.wins}W ${r.losses}L`,cx+cw-pr,mid+(big?22:14),24,look.dark?GREYL:SOFT,'right');
+      const [n,z]=fit(r.displayName,cx+cw-pr-pw-(big?18:12)-px,big?[56,48,40,32]:[40,32,24]);text(n,px,mid-z*7/16,z,look.dark?WHITE:FG)})}
+  return top+Math.max(per,1)*h+(look.dark?12:21)}
+
+/* ---------- leaderboard: three looks ---------- */
+const LB={
+ hall(list){const places=[1,2,3].map(r=>list.filter(q=>q.rank===r)),podium=places.every(p=>p.length>=1&&p.length<=2),rest=podium?list.filter(r=>r.rank>3):list,cols=rest.length>5?2:1,floor=podium?546:250;
+  return {draw(H){box(0,0,W,H,WALL);crowd(floor-108,3);box(0,floor,W,H-floor,FLOOR);box(0,floor,W,6,INK);box(0,floor+18,W,6,WHITE);sign(SESSION.name,longDate(),W/2,14,960);
+   if(podium)[[2,214,196],[1,540,226],[3,866,166]].forEach(([r,mid,ph])=>{const p=places[r-1],top=floor-ph,bw=314;frame(mid-bw/2,top,bw,ph+6,PURPLE,WALL);box(mid-bw/2+6,top+6,bw-12,9,MID);
+     const c=r===1?6:5,z=26*c;if(p.length===1){face(p[0].displayName,mid-z/2,top-z+c,26,c,['ink','b','b'],TONES[r-1]);medal(r,mid+z/2-34,top-64,2)}else{p.forEach((q,i)=>face(q.displayName,mid-z+8+i*(z-16)-14,top-z+c,26,c,['ink','b','b'],TONES[r-1]));medal(r,mid+z-52,top-64,2)}
+     const [n,s]=fit(p.map(q=>q.displayName).join(' & '),bw-36,[48,40,32,24]),y=top+(ph-s-14-56)/2+6;text(n,mid,y,s,WHITE,'center');const wl=[...new Set(p.map(q=>q.wins+'W '+q.losses+'L'))].join(' · '),a=wide(p[0].winRate+'%',56),b=wide(wl,24),x=mid-(a+16+b)/2;text(p[0].winRate+'%',x,y+s+14,56,YEL);text(wl,x+a+16,y+s+14+25,24,GREYL)});
+   return (rest.length?rows(rest,48,floor+42,W-96,cols,{}):floor+42)+(podium?36:36)}}},
+ score(list){const cols=list.length>9?2:1;return {draw(H){box(0,0,W,H,NIGHT);for(let y=9;y<H;y+=18)for(let x=9;x<W;x+=18)box(x,y,3,3,'#4B4670');box(0,0,W,186,INK);box(0,186,W,6,GOLD);box(0,192,W,6,GOLDD);
+   const [t,z]=fit(SESSION.name,W-96-150,[72,64,56,48,40]);text(t,48,48,z,YEL);text(longDate(),48,48+z+24,32,GREYL);art('home',W-48-128,28,2);return rows(list,48,234,W-96,cols,{dark:true})+48}}},
+ ticket(list){const cols=list.length>9?2:1;return {draw(H){box(0,0,W,H,PAGE);pattern(H);const h=ticketHead();return rows(list,48,48+h+36,W-96,cols,{})+48}}},
+};
+/** The date stub and the name of the session, as on the Sessions page. */
+function ticketHead(facts){const x=48,y=48,w=W-96,h=facts?300:234;frame(x,y,w,h,WHITE);box(x+6,y+6,210,h-12,PURPLE);box(x+6,y+h-15,210,9,WALL);const m=x+111,o=facts?24:0;text(mon,m,y+27+o,40,WHITE,'center');text(day,m,y+75+o,96,YEL,'center');text(wd,m,y+171+o,40,WHITE,'center');for(let q=y+15;q<y+h-15;q+=36)box(x+208,q,16,18,WHITE);
+  const tx=x+252,[t,z]=fit(SESSION.name,w-252-(facts?36:170),[64,56,48,40,32]);if(facts){text(t,tx,y+36,z,FG);let yy=y+36+z+28;for(const [i,s] of facts){art(i,tx,yy-6,2);text(s,tx+46,yy,32,SOFT);yy+=52}}else{text(t,tx,y+66,z,FG);text(longDate(),tx,y+66+z+24,32,SOFT);art('home',x+w-150,y+50,2)}return h}
+
+/* ---------- first on court: three looks ---------- */
+const FACTS=[['meta-time','6:00 PM · 3 hrs'],['meta-place','Upper Deck'],['meta-price','₱250']],RULES=['5 games','21 pts/game','1 set/game','Bring your own racket'];
+function rules(y,color,mid){const lines=[];for(const r of RULES){const l=lines.at(-1);if(l&&wide(l+' · '+r,32)<W-120)lines[lines.length-1]=l+' · '+r;else lines.push(r)}lines.forEach((l,i)=>text(l,mid?W/2:48,y+i*48,32,color,mid?'center':'left'));return y+lines.length*48}
+function pairNames(a,b,x,y,max,color,align){for(const [i,n] of [a,b].entries()){const [t,z]=fit(n,max,[48,40,32]);text(t,x,y+i*54+(48-z)/2,z,color,align)}}
+const FC={
+ hall(n){return {draw(H){const floor=270;box(0,0,W,H,WALL);crowd(floor-108,3);box(0,floor,W,H-floor,FLOORD);box(0,floor,W,6,INK);sign(SESSION.name,longDate(),W/2,14,760);
+   g.save();g.translate(196,0);g.scale(-1,1);art('orange-ready',0,floor-152,2);g.restore();art('gray-ready',W-196,floor-152,2);
+   let y=floor+34;text('6:00 PM · 3 hrs · ₱250 · Upper Deck',W/2,y,40,WHITE,'center');y=rules(y+58,LILAC,true)+20;text('First on court',W/2,y,48,YEL,'center');y+=66;
+   const h=Math.min(300,Math.floor((MAXH-y-24)/n)-24);
+   for(const q of GAMES.slice(0,n)){const x=48,cw=W-96;box(x,y,cw,h,WHITE);box(x+6,y+6,cw-12,h-12,FLOOR);box(x,y+h/2-3,cw,6,WHITE);for(let k=y-9;k<y+h+9;k+=12){box(W/2-9,k,18,6,INK);box(W/2-9,k+6,18,6,GREYL)}
+     [[q[1],0,0],[q[2],0,1],[q[3],1,0],[q[4],1,1]].forEach(([p,s,r])=>{const mid=y+h*(r?.75:.25),fx=s?x+cw-22-104:x+22;face(p,fx,mid-52,26,4);const [t,z]=fit(p,cw/2-22-104-18-84,[48,40,32]);text(t,s?fx-18:fx+104+18,mid-z*7/16,z,WHITE,s?'right':'left')});
+     const gw=138,gh=108;frame(W/2-gw/2,y+h/2-gh/2,gw,gh,PURPLE,null);text('Game',W/2,y+h/2-38,32,WHITE,'center');text(String(q[0]),W/2,y+h/2-1,48,YEL,'center');y+=h+24}
+   return y+12}}},
+ score(n){return {draw(H){box(0,0,W,H,NIGHT);for(let y=9;y<H;y+=18)for(let x=9;x<W;x+=18)box(x,y,3,3,'#4B4670');const [t,z]=fit(SESSION.name,W-96-150,[72,64,56,48,40]);const top=rules(-9999,GREYL)+9999+42+z+120+6;box(0,0,W,top,INK);box(0,top,W,6,GOLD);box(0,top+6,W,6,GOLDD);text(t,48,42,z,YEL);text(longDate(),48,42+z+24,32,WHITE);text('6:00 PM · 3 hrs · ₱250 · Upper Deck',48,42+z+72,32,GREYL);art('home',W-48-128,28,2);rules(42+z+120,GREYL);
+   let y=top+48;text('First on court',48,y,56,YEL);y+=84;const h=Math.min(264,Math.floor((MAXH-y-24)/n)-24);for(const q of GAMES.slice(0,n)){frame(48,y,W-96,h,'#1B1220',null,GREY);box(54,y+6,150,h-12,INK);text('Game',129,y+h/2-62,40,GREYL,'center');text(String(q[0]),129,y+h/2-14,96,YEL,'center');
+     [[q[1],q[2],WHITE],[q[3],q[4],WHITE]].forEach(([a,b,c],i)=>{const mid=y+6+(h-12)*(i?.75:.25);if(i)for(let k=222;k<W-72;k+=12)box(k,y+h/2-3,6,6,SLATE);face(a,228,mid-39,26,3,['ink','b']);face(b,288,mid-39,26,3,['ink','b']);const [s,z]=fit(a+' & '+b,W-48-390-30,[48,40,32]);text(s,390,mid-z*7/16,z,c)});y+=h+24}return y+18}}},
+ ticket(n){return {draw(H){box(0,0,W,H,PAGE);pattern(H);const h=ticketHead(FACTS);let y=rules(48+h+36,SOFT)+36;text('First on court',48,y,56,PURPLE);y+=84;const hh=Math.min(270,Math.floor((MAXH-y-24)/n)-24);for(const q of GAMES.slice(0,n)){frame(48,y,W-96,hh,WHITE);box(54,y+6,150,hh-12,PURPLE);box(54,y+hh-15,150,9,WALL);text('Game',129,y+hh/2-68,40,WHITE,'center');text(String(q[0]),129,y+hh/2-20,96,YEL,'center');for(let k=y+15;k<y+hh-15;k+=36)box(196,k,16,18,WHITE);
+     [[q[1],q[2]],[q[3],q[4]]].forEach(([a,b],i)=>{const mid=y+6+(hh-21)*(i?.75:.25);if(i)for(let k=234;k<W-72;k+=12)box(k,y+(hh-9)/2-3,6,6,LILAC);face(a,240,mid-39,26,3,['ink','b']);face(b,300,mid-39,26,3,['ink','b']);const [s,z]=fit(a+' & '+b,W-48-402-30,[48,40,32]);text(s,402,mid-z*7/16,z,FG)});y+=hh+24}return y+24}}},
+};
+/** Draws two times: first to measure the height, then for real. */
+function picture(design){const c=document.createElement('canvas');c.width=W;c.height=4000;g=c.getContext('2d');const h=Math.ceil(design.draw(4000));c.height=h;g=c.getContext('2d');design.draw(h);return c.toDataURL('image/png')}
+
+/* ---------- page ---------- */
+const st={what:'lb',look:'hall',lb:14,fc:2,view:'chat'};
+const OPT={what:[['lb','Leaderboard'],['fc','First on court']],look:[['now','Now'],['hall','Hall'],['score','Scoreboard'],['ticket','Ticket']],view:[['chat','In the chat'],['open','Tapped open']]};
+const WHY={lb:{now:'The picture that the app makes today.',hall:'The top three stand on a podium in the hall, with the crowd behind them. The others are in a list below.',score:'A dark scoreboard. Closest to the picture of today, and the most players fit.',ticket:'The light look of the app itself: a ticket with the date, then a white list.'},
+ fc:{now:'The picture that the app makes today.',hall:'Each game is a court from above, with the four players on their sides.',score:'A dark scoreboard. Each game has its number and the two pairs.',ticket:'The light look of the app itself: a ticket for the session and one for each game.'}};
+/** The worst case that a test found: some phones send a photo at 960 px on the long side, as a JPG. */
+async function small(src){const i=new Image();i.src=src;await i.decode();const k=Math.min(1,960/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const q=c.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8)}
+let turn=0;async function show(){const me=++turn;OPT.size=st.what==='lb'?[[8,'8 players'],[14,'14'],[20,'20']]:[[2,'2 courts'],[3,'3 courts']];
+  for(const k of ['what','look','size','view']){const v=k==='size'?st[st.what]:st[k];document.getElementById(k).replaceChildren(...OPT[k].map(([id,l])=>{const b=document.createElement('button');b.textContent=l;b.dataset.k=k;b.dataset.v=id;b.setAttribute('aria-pressed',id===v);return b}))}
+  document.getElementById('why').textContent=WHY[st.what][st.look]+(st.view==='open'?' Shown with the strongest shrink that Messenger may do.':'');let src;
+  if(st.look==='now'){const p=n=>({name:n,avatarUrl:PHOTO[n]?PHOTO[n].toDataURL():null});const blob=st.what==='lb'?await Kit.renderLeaderboardShareImage(Kit.buildLeaderboardShareContent(SESSION,board(st.lb).map(r=>({...r,avatarUrl:p(r.displayName).avatarUrl})))):await Kit.renderShareImage(Kit.buildShareContent(SESSION,GAMES.slice(0,st.fc).map(q=>({gameNumber:q[0],team1:[p(q[1]),p(q[2])],team2:[p(q[3]),p(q[4])]}))));src=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(blob)})}
+  else src=picture((st.what==='lb'?LB:FC)[st.look](st.what==='lb'?board(st.lb):st.fc));
+  if(me!==turn)return;if(st.view==='open')src=await small(src);if(me!==turn)return;document.body.dataset.view=st.view;const o=document.getElementById('out');o.src=src;o.alt=WHY[st.what][st.look];document.body.dataset.ready=[st.what,st.look,st[st.what]].join('-')+(st.view==='open'?'-open':'')}
+document.getElementById('bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const {k,v}=b.dataset;if(k==='size')st[st.what]=+v;else st[k]=v;show().then(()=>document.querySelector(`[data-k=${k}][data-v="${v}"]`)?.focus({preventScroll:true}))});
+(async()=>{await Promise.all(Object.entries(ART).map(async([k,u])=>{const i=new Image();i.src=u;await i.decode();IMG[k]=i}));await document.fonts.load('32px TayoPixel');await document.fonts.load('700 40px "Geist Variable"');show()})();
+</script>
+</body>
+</html>

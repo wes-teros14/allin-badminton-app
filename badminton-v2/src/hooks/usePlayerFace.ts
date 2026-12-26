@@ -41,6 +41,16 @@ async function load() {
   })
 }
 
+/** For the share images: the faces, read once if no photo on a screen needed them yet. Empty if the read failed. */
+export async function loadPlayerFaces(): Promise<ReadonlyMap<string, PlayerFace>> {
+  if (state.status === 'loading')
+    await new Promise<void>((resolve) => {
+      const stop = subscribe(() => { if (state.status !== 'loading') { stop(); resolve() } })
+    })
+  else if (state.status !== 'ready') await load()
+  return state.faces
+}
+
 /** The admin changed a gender: the rabbit gets its new headband at once, without a new read. */
 export function setFaceGender(playerId: string, gender: Gender) {
   const face = state.faces.get(playerId)

@@ -5,7 +5,8 @@
 
 **Status 2026-12-26:** reviewed ("ready after fixes", `pixel-reskin-plan-review.md`). The fixes are folded in below, with the review number, for example (B1).
 **Approved by the owner on 2026-12-26.** Tasks 1 to 4 are built on the branch `pixel-reskin` (not pushed, switch on `classic`) and reviewed by a fresh
-reviewer; its 6 findings are fixed. Next: push after the Dec 27 session, then Owner check 1.
+reviewer; its 6 findings are fixed. They are on the live site since 2026-12-26 with the switch off (`main` `8d19d9a`).
+Owner check 1: the owner is happy with the 12 px text ("Im good with text"). Photos, rabbits and the bar on a real phone: no answer yet.
 
 **Changes to the plan while building:**
 - Task 0: unit tests and pictures are done. The e2e baseline waits for the end of the Dec 27 session.
@@ -43,7 +44,7 @@ can go to `main` with no visible change.
 | A1 | Build behind a switch. The owner sees it first at `?skin=pixel` on the real site | Real data on a real phone, nobody else sees it, and going back is one word |
 | A2 | The live board keeps its look: font, corners, icons and messages (toasts) too | Earlier owner rule: "live board look unchanged" |
 | A3 | Pixel is light only. The dark theme is off now; it needs its own pixel colors before it comes back | Dark is off for everybody |
-| A4 | Emails, share images and the offline backup file keep their look | They have fixed looks (`DESIGN.md`) and go outside the app |
+| A4 | Emails and the offline backup file keep their look. **Changed 2026-12-26:** the owner wants the share images in the pixel look too (Task 4b) | They have fixed looks (`DESIGN.md`) and go outside the app |
 | A5 | The round border and the rabbit go on every screen that shows a player, not only the leaderboards. The Players page (letters only today) and `/today` (no photo today) get the photo too | One player looks the same everywhere |
 | A6 | The bottom bar says "Ranks"; the page title and the session tab stay "Leaderboard" | It needs 80 px and a tab has about 58 px at 360 px. This is an exception to "one word for one thing" in `DESIGN.md`: record it there |
 | A7 | The switch goes to `pixel` after the Dec 27 session, never on a session day | A new look on each screen needs a quiet day |
@@ -240,6 +241,11 @@ number comes from the POC's `roll()` hash with the seed removed and the player i
 - [x] **Step 4:** Check six tabs at 320, 360 and 390 px. Check the bar while the page scrolls.
 - [x] **Step 5:** Commit `feat(skin): add the pixel tab bar, date stub and scenes`.
 
+### Task 4b: Share images (added 2026-12-26, built)
+- [x] Leaderboard and First on court in the "Hall" look (owner; POC `temporary_files/pixel-share-poc.html`; rejected: Scoreboard, Ticket). Pixel skin only.
+- [x] The pictures go to Messenger: never taller than 4:5 (1080 x 1350) up to 20 players or 3 courts. `src/lib/hallPlan.ts` (sizes, tested), `src/lib/hallShareImage.ts` (drawing).
+- [x] A place with more than two players, or fewer than three places, gives a plain list without a podium, so nobody is left out. A long name uses two lines.
+
 **Owner check 1:** the owner opens `?skin=pixel` on a phone. Screens are half done, but text size, buttons, photos and the tab bar are final. Fix
 these before Phase 2. Two or three players also read a schedule at the court (M5): this decides 12 px or 16 px for names and times. Show the match
 board and the "Who is going" list at real size.
@@ -360,5 +366,5 @@ Look only, in four tasks with one commit each (H6). For all: `select.player-sele
 
 ## Not in this plan
 
-- The live board, emails, share images, the offline backup file, and the dark theme in pixel.
+- The live board, emails, the offline backup file, and the dark theme in pixel.
 - The "Unlock Schedule" second tap (open question in `../handoff.md`).
