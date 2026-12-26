@@ -13,6 +13,8 @@ export interface PlayerMatch {
   partnerAvatarUrl: string | null
   opp1AvatarUrl: string | null
   opp2AvatarUrl: string | null
+  /** You, your partner, then the two opponents. */
+  playerIds?: [string, string, string, string]
   outcome: 'won' | 'lost' | 'draw' | null
   won: boolean | null
 }
@@ -94,6 +96,7 @@ export function buildPlayerSchedule(
       partnerAvatarUrl: avatar(partnerId),
       opp1AvatarUrl: avatar(opp1Id),
       opp2AvatarUrl: avatar(opp2Id),
+      playerIds: [playerId, partnerId, opp1Id, opp2Id],
       outcome,
       won,
     }

@@ -10,12 +10,13 @@
  * Height: --tabbar-h in index.css. PlayerLayout pads the page by it and the "Cheer later" bar sits
  * above it, so nothing is hidden behind the bar.
  */
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Check } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useNotifications } from '@/contexts/NotificationContext'
 import { isUnder } from '@/lib/navMatch'
+import { usePixel } from '@/lib/skin'
 import { BottomSheet } from '@/components/BottomSheet'
 import sessionsArt from '@/assets/nav/sessions.png'
 import leaderboardArt from '@/assets/nav/leaderboard.png'
@@ -48,9 +49,9 @@ const ADMIN_PAGES = [
  * Below 390 px each tab is as wide as its label, so six staff tabs do not touch.
  */
 const tabClass = (active: boolean, accent = false) =>
-  `relative flex min-w-0 flex-1 max-[389px]:flex-auto flex-col items-center justify-center gap-0.5 text-[11px] leading-tight whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+  `relative flex min-w-0 flex-1 max-[389px]:flex-auto flex-col items-center justify-center gap-0.5 text-[11px] pixel:text-[0.625rem] leading-tight whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
     active
-      ? `font-semibold ${accent ? 'text-gold-ink' : 'text-primary-ink'}`
+      ? `px-tab-on font-semibold ${accent ? 'text-gold-ink' : 'text-primary-ink'}`
       : accent ? 'font-medium text-gold-ink' : 'font-medium text-muted-foreground hover:text-foreground'
   }`
 
@@ -62,7 +63,7 @@ function TabIcon({ art, active, accent = false }: { art: string; active: boolean
   return (
     <span
       className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-200 ${
-        active ? (accent ? 'bg-gold/20' : 'bg-primary-subtle') : ''
+        active ? `pixel:bg-transparent ${accent ? 'bg-gold/20' : 'bg-primary-subtle'}` : ''
       }`}
     >
       <img src={art} alt="" aria-hidden="true" draggable={false} className="h-8 w-8 [image-rendering:pixelated]" />
@@ -76,12 +77,13 @@ export function BottomTabBar() {
   const navigate = useNavigate()
   const { unreadCount } = useNotifications()
   const [menuOpen, setMenuOpen] = useState(false)
+  const isPixel = usePixel()
 
   if (!user) return null
   const staff = role === 'admin' || role === 'moderator'
   const adminActive = ADMIN_PAGES.some((p) => p.match.some((m) => isUnder(pathname, m)))
 
-  const tab = (label: string, href: string, art: string, active: boolean, badge = false) => (
+  const tab = (label: ReactNode, href: string, art: string, active: boolean, badge = false) => (
     <Link to={href} className={tabClass(active)} aria-current={active ? 'page' : undefined}>
       <TabIcon art={art} active={active} />
       {label}
@@ -93,23 +95,24 @@ export function BottomTabBar() {
     <>
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[var(--safe-bottom)]"
+        className="px-shelf fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[var(--safe-bottom)]"
       >
         <div className="mx-auto flex h-16 max-w-lg items-stretch px-1">
           {tab('Sessions', '/sessions', sessionsArt, isUnder(pathname, '/sessions') || isUnder(pathname, '/match-schedule') || isUnder(pathname, '/today'))}
-          {tab('Leaderboard', '/leaderboard', leaderboardArt, isUnder(pathname, '/leaderboard'))}
+          {/* "Leaderboard" does not fit in pixel letters with six tabs (owner, 2026-12-26). Screen readers and tests still get the full name. */}
+          {tab(isPixel ? <span><span className="sr-only">Leaderboard: </span>Ranks</span> : 'Leaderboard', '/leaderboard', leaderboardArt, isUnder(pathname, '/leaderboard'))}
 
           <Link
             to="/"
             aria-label="Home"
             aria-current={pathname === '/' ? 'page' : undefined}
-            className={`${tabClass(pathname === '/')} justify-end pb-1.5`}
+            className={`${tabClass(pathname === '/')} px-tab-home justify-end pb-1.5`}
           >
             {/* The racket and the ear go past the circle, so the ring is on the wrapper and the art is not cut.
                 The fill closes the gaps between the pixel edge and the smooth ring. */}
             <span
               className={`-mt-9 block h-16 w-16 shrink-0 rounded-full transition-shadow ${
-                pathname === '/' ? 'bg-primary-ink ring-[3px] ring-primary-ink' : ''
+                pathname === '/' ? 'bg-primary-ink ring-[3px] ring-primary-ink pixel:bg-transparent pixel:ring-0' : ''
               }`}
             >
               <img
@@ -157,7 +160,7 @@ export function BottomTabBar() {
                     type="button"
                     onClick={() => { setMenuOpen(false); navigate(href) }}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex min-h-12 w-full items-center gap-3 px-1 text-left text-[15px] transition-colors hover:bg-muted ${
+                    className={`flex min-h-12 w-full items-center gap-3 px-1 text-left text-[15px] pixel:text-lead transition-colors hover:bg-muted ${
                       active ? 'font-semibold text-foreground' : 'font-medium'
                     }`}
                   >

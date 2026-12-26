@@ -97,7 +97,7 @@ function RegistrantsRow({
         >
           <span className="flex" aria-hidden="true">
             {registrants.slice(0, 4).map((r, i) => (
-              <Avatar key={r.id} url={r.avatarUrl} name={r.name} size={24} className={`ring-2 ring-background ${i > 0 ? '-ml-1.5' : ''}`} />
+              <Avatar key={r.id} playerId={r.id} url={r.avatarUrl} name={r.name} size={24} className={`ring-2 ring-background pixel:ring-0 ${i > 0 ? '-ml-1.5 pixel:-ml-2.5' : ''}`} />
             ))}
           </span>
           <span className="text-left">{registrantsCountLabel(registrants.length, maxPlayers, waitlisted === undefined ? 0 : waitlisted)}</span>
@@ -124,7 +124,7 @@ function RegistrantsRow({
                       isMe ? 'border-gold/45 bg-gold/10 font-semibold text-gold-ink' : 'border-border text-foreground'
                     }`}
                   >
-                    <Avatar url={r.avatarUrl} name={r.name} size={20} />
+                    <Avatar playerId={r.id} url={r.avatarUrl} name={r.name} size={20} />
                     {isMe ? 'You' : r.name}
                   </span>
                 )

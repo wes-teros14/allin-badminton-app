@@ -1,6 +1,6 @@
 # Project Memory — All-In Badminton
 
-Last updated: 2026-12-24
+Last updated: 2026-12-26
 
 Durable knowledge only. Transient status lives in `handoff.md`.
 
@@ -592,6 +592,11 @@ Durable knowledge only. Transient status lives in `handoff.md`.
 - **Design standard: `DESIGN.md` in the project root (owner, 2026-12-24),** in the open DESIGN.md format (Google; read by Impeccable). Read it before any UI work. Use token
   names; no new color without owner OK. Values live in `src/index.css`: change both and the samples (`docs/visual/color-palette.html`) together.
   Rejected: design tokens JSON (one app, no design tool: one more file to sync).
+- **Full pixel art reskin: plan approved (owner, 2026-12-26); Tasks 1 to 4 built behind `data-skin` on branch `pixel-reskin`, not live. Plan: `tasks/pixel-reskin-plan.md`.** POC: `badminton-v2/temporary_files/pixel-site-poc.html`
+  (source and build script in `temporary_files/pixel-site/`; the pixel font "Tayo Pixel" is our own, made by `font.mjs`). Decided: pixel text everywhere (rejected: normal
+  text with pixel titles); leaderboards keep the real profile photo in a **Round** purple pixel border (rejected: Thin, Medal, Rabbit ears, Headband); no photo = the player's own
+  rabbit, colors picked from the player so they never change, separate headbands for men and women from `profiles.gender` (rejected: letter); art colors
+  permitted on buttons and frames (rule in `DESIGN.md`). Not in the POC: live board, invite page, warmups.
 - **Art palette = Fireball32 + 5 club colors (owner, 2026-12-24), for pixel art only;** the UI keeps its own colors. All icons use it, Home too since the new logo,
   also the owner's tab-bar art. Script: `scripts/pixel-icons/build_fireball.py`. **Do not run it into `src/assets` again:** the
   owner refined icons by hand after it (bird, target, pig, place pin), and it would overwrite them. The PNG files in `src/assets` are the source now.

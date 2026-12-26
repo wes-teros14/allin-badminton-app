@@ -1,7 +1,8 @@
 <!doctype html>
 <!-- data-dark-theme: "off" shows light to everybody and hides the Theme row on My Profile. "on" brings dark back.
-     This is the only switch: the script below and ThemeContext.tsx read it. -->
-<html lang="en" data-dark-theme="off">
+     This is the only switch: the script below and ThemeContext.tsx read it.
+     data-skin: "classic" or "pixel" is the look for everybody. ?skin=pixel in the address shows it on one device (src/lib/skin.ts). -->
+<html lang="en" data-dark-theme="off" data-skin="classic">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" sizes="32x32" href="/logo-32.png?v=2" />
@@ -29,6 +30,21 @@
         // Must match THEME_COLOR in src/contexts/ThemeContext.tsx (the page background).
         var meta = document.querySelector('meta[name="theme-color"]')
         if (meta) meta.setAttribute('content', theme === 'dark' ? '#0F0A18' : '#FAF7FB')
+      })()
+      // The look of the app. Same rule as pickSkin() in src/lib/skin.ts.
+      ;(function () {
+        var known = { classic: 1, pixel: 1 }
+        var query = (/[?&]skin=([a-z]+)/.exec(location.search) || [])[1]
+        var stored = null
+        try {
+          if (query === 'off') localStorage.removeItem('badminton-skin')
+          else if (known[query]) localStorage.setItem('badminton-skin', query)
+          stored = localStorage.getItem('badminton-skin')
+        } catch (e) {
+          /* private mode: only the address counts */
+        }
+        if (known[query]) document.documentElement.dataset.skin = query
+        else if (known[stored]) document.documentElement.dataset.skin = stored
       })()
     </script>
   </head>

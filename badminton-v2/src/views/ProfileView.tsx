@@ -290,7 +290,7 @@ export function ProfileView() {
           title="Change profile picture"
           className="relative shrink-0 rounded-full transition-transform duration-150 ease-out-quint active:scale-[0.97] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transform-none"
         >
-          <Avatar url={avatarUrl} name={displayName} size={64} />
+          <Avatar url={avatarUrl} playerId={user.id} name={displayName} size={64} pixelSize="profile" />
           <span className="absolute -right-0.5 -bottom-0.5 grid h-6 w-6 place-items-center rounded-full border-2 border-background bg-secondary text-foreground" aria-hidden="true">
             <Camera className="h-3 w-3" />
           </span>

@@ -248,7 +248,7 @@ function PlayerRow({ player, clipState, onOpen }: {
         onClick={onOpen}
         className="flex min-h-16 w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
-        <Avatar url={null} name={displayName(player)} size={36} className={player.isActive ? '' : 'opacity-60'} />
+        <Avatar url={undefined} playerId={player.id} name={displayName(player)} size={36} className={player.isActive ? '' : 'opacity-60'} />
         <span className="min-w-0 flex-1">
           <span className={`block break-words text-body font-semibold ${player.isActive ? '' : 'text-muted-foreground'}`}>
             {displayName(player)}

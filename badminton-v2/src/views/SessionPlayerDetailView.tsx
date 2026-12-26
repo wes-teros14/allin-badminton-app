@@ -92,7 +92,7 @@ function SubmittedReceipts({
         <li key={r.id} className="flex items-start gap-3 py-2.5">
           {failed[r.id] ? (
             <div className="grid h-12 w-12 shrink-0 place-items-center rounded-md bg-muted">
-              <span className="px-0.5 text-center text-[10px] leading-tight text-muted-foreground">image<br />removed</span>
+              <span className="px-0.5 text-center text-[10px] pixel:text-cap leading-tight text-muted-foreground">image<br />removed</span>
             </div>
           ) : urls[r.id] ? (
             <a href={urls[r.id] ?? undefined} target="_blank" rel="noopener noreferrer" className="shrink-0">

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
+import { setFaceGender } from '@/hooks/usePlayerFace'
 
 export interface Player {
   id: string
@@ -64,6 +65,7 @@ export function usePlayers() {
     const { error } = await supabase.from('profiles').update(updates as Record<string, unknown>).eq('id', id)
     if (error) { toast.error(error.message); return }
     setPlayers((prev) => prev.map((p) => p.id === id ? { ...p, ...updates } : p))
+    if (updates.gender !== undefined) setFaceGender(id, updates.gender)
   }
 
   async function setActive(id: string, isActive: boolean) {
