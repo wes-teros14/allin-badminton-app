@@ -7,7 +7,7 @@
  */
 import { loadPlayerFaces, type PlayerFace } from '@/hooks/usePlayerFace'
 import { groupByRank } from '@/lib/denseRank'
-import { COURT_GAP, PLAIN_FLOOR, PODIUM_FLOOR, courtHeight, planHall } from '@/lib/hallPlan'
+import { COURT_GAP, PLAIN_FLOOR, PODIUM_FLOOR, courtHeight, courtLines, planHall } from '@/lib/hallPlan'
 import type { LeaderboardShareContent, LeaderboardShareEntry } from '@/lib/leaderboardShareImage'
 import { pixelCircle, type Ring, type Shade } from '@/lib/pixelCircle'
 import { BEHIND, rabbitCell, rabbitLook } from '@/lib/rabbitLook'
@@ -34,6 +34,8 @@ type Art = Record<keyof typeof ART, HTMLImageElement>
 const INK = '#29131A', WALL = '#4E2A61', PURPLE = '#6F3E87', MIDDLE = '#A672C6', LILAC = '#D8B4F0', FLOOR = '#2E674D', FLOOR_DARK = '#054030'
 const WHITE = '#FFFFFF', YELLOW = '#FFEB6F', GOLD = '#FFC355', SILVER = '#D8DDE5', SLATE = '#4B5168', TEXT = '#1B1220', SOFT = '#6B5F73'
 type Tone = Record<Shade, string>
+/** Court lines inside the white edge. Softer than the names. */
+const COURT_LINE = 'rgb(255 255 255 / 0.55)'
 const PURPLE_TONE: Tone = { ink: INK, light: LILAC, middle: MIDDLE, dark: PURPLE }
 const PLACE_TONES: Tone[] = [
   { ink: INK, light: YELLOW, middle: GOLD, dark: '#A86E10' },
@@ -86,17 +88,22 @@ function makePen(g: CanvasRenderingContext2D, art: Art) {
     }
     return lines
   }
-  /** A name on one line in the largest size that fits, else on two lines at a space or a hyphen. `y` is the middle. */
-  const name = (s: string, x: number, y: number, max: number, sizes: readonly number[], color: string, align: Align = 'left') => {
+  /** A name on one line in the largest size that fits, else on two lines at a space or a hyphen. */
+  const nameLines = (s: string, max: number, sizes: readonly number[]): { lines: string[]; size: number; width: number } => {
     const smallest = sizes[sizes.length - 1], at = [...s.matchAll(/[ -]/g)].map((m) => m.index + 1)
     if (wide(s, smallest) <= max || at.length === 0) {
       const [line, size] = fit(s, max, sizes)
-      text(line, x, y - (size * 7) / 16, size, color, align)
-      return
+      return { lines: [line], size, width: wide(line, size) }
     }
     // The break that makes the longer line shortest.
     const pairs = at.map((i) => [s.slice(0, i).trim(), s.slice(i)]).sort((a, b) => Math.max(...a.map((l) => wide(l, smallest))) - Math.max(...b.map((l) => wide(l, smallest))))
-    pairs[0].forEach((line, i) => text(fit(line, max, [smallest])[0], x, y + (i === 0 ? -smallest - 1 : 5), smallest, color, align))
+    const lines = pairs[0].map((line) => fit(line, max, [smallest])[0])
+    return { lines, size: smallest, width: Math.max(...lines.map((l) => wide(l, smallest))) }
+  }
+  /** Draws `nameLines`. `y` is the middle. */
+  const name = (s: string, x: number, y: number, max: number, sizes: readonly number[], color: string, align: Align = 'left') => {
+    const { lines, size } = nameLines(s, max, sizes)
+    lines.forEach((line, i) => text(line, x, y + (lines.length === 1 ? -(size * 7) / 16 : i === 0 ? -size - 1 : 5), size, color, align))
   }
   const picture = (name: keyof Art, x: number, y: number, scale: number, flip = false) => {
     const img = art[name], w = img.naturalWidth * scale
@@ -162,7 +169,7 @@ function makePen(g: CanvasRenderingContext2D, art: Art) {
     text(date, WIDTH / 2, size + 50, 32, YELLOW, 'center')
   }
 
-  return { box, wide, text, fit, wrap, name, picture, frame, face, medal, hall }
+  return { box, wide, text, fit, wrap, nameLines, name, picture, frame, face, medal, hall }
 }
 type Pen = ReturnType<typeof makePen>
 
@@ -249,19 +256,34 @@ function drawFirstOnCourt(pen: Pen, content: ShareContent, games: Array<{ gameNu
   y += 20
   pen.text('First on court', middle, y, 48, YELLOW, 'center')
   y += 66
-  const h = courtHeight(y, games.length)
+  const h = courtHeight(y, games.length), lines = courtLines(room, h), nameRoom = room / 2 - 228, nameSizes = [48, 40, 32]
   for (const game of games) {
     pen.box(EDGE, y, room, h, WHITE)
-    pen.box(EDGE + 6, y + 6, room - 12, h - 12, FLOOR)
-    pen.box(EDGE, y + h / 2 - 3, room, 6, WHITE)
+    // Each team has its own color, so it is clear who plays together.
+    pen.box(EDGE + 6, y + 6, room / 2 - 6, h - 12, FLOOR)
+    pen.box(middle, y + 6, room / 2 - 6, h - 12, WALL)
+    pen.box(EDGE + 6, y + lines.side, room - 12, 6, COURT_LINE)
+    pen.box(EDGE + 6, y + h - lines.side - 6, room - 12, 6, COURT_LINE)
+    for (const side of [0, 1]) {
+      const short = side === 0 ? middle - lines.short - 3 : middle + lines.short - 3
+      pen.box(short, y + 6, 6, h - 12, COURT_LINE)
+      pen.box(side === 0 ? EDGE + lines.back : EDGE + room - lines.back - 6, y + 6, 6, h - 12, COURT_LINE)
+      pen.box(side === 0 ? EDGE + 6 : short + 6, y + h / 2 - 3, room / 2 - lines.short - 9, 6, COURT_LINE)
+    }
     for (let net = y - 9; net < y + h + 9; net += 12) {
       pen.box(middle - 9, net, 18, 6, INK)
       pen.box(middle - 9, net + 6, 18, 6, SILVER)
     }
     ;[game.team1, game.team2].forEach((team, side) => team.forEach((person, i) => {
-      const line = y + h * (i === 0 ? 0.25 : 0.75), x = side === 0 ? EDGE + 22 : EDGE + room - 126
+      const line = y + h / 2 + (i === 0 ? -lines.player : lines.player), x = side === 0 ? EDGE + 22 : EDGE + room - 126
       pen.face(person, x, line - 52, 4, ['ink', 'purple', 'purple'])
-      pen.name(person.name, side === 0 ? x + 122 : x - 18, line, room / 2 - 228, [48, 40, 32], WHITE, side === 0 ? 'left' : 'right')
+      // The short service line has a gap where a long name crosses it.
+      const name = pen.nameLines(person.name, nameRoom, nameSizes)
+      if (144 + name.width > room / 2 - lines.short - 12) {
+        const gap = name.lines.length === 1 ? 54 : 80
+        pen.box(side === 0 ? middle - lines.short - 3 : middle + lines.short - 3, line - gap / 2, 6, gap, side === 0 ? FLOOR : WALL)
+      }
+      pen.name(person.name, side === 0 ? x + 122 : x - 18, line, nameRoom, nameSizes, WHITE, side === 0 ? 'left' : 'right')
     }))
     // The number of the game hangs on the net.
     pen.frame(middle - 69, y + h / 2 - 54, 138, 108, PURPLE)

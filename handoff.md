@@ -6,6 +6,7 @@ Updated: 2026-12-26 (end of session, after the pixel reskin). Overwrite this fil
 - Full pixel art reskin: planned, built, reviewed, and live for all players since 2026-12-26. Rules and decisions: `project_memory.md`, `DESIGN.md`.
 - Live parts: pixel text, buttons, photo borders, player rabbits, tab bar, tickets, courts from above, podium, cork board, player card, 38 control icons,
   share images in the pixel hall.
+- "First on court" share image: real court lines and one color for each team (owner picked B). The courts inside the app are not changed.
 - Spots squares removed from the session cards (owner: the "x of y going" text is enough).
 - The owner pushed the new layouts and icons one day before the Dec 27 session (first plan: after it).
 
