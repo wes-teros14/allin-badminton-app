@@ -596,7 +596,8 @@ Durable knowledge only. Transient status lives in `handoff.md`.
   (source and build script in `temporary_files/pixel-site/`; the pixel font "Tayo Pixel" is our own, made by `font.mjs`). Decided: pixel text everywhere (rejected: normal
   text with pixel titles); leaderboards keep the real profile photo in a **Round** purple pixel border (rejected: Thin, Medal, Rabbit ears, Headband); no photo = the player's own
   rabbit, colors picked from the player so they never change, separate headbands for men and women from `profiles.gender` (rejected: letter); art colors
-  permitted on buttons and frames (rule in `DESIGN.md`). Not in the POC: live board, invite page, warmups.
+  permitted on buttons and frames (rule in `DESIGN.md`). **Share images** (leaderboard, first on court) = "Hall": podium / courts from above; max 1080 x 1350 because they go to
+  Messenger (rejected: Scoreboard, Ticket). Not in the POC: live board, invite page, warmups.
 - **Art palette = Fireball32 + 5 club colors (owner, 2026-12-24), for pixel art only;** the UI keeps its own colors. All icons use it, Home too since the new logo,
   also the owner's tab-bar art. Script: `scripts/pixel-icons/build_fireball.py`. **Do not run it into `src/assets` again:** the
   owner refined icons by hand after it (bird, target, pig, place pin), and it would overwrite them. The PNG files in `src/assets` are the source now.

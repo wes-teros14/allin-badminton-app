@@ -3,6 +3,7 @@ import { formatDisplayName } from '@/lib/formatDisplayName'
 import { firstOnCourtGames } from '@/lib/matchGenerator'
 import { normalizeCourtCount } from '@/lib/courts'
 import { splitSessionNotes } from '@/lib/sessionNotes'
+import { isPixelSkin } from '@/lib/skin'
 
 // ---------------------------------------------------------------------------
 // Session share image
@@ -14,6 +15,8 @@ import { splitSessionNotes } from '@/lib/sessionNotes'
 // ---------------------------------------------------------------------------
 
 export interface SharePlayer {
+  /** Gives the player's rabbit in the pixel skin. */
+  playerId?: string
   name: string
   avatarUrl: string | null
 }
@@ -127,7 +130,7 @@ export async function fetchFirstOnCourt(sessionId: string, courtCount: number): 
   const player = (id: string): SharePlayer => {
     const p = byId.get(id)
     return p
-      ? { name: formatDisplayName(p.nickname, p.name_slug), avatarUrl: p.avatar_url }
+      ? { playerId: id, name: formatDisplayName(p.nickname, p.name_slug), avatarUrl: p.avatar_url }
       : { name: 'Player', avatarUrl: null }
   }
 
@@ -381,6 +384,7 @@ function layout(ctx: CanvasRenderingContext2D, content: ShareContent, photos: Ph
 
 /** Draws the share image. Photos that cannot be loaded fall back to initials. */
 export async function renderShareImage(content: ShareContent): Promise<Blob> {
+  if (isPixelSkin()) return (await import('@/lib/hallShareImage')).renderHallSession(content)
   // Canvas text does not wait for web fonts; without this the first draw can
   // silently fall back to the system font.
   try {

@@ -1,4 +1,5 @@
 import { groupByRank } from '@/lib/denseRank'
+import { isPixelSkin } from '@/lib/skin'
 import {
   C, MONO, PAD, SANS, WIDTH, drawAvatar, fitText, formatShareDate, loadPhoto, roundRect,
 } from '@/lib/sessionShareImage'
@@ -16,6 +17,8 @@ import {
 
 /** What the Leaderboard tab holds per player. `rank` is dense: an equal win rate shares the place. */
 export interface LeaderboardShareEntry {
+  /** Gives the player's rabbit in the pixel skin. */
+  playerId?: string
   rank: number
   displayName: string
   avatarUrl: string | null
@@ -247,6 +250,7 @@ function layout(ctx: CanvasRenderingContext2D, content: LeaderboardShareContent,
 
 /** Draws the leaderboard picture. A photo that cannot be loaded falls back to initials. */
 export async function renderLeaderboardShareImage(content: LeaderboardShareContent): Promise<Blob> {
+  if (isPixelSkin()) return (await import('@/lib/hallShareImage')).renderHallLeaderboard(content)
   // Canvas text does not wait for web fonts; without this the first draw can silently use the system font.
   try {
     await Promise.all([

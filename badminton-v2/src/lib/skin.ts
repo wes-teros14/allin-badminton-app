@@ -14,7 +14,10 @@ export function pickSkin(fallback: Skin, stored: string | null, query: string | 
   return fallback
 }
 
-/** The skin does not change while the page is open. Call this in a component, not when a module loads: unit tests have no page. */
-export function usePixel(): boolean {
+/** The skin does not change while the page is open. Call this when something draws, not when a module loads: unit tests have no page. */
+export function isPixelSkin(): boolean {
   return typeof document !== 'undefined' && document.documentElement.dataset.skin === 'pixel'
 }
+
+/** The same, for components. */
+export const usePixel = isPixelSkin
