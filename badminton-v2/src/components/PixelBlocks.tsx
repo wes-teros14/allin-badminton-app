@@ -6,7 +6,7 @@ export function PixelBlocks({ done, total, label, className = '' }: { done: numb
   if (total <= 0) return null
   const filled = Math.min(done, total)
   return (
-    <div role="img" aria-label={label} className={`px-blocks ${className}`}>
+    <div role="img" aria-label={label} className={`px-blocks ${total > 12 ? 'px-many' : ''} ${className}`}>
       {total <= 20
         ? Array.from({ length: total }, (_, i) => <i key={i} className={i < filled ? 'px-on' : undefined} />)
         : <i className="px-bar-track"><b style={{ width: `${(filled / total) * 100}%` }} /></i>}

@@ -92,7 +92,7 @@ function RegistrantsRow({
     row = (
       <>
         {isPixel && maxPlayers != null && !closed && (
-          <PixelBlocks className="mt-2" done={registrants.length} total={maxPlayers} label={`${registrants.length} of ${maxPlayers} spots taken`} />
+          <PixelBlocks className="mt-2 mb-1" done={registrants.length} total={maxPlayers} label={`${registrants.length} of ${maxPlayers} spots taken`} />
         )}
         <button
           type="button"

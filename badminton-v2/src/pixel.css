@@ -21,7 +21,7 @@
   :is(
       .rounded-box.border, .rounded-2xl.border, .rounded-lg.border.bg-popover, :is(div, span, label).rounded-md.border,
       [data-slot="card"], [data-slot="dialog-content"]
-    ):not(.border-dashed, .border-destructive\/40, .live-board-dark *) {
+    ):not(.border-dashed, .border-destructive\/40, .px-court, .px-ticket, .live-board-dark *) {
     border: 2px solid transparent;
     border-image: var(--px-frame) 2;
     background-clip: padding-box;
@@ -33,7 +33,7 @@
     background-clip: padding-box;
   }
   /* The last row of a list sits on the shaded edge. */
-  :is(.rounded-box.border, .rounded-2xl.border).overflow-hidden:not(.live-board-dark *) {
+  :is(.rounded-box.border, .rounded-2xl.border).overflow-hidden:not(.px-court, .px-ticket, .live-board-dark *) {
     padding-bottom: 3px;
   }
   .rounded-t-box.border-t:not(.live-board-dark *) {
@@ -353,6 +353,13 @@
   .px-bar-track > b {
     background: var(--success);
   }
+  /* Many blocks on a small phone: a thin line, so that the green stays visible. */
+  .px-many {
+    gap: 2px;
+  }
+  .px-many > i:not(.px-bar-track) {
+    border-width: 1px;
+  }
   .px-bar-track > b {
     display: block;
     height: 100%;
@@ -392,6 +399,7 @@
   .px-hero input,
   .px-hero .bg-secondary,
   .px-hero .border-border {
+    --muted: #F1ECF6;
     --foreground: #1B1220;
     --muted-foreground: #6B5F73;
     color: var(--foreground);

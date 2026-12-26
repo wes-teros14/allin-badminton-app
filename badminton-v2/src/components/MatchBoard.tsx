@@ -152,13 +152,16 @@ function CourtFromAbove({ top, pairs }: { top: ReactNode; pairs: Array<{ players
             style={{ gridColumn: side + 1, gridRow: i + 1 }}
           >
             <Avatar url={p.avatarUrl} name={p.name} playerId={p.id} pixelSize="pair" />
-            <span className={`w-full break-words ${mine ? 'text-primary-ink' : ''}`}>{p.name}</span>
+            <span className={`w-full break-words ${mine ? 'text-primary-ink' : ''}`}>
+              <span className="sr-only">{i === 1 ? 'and ' : `${side === 1 ? 'versus ' : ''}${mine ? 'your side: ' : ''}`}</span>
+              {p.name}
+            </span>
           </div>
         )))}
         <span aria-hidden="true" className="px-net" />
       </div>
       {pairs.some((p) => p.mine) && (
-        <div className="mt-2 grid grid-cols-2 text-center text-primary-ink">
+        <div aria-hidden="true" className="mt-2 grid grid-cols-2 text-center text-primary-ink">
           {pairs.map(({ mine }, side) => <span key={side}>{mine ? 'Your side' : ''}</span>)}
         </div>
       )}
