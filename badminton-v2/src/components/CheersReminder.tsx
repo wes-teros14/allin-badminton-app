@@ -7,7 +7,7 @@
 
 import type { ReactNode } from 'react'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
-import { Megaphone } from 'lucide-react'
+import { Megaphone } from '@/components/icons'
 
 interface CheersReminderProps {
   /** e.g. "2 games done · 6 cheers to give" — see cheersReminderLabel. */

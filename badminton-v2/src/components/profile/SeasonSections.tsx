@@ -78,14 +78,14 @@ export function CheerSignature({ stats }: { stats: CheerStatsRow | null; scope?:
         <div className="flex items-center gap-2.5">
           <GlyphIcon emoji={signature.emoji} size={24} />
           <p className="min-w-0 flex-1 break-words text-body font-semibold">{signature.name}</p>
-          <p className="shrink-0 text-small text-muted-foreground tabular-nums">
+          <p className="shrink-0 pixel:max-w-[55%] pixel:text-right text-small text-muted-foreground tabular-nums">
             <b className="text-body font-semibold text-foreground">{cheerSharePct(signature.of(stats), stats.cheers_received)}%</b>
             {' '}of {stats.cheers_received} cheers received
           </p>
         </div>
 
         <div
-          className="flex h-1.5 overflow-hidden rounded-full bg-secondary"
+          className="px-share flex h-1.5 overflow-hidden rounded-full bg-secondary"
           role="img"
           aria-label={CHEER_CATEGORIES
             .filter((c) => c.of(stats) > 0)
@@ -127,7 +127,7 @@ export function CheerSignature({ stats }: { stats: CheerStatsRow | null; scope?:
 
 function BadgeList({ badges }: { badges: Badge[] }) {
   return (
-    <ul className="divide-y divide-border border-y border-border">
+    <ul className="px-list divide-y divide-border border-y border-border">
       {badges.map((a) => (
         <li key={a.label} className="flex min-h-12 items-center gap-3 py-2">
           <GlyphIcon emoji={a.emoji} size={24} />
@@ -170,7 +170,7 @@ function BigStats({ title, stats, lead }: { title: string; stats: SeasonStatsLoa
     body = (
       <>
         {lead && <p className="mb-3 text-sm text-muted-foreground">{lead}.</p>}
-        <div className="grid grid-cols-3 gap-2">
+        <div className="px-stats grid grid-cols-3 gap-2">
           <StatFigure value={String(s.sessionsAttended)} label={s.sessionsAttended === 1 ? 'session' : 'sessions'} />
           <StatFigure value={String(s.gamesPlayed)} label={s.gamesPlayed === 1 ? 'game' : 'games'} />
           <StatFigure

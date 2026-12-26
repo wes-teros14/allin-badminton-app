@@ -98,7 +98,7 @@ export function CheersPanel({
         ))}
       </div>
 
-      <div className="border-t border-border">
+      <div className="px-list border-t border-border">
         {cheerTypes.map(ct => (
           <button
             key={ct.id}

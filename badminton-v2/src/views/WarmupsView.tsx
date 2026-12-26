@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router'
-import { ChevronLeft, Play } from 'lucide-react'
+import { ChevronLeft, Play } from '@/components/icons'
 import { useAuth } from '@/hooks/useAuth'
 import { SectionError } from '@/components/profile/SeasonSections'
 import { WarmupText } from '@/components/WarmupDose'
@@ -92,7 +92,7 @@ function WarmupsView({ routine }: { routine: Routine }) {
         </div>
       ) : (
         exercises.length > 0 && (
-          <ol className="-mx-5 divide-y divide-border border-y border-border">
+          <ol className="px-list -mx-5 divide-y divide-border border-y border-border">
             {exercises.map((e, i) => <ExerciseRow key={e.id} exercise={e} index={i} />)}
           </ol>
         )

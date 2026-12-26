@@ -82,12 +82,12 @@ export function PlayerCourtTabs({
         return (
           <div
             key={court.courtNumber}
-            className="mb-2.5 overflow-hidden rounded-box border border-border bg-card"
+            className="px-court mb-2.5 overflow-hidden rounded-box border border-border bg-card"
           >
             <div className="flex items-stretch gap-2.5 px-3.5 pb-[9px] pt-[11px] text-small">
               <span
                 aria-hidden="true"
-                className={`w-[3px] shrink-0 rounded-full ${court.courtNumber === 2 ? 'bg-court2' : 'bg-primary-ink'} opacity-40`}
+                className={`w-[3px] shrink-0 rounded-full pixel:hidden ${court.courtNumber === 2 ? 'bg-court2' : 'bg-primary-ink'} opacity-40`}
               />
               <span className="font-[650] text-foreground">{court.label}</span>
             </div>

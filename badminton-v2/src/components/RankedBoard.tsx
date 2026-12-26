@@ -51,7 +51,7 @@ export function RankedBoard<T extends { rank: number }>({
   const ownRowClassName = `rounded-lg bg-gold/10 ring-1 ring-inset ring-gold/45 ${sweepClassName(sweepOwnRow)}`
 
   return (
-    <div className="divide-y divide-border border-y border-border">
+    <div className="px-list divide-y divide-border border-y border-border">
       {groups.map((group) => {
         const podium = group.rank <= PODIUM_PLACES
         const variant = podium ? 'podium' : 'list'

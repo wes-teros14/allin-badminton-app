@@ -7,7 +7,7 @@
  * number is what a player looks for while walking to the courts.
  */
 
-import { Clock } from 'lucide-react'
+import { Clock } from '@/components/icons'
 
 export function TurnBanner({
   playing,

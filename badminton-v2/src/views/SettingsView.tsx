@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { ListGroup, PRESS, SectionHead } from '@/components/ListGroup'
 import { Input } from '@/components/ui/input'

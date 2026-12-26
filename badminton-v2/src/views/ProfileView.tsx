@@ -18,7 +18,7 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 import { EmailSwitch } from '@/components/profile/EmailSwitch'
 import { emailsAvailable } from '@/lib/emails'
 import { useTheme } from '@/hooks/useTheme'
-import { Camera, ChevronRight, Flame, Snowflake, Trophy } from 'lucide-react'
+import { Camera, ChevronRight, Flame, Snowflake, Trophy } from '@/components/icons'
 import { ROUTINES, exerciseCountText, fetchWarmupCount, type Routine } from '@/lib/warmups'
 import { APP_BUILD_STAMP } from '@/lib/appBuild'
 import { copyText } from '@/lib/copyText'
@@ -281,7 +281,7 @@ export function ProfileView() {
   return (
     <div className="mx-auto max-w-lg space-y-7 px-5 pt-7 pb-8">
       {/* Header: avatar (tap to change), nickname, email */}
-      <div className="flex items-center gap-4">
+      <div className="px-hero flex items-center gap-4 pixel:gap-3">
         <button
           type="button"
           onClick={() => avatarInputRef.current?.click()}
@@ -333,7 +333,8 @@ export function ProfileView() {
           <>
             <div className="min-w-0 flex-1">
               {profileLoaded ? (
-                <h1 className="break-words text-display font-[650] tracking-[-0.025em]">{heading}</h1>
+                // Pixel letters are wide: a name of more than 7 letters gets the smaller size, so it does not break in the middle.
+                <h1 className={`break-words text-display font-[650] tracking-[-0.025em] ${heading.length > 7 ? 'pixel:text-title' : ''}`}>{heading}</h1>
               ) : (
                 <div className="my-1 h-7 w-32 rounded-md bg-muted animate-pulse" />
               )}

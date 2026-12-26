@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Image as ImageIcon, X } from 'lucide-react'
+import { Image as ImageIcon, X } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,

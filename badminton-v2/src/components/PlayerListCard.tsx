@@ -10,7 +10,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { X } from 'lucide-react'
+import { X } from '@/components/icons'
 import { supabase } from '@/lib/supabase'
 import { formatDisplayName } from '@/lib/formatDisplayName'
 import { useAuth } from '@/hooks/useAuth'

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Check } from 'lucide-react'
+import { Check } from '@/components/icons'
 import type { PaymentState } from '@/lib/paymentState'
 
 export type StepTone = 'done' | 'muted' | 'owed' | 'waiting'
@@ -94,7 +94,7 @@ export function BeforeGamesChecklist({
         </p>
       </div>
 
-      <ol className="mt-3 divide-y divide-border border-y border-border">
+      <ol className="px-list px-bleed mt-3 divide-y divide-border border-y border-border">
         {steps.map((s, i) => (
           <li key={s.key} className="flex items-start gap-3.5 px-5 py-3">
             <span

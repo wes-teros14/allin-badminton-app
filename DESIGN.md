@@ -185,7 +185,8 @@ All pixel icons look like one family (owner, 2026-12-24). The Home bunny, the pl
 - Canvas: 32 x 32 px. Home is 64 x 64 px. The session facts are 16 x 16 px. The background is transparent.
 - Before you save an icon, run `pixel check` and look at it at its real size in the light and dark themes.
 
-The strip on Home uses the same art at the same pixel size as the Home icon. It is the only animation that runs without a tap. It stops when it is off the screen,
+The strip on Home uses the same art at the same pixel size as the Home icon. The podium on the Leaderboard is the second
+scene. They are the only animations that run without a tap. It stops when it is off the screen,
 and it is a still picture if the user asks for less motion.
 
 Hex values are permitted only where tokens cannot be read or the look is fixed: emails, share images, the offline backup file, confetti, the photo
@@ -236,7 +237,7 @@ A button gets a little smaller when pressed (`press`). Sheets use `sheet-in` and
 - **Row actions:** a ⋯ menu (`AdminMoreMenu`), not many buttons on each row.
 - **Tabs:** an underline in `primary-ink`.
 - **Session date:** a `DateTile`. **Medals:** a `RankDisc`. **Status:** colored text, with no dot and no pill.
-- **Icons:** lucide icons for controls. The club's 32 px pixel art is for navigation, cheers, awards and session facts. The owner
+- **Icons:** the 10 x 10 pixel icons for controls (`@/components/icons`; lucide in the classic skin). The club's 32 px pixel art is for navigation, cheers, awards and session facts. The owner
   selected each icon: ask before you change one. For sharp edges, show pixel art at 32 px or 64 px.
 - **Page background:** the pixel pattern (`app-pattern`). A page wrapper must not have `bg-background`, because it hides the pattern.
 

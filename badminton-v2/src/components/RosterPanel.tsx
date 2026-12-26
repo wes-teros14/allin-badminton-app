@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown } from '@/components/icons'
 import { toast } from 'sonner'
 import { useRoster } from '@/hooks/useRoster'
 import { useSessionWaitlist } from '@/hooks/useSessionWaitlist'

@@ -22,6 +22,8 @@ import { isAwardKey } from '@/lib/awardBoards'
 import { boardScope, currentSeason, localToday, pastSeasons, recentWindow, type BoardScope, type Season } from '@/lib/season'
 import { floorCount, floorUnit, seasonRange, seasonStartLine } from '@/lib/seasonCopy'
 import { Avatar } from '@/components/Avatar'
+import { StripCanvas } from '@/components/StripCanvas'
+import { usePixel } from '@/lib/skin'
 import { PlayerRowBody, RankedBoard, RowStat } from '@/components/RankedBoard'
 import { SeasonSwitcher } from '@/components/SeasonSwitcher'
 import { GlyphIcon, pickerClassName, pickerStyle } from '@/components/GlyphIcon'
@@ -320,7 +322,7 @@ function PairRowBody({ entry, variant }: { entry: PairLeaderboardEntry; variant:
 function PickerGrid({ count, children }: { count: number; children: ReactNode }) {
   const fillers = (3 - (count % 3)) % 3
   return (
-    <div className="overflow-hidden rounded-lg border border-border">
+    <div className="px-frame overflow-hidden rounded-lg border border-border">
       <div className="-mb-px grid grid-cols-3">
         {children}
         {Array.from({ length: fillers }).map((_, i) => (
@@ -392,12 +394,13 @@ function CheerShareRowBody({
   variant,
 }: {
   name: string
-  row: { sharePct: number; categoryCount: number; totalReceived: number }
+  row: { playerId: string; sharePct: number; categoryCount: number; totalReceived: number }
   variant: 'podium' | 'list'
 }) {
   const podium = variant === 'podium'
   return (
     <>
+      {usePixel() && <Avatar url={undefined} playerId={row.playerId} name={name} pixelSize="board" />}
       <span className={`flex-1 min-w-0 break-words ${podium ? 'text-lead font-semibold' : 'text-body font-medium'}`}>
         {name}
       </span>
@@ -593,6 +596,7 @@ function AwardRowBody({
   const podium = variant === 'podium'
   return (
     <>
+      {usePixel() && <Avatar url={undefined} playerId={row.playerId} name={row.name} pixelSize="board" />}
       <span className={`flex-1 min-w-0 break-words ${podium ? 'text-lead font-semibold' : 'text-body font-medium'}`}>
         {row.name}
       </span>
@@ -610,6 +614,7 @@ function AwardRowBody({
 const TAB_LABEL: Record<Tab, string> = { wins: 'Individual', pairs: 'Partners', cheers: 'Cheers', awards: 'Awards' }
 
 export function LeaderboardView() {
+  const isPixel = usePixel()
   const [searchParams, setSearchParams] = useSearchParams()
   const { user } = useAuth()
   // Fixed for the life of the screen, so a scope never changes under a board mid-read.
@@ -656,8 +661,10 @@ export function LeaderboardView() {
         <SeasonSwitcher value={scope.season.id} options={options} onChange={showSeason} />
       </div>
 
+      {isPixel && <div className="mb-4"><StripCanvas scene="podium" /></div>}
+
       {/* Tab switcher */}
-      <div className="mb-4 flex gap-5 overflow-hidden border-b border-border" role="tablist" aria-label="Leaderboard categories">
+      <div className="px-tabs mb-4 flex gap-5 overflow-hidden border-b border-border" role="tablist" aria-label="Leaderboard categories">
         {TABS.map((t) => (
           <button
             key={t}

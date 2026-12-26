@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { Pencil } from 'lucide-react'
+import { Pencil } from '@/components/icons'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import type { Session } from '@/hooks/useSession'

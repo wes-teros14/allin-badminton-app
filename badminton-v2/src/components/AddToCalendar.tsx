@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CalendarPlus } from 'lucide-react'
+import { CalendarPlus } from '@/components/icons'
 import { supabase } from '@/lib/supabase'
 import { googleCalendarUrl, type CalendarSession } from '@/lib/calendarLink'
 

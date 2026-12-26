@@ -1,4 +1,4 @@
-import { RefreshCw } from 'lucide-react'
+import { RefreshCw } from '@/components/icons'
 import { DateTile } from '@/components/DateTile'
 import { SessionMeta } from '@/components/SessionMeta'
 

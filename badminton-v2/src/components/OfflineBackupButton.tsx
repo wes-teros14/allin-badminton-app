@@ -10,7 +10,7 @@
 
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { Download } from 'lucide-react'
+import { Download } from '@/components/icons'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { Button } from '@/components/ui/button'
 import { buildOfflineBackupHtml, backupFileName } from '@/lib/offlineBackup'

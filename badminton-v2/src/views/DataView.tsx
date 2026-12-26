@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { ChevronRight, RefreshCw, Search } from 'lucide-react'
+import { ChevronRight, RefreshCw, Search } from '@/components/icons'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { BottomSheet } from '@/components/BottomSheet'
@@ -316,7 +316,7 @@ export function DataView() {
         </button>
       </div>
 
-      <div role="tablist" className="mt-3 flex gap-6 border-b border-border">
+      <div role="tablist" className="px-tabs mt-3 flex gap-6 border-b border-border">
         {(['matches', 'sessions'] as const).map((t) => (
           <button
             key={t}

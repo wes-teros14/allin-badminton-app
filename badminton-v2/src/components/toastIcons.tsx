@@ -3,7 +3,7 @@
  * One place for every notification toast: receipts, awards and cheers.
  */
 
-import { Megaphone, Receipt, Trophy } from 'lucide-react'
+import { Megaphone, Receipt, Trophy } from '@/components/icons'
 import { GlyphIcon } from '@/components/GlyphIcon'
 import { cheerEmoji } from '@/lib/cheerBacklog'
 
