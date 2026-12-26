@@ -8,6 +8,9 @@
 reviewer; its 6 findings are fixed. They are on the live site since 2026-12-26 with the switch off (`main` `8d19d9a`).
 Owner check 1: the owner is happy with the 12 px text ("Im good with text"). Photos, rabbits and the bar on a real phone: no answer yet.
 
+**On for everybody since 2026-12-26 (owner: "Switch it on for all"),** before Phases 2 and 3 and before the Dec 27 session. So A7 no longer applies, and from now on each
+change in the pixel skin is visible to players at once. To go back: write `classic` in `badminton-v2/index.html` and push. One device: `?skin=classic`.
+
 **Changes to the plan while building:**
 - Task 0: unit tests and pictures are done. The e2e baseline waits for the end of the Dec 27 session.
 - Task 2: no `px-*` utilities on each screen. `src/pixel.css` finds buttons, boxes and fields by the class names that all screens already use, so no screen changes
