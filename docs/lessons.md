@@ -104,3 +104,4 @@
 - When the owner says icons lack a common look, restyle the same objects first (outline, shading, size) before proposing new objects. I replaced every subject; the owner said "maybe dont go too far, just change styling".
 - To fake API data in the running app, patch `Response.prototype.text` (check `this.url`), not `window.fetch`: the Supabase client keeps its own copy of `fetch`, so my first swap silently did nothing. Use valid UUIDs in the fake rows.
 - Never `import * as X` from an icon or utility library and index it by a variable: the build keeps the whole library (lucide: +600 KB). Import by name, and compare the total JS size before and after each new shared module.
+- Before adding a graphic of a number, check that the number is not already in text beside it. I drew spots squares above "4 of 12 going"; the owner removed them.

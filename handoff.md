@@ -3,16 +3,18 @@
 Updated: 2026-12-26 (end of session, after the pixel reskin). Overwrite this file on every update; it is never a running history.
 
 ## Done this session
-- Full pixel art reskin: planned, built, reviewed, and live for all players since 2026-12-26 (`main` `688a480`). Rules and decisions: `project_memory.md`, `DESIGN.md`.
+- Full pixel art reskin: planned, built, reviewed, and live for all players since 2026-12-26. Rules and decisions: `project_memory.md`, `DESIGN.md`.
 - Live parts: pixel text, buttons, photo borders, player rabbits, tab bar, tickets, courts from above, podium, cork board, player card, 38 control icons,
   share images in the pixel hall.
+- Spots squares removed from the session cards (owner: the "x of y going" text is enough).
 - The owner pushed the new layouts and icons one day before the Dec 27 session (first plan: after it).
 
 ## Current state
 - `dev` and `main` pushed. 955/955 unit tests and the build pass; 6 pixel Playwright tests passed on the same code.
 - Live site checked signed out only: home, invite, live board (old look kept), `?skin=classic`. No errors.
 - Go back for all: set `data-skin="classic"` in `badminton-v2/index.html`, then push. One phone only: open `/?skin=classic` (`/?skin=off` clears it).
-- NOT checked: signed-in live pages, a real phone, Firefox, real player and gallery photos, share images in the real Messenger app, the e2e suite.
+- The owner opened the live Sessions page on their phone (landscape): photos, rabbits and tickets show correctly.
+- NOT checked: the other signed-in live pages on a real phone, Firefox, gallery photos, share images in the real Messenger app, the e2e suite.
 - Known: `/today` has no photos; "Bartholomew-James" breaks at 320 px.
 - NOT checked from before: venue field on the live site; Home strip on a real phone; logo in a tab, on a home screen and in an email; "Email players" on the
   live site; a Finish Session email; the Google Calendar event; Outlook; Gmail Unsubscribe.

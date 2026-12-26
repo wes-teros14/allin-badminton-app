@@ -14,7 +14,7 @@ change in the pixel skin is visible to players at once. To go back: write `class
 **Phases 2 and 3 are built and reviewed, and 5 findings are fixed. They are live since 2026-12-26 (`main` `688a480`). The owner pushed them before the Dec 27 session.**
 Task 5 (control icons): the owner approved all 38 ("All OK"). Built: `src/lib/pixelIcons.ts`, `src/components/icons.tsx`. The live board and the photo viewer keep lucide.
 As in Phase 1, `src/pixel.css` does most of the work: `px-list`, `px-tabs`, `px-ticket`, `px-court`, `px-cork`, `px-hero`, `px-photo`. Only `Scoreboard`,
-`ProgressBar`, the podium scene, the spots blocks and the photos on Cheers and Awards rows use `usePixel()`. `/today` has no photos yet.
+`ProgressBar`, the podium scene and the photos on Cheers and Awards rows use `usePixel()`. `/today` has no photos yet.
 
 **Changes to the plan while building:**
 - Task 0: unit tests and pictures are done. The e2e baseline waits for the end of the Dec 27 session.
@@ -296,7 +296,7 @@ The sign-in and "Loading…" states in `src/App.tsx`, `src/components/AddToCalen
 
 ### Task 8: Session page
 `src/views/{SessionPlayerDetailView,PlayerView}.tsx`, `src/components/{BeforeGamesChecklist,PlayerCourtTabs,MatchBoard,PlayerScheduleHeader,TurnBanner,ReceiptUploadDialog,ReceiptViewerDialog,PaymentStatusLine}.tsx`
-- [ ] Courts from above, with photos. Steps with square check boxes. `PixelBlocks` for games played and for spots.
+- [ ] Courts from above, with photos. Steps with square check boxes. `PixelBlocks` for games played (not for spots: the owner removed them on 2026-12-26).
 - [ ] Keep every state: waitlist place, "Opens at", closed, open play, payment awaiting confirmation.
 - [ ] The font has one weight (M4). A done step (`MatchBoard.tsx:423`), the winner (`:567`) and the next game (`:735`) must also show by color, icon or word.
 - [ ] Check with the longest real names, a game with a split result, and one, two and three courts.
